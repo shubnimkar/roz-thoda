@@ -15,13 +15,14 @@ const CANDIDATES = {
 };
 const SAMPLE = ['ask', 'hold_chair', 'n1', 'n2', 'n3', 'n4', 'n5', 'done', 'rest_day'];
 
-// The mic is open while these play, so the coach must never say a word that stops the session.
+// The mic is open while lines play, so the coach must never say a word that stops the session.
+// Lines marked micOff are the exception: the app must close the mic before playing them.
 const TRIGGER = /stop|pause|pain|hurt|sore|ache|dizz|chest|faint|रुक|रोक|दर्द|दुख|चक्कर|सीन|साँस|सांस|बंद/i;
 
 for (const [key, line] of Object.entries(lines)) {
   for (const lang of Object.keys(LANGS)) {
     if (!line[lang]) throw new Error(`${key} has no ${lang} text`);
-    if (TRIGGER.test(line[lang])) throw new Error(`${key} (${lang}) contains a stop or pain word`);
+    if (!line.micOff && TRIGGER.test(line[lang])) throw new Error(`${key} (${lang}) contains a stop or pain word`);
   }
 }
 
