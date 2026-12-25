@@ -5,18 +5,18 @@ const TURN = { out: 2, hold: 5, back: 1.5 };
 const TURN_TOTAL = TURN.out + TURN.hold + TURN.back;
 const CHANGE = 11; // seconds to stand up or sit down without rushing
 
+// skip: sore areas that rule the move out, from SAFETY.md
 export const MOVES = {
-  seated_march: { seated: true, cue: 'march_cue', reps: 5 },
-  mini_squats: { seated: false, cue: 'hold_chair', reps: 5 },
-  neck_turn: { seated: true, cue: 'neck_cue', turns: 6 },
+  seated_march: { seated: true, cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
+  mini_squats: { seated: false, cue: 'hold_chair', reps: 5, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
+  neck_turn: { seated: true, cue: 'neck_cue', turns: 6, skip: ['neck'] },
 };
 
 // length(key) gives the length of a recorded line in seconds
-export function buildTimeline(moveIds, length) {
+export function buildTimeline(moveIds, length, { seated = true, first = true } = {}) {
   const events = [];
   const segments = [];
   let t = 0;
-  let seated = true;
   const say = (key) => { events.push({ t, key }); t += length(key) + 0.4; };
 
   moveIds.forEach((id, i) => {
@@ -29,7 +29,7 @@ export function buildTimeline(moveIds, length) {
       seated = move.seated;
     }
     const start = t;
-    if (i === 0) say('begin');
+    if (i === 0 && first) say('begin');
     say(id);
     say(move.cue);
     const repsAt = t;
@@ -52,6 +52,12 @@ export function buildTimeline(moveIds, length) {
   segments.push({ type: 'done', start, end: t });
   return { events, segments, total: t };
 }
+
+// While standing up or sitting down, count the person as standing
+export const isSeated = (segment) => segment.type === 'done' || (segment.type === 'move' && MOVES[segment.id].seated);
+
+// The move under way, or the one a change of position leads to
+export const moveAt = (timeline, segment) => timeline.segments.slice(timeline.segments.indexOf(segment)).find((s) => s.type === 'move')?.id;
 
 export const segmentAt = (timeline, t) => timeline.segments.find((s) => t < s.end) ?? timeline.segments.at(-1);
 

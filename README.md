@@ -4,7 +4,7 @@
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Status:** early build. A two-minute session with 3 moves runs in English and Hindi. It does not listen yet, and it does not ask the health questions in [SAFETY.md](SAFETY.md) yet. See [PLAN.md](PLAN.md).
+**Status:** early build. A two-minute session with 3 moves runs in English and Hindi. It asks the health questions in [SAFETY.md](SAFETY.md) first, and it has Stop, "Something hurts" and Help buttons. It does not listen yet. See [PLAN.md](PLAN.md).
 
 ## Setup
 
