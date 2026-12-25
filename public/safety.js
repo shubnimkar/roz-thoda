@@ -31,7 +31,7 @@ export const SORE = {
 
 export function allowedMoves(ids, { seatedOnly = false, sore = [] } = {}) {
   const areas = sore.flatMap((place) => SORE[place]);
-  return ids.filter((id) => (MOVES[id].seated || !(seatedOnly || sore.includes('leg'))) && !MOVES[id].skip.some((area) => areas.includes(area)));
+  return ids.filter((id) => (MOVES[id].at === 'seat' || !(seatedOnly || sore.includes('leg'))) && !MOVES[id].skip.some((area) => areas.includes(area)));
 }
 
 // After pain the current move is over, whatever the area

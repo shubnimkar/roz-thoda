@@ -19,6 +19,23 @@ One screen lists the points below, with a "None of these" button. Ask again if t
 
 Before every session, with the mic off: "Any chest pain, dizziness, unusual breathlessness, or feeling ill today?" Yes means no exercise today, and the Help screen.
 
+## Choosing today's moves (ours)
+
+The person says or taps what is in the way. Sarvam 105B only points at the words that mean something, such as "office clothes". Our code checks that those words were really said, then picks the moves. The model never picks a move.
+
+| What is in the way | What changes |
+|---|---|
+| Something is sore | Every move that uses the area is left out. Pain words are caught by plain code, whatever the model says |
+| Pain, but not where | It asks which part. No session until they say. Somewhere else or all over means rest today |
+| Must stay seated | Seated moves only |
+| Tired or no mood | Gentle pace, 3 minutes at most |
+| Office or tight clothes | No mini-squats or ankle stretch |
+| No free wall | No wall press-ups |
+| No sturdy chair | No session until there is one, because the steps for leg pain need it |
+| Ill, for example a fever | No session. Rest today |
+
+If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore. This is remembered only on the person's own phone, for 14 days.
+
 ## During a session
 
 Plain code catches these words, never the model. The red button always works.
@@ -28,8 +45,8 @@ Plain code catches these words, never the model. The red button always works.
 | "Stop" | Pauses. The person can resume |
 | Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness or trouble speaking | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
-| Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." The rest is seated |
-| Knee locks, gives way, is badly swollen or can't take weight | Ends the session and advises prompt medical care |
+| Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |
+| Knee locks, gives way or is swollen | The same steps as leg pain, and the screen says to finish and see a doctor today if it locks, gives way, is badly swollen or can't take weight |
 | Any other pain | Stops that move and skips every move that uses the area |
 
 - "My chest hurts" is always a danger word, never a sore area.

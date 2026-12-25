@@ -28,14 +28,23 @@ function reach(shoulder, hand) {
   return [e, [e[0] + FORE * Math.cos(w), e[1] + FORE * Math.sin(w)]];
 }
 
-const arm = (s, e, w, shade) => limb(e, 5, w, 3.8, `skin ${shade}`) + `<circle class="skin ${shade}" cx="${f1(w[0])}" cy="${f1(w[1])}" r="5.6"/>`
-  + limb(s, 8, [mix(s[0], e[0], 0.8), mix(s[1], e[1], 0.8)], 7, `top ${shade || 'sleeve'}`);
+const arm = (s, e, w, shade, sleeve = `top ${shade || 'sleeve'}`, flat = false) => limb(e, 5, w, 3.8, `skin ${shade}`)
+  + (flat ? limb([w[0] + 1, w[1] + 3], 4.4, [w[0] + 2.5, w[1] - 14], 3, `skin ${shade}`) : `<circle class="skin ${shade}" cx="${f1(w[0])}" cy="${f1(w[1])}" r="5.6"/>`)
+  + limb(s, 8, [mix(s[0], e[0], 0.8), mix(s[1], e[1], 0.8)], 7, sleeve);
 
 const ground = (x, w) => `<path class="floor" d="M24 221H236"/><ellipse class="shadow" cx="${x}" cy="221" rx="${w}" ry="5"/>`;
 const CHAIR = {
   behind: '<path class="chair" d="M46 216V96M46 178H96M94 180V216"/><rect class="pad" x="41" y="92" width="10" height="52" rx="5"/><rect class="pad" x="42" y="172" width="62" height="10" rx="5"/>',
   front: '<path class="chair" d="M170 216V98M170 164H216M214 166V216"/><rect class="pad" x="165" y="94" width="10" height="48" rx="5"/><rect class="pad" x="164" y="158" width="58" height="10" rx="5"/>',
 };
+
+const WALL = 214;
+// Things that go by while walking fade as they leave the picture, which is 20 to 240 wide.
+// Clipped because on a wide screen the drawing area is wider than the picture
+function passing(dx, left, right, inner) {
+  const out = Math.max(20 - left - dx, right + dx - 240, 0);
+  return out < 45 ? `<clipPath id="room"><path d="M20 -16H240V230H20Z"/></clipPath><g clip-path="url(#room)"><g transform="translate(${f1(dx)} 0)" opacity="${(1 - out / 45).toFixed(2)}">${inner}</g></g>` : '';
+}
 
 const SHOE = '<path class="shoe" d="M-8 -6H5C8 -2 17 -2 19 3Q20 7 16 7H-6Q-10 7 -9 2Z"/>';
 const HEAD = '<path class="skin" d="M-15 0C-15 -11 -8 -17 1 -17C10 -17 15 -11 15 -4L18.5 2Q19 4 15.5 4C15 12 9 16 2 16C-8 16 -15 9 -15 0Z"/>'
@@ -47,62 +56,155 @@ const EAR = '<path class="skin far" d="M-6 1a3.5 4 0 1 0 5 -1Z"/>';
 const BUN = '<circle class="hair" cx="-20" cy="5" r="8.5"/>';
 const LONG_HAIR = '<path class="hair" d="M14 -9C13 -20 3 -23 -5 -21C-17 -18 -21 -7 -18 4C-16 12 -12 15 -8 15C-5 10 -7 3 -4 -2C1 -4 8 -6 14 -9Z"/>';
 
-function side({ sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, working }, woman) {
-  const ankle = [122, 209];
-  const shin = mix(0, 16, squat);
-  const thigh = mix(mix(0, 40, squat), 88, sit);
-  const torso = mix(2, 18, squat);
+// Heels up, toes flat on the floor
+const TOES = '<path class="shoe" d="M5 -5C9 -2 17 -2 19 3Q20 7 16 7H5Z"/>';
+const HEEL = '<path class="shoe" d="M-8 -6H5Q11 -4 14 0L12 7H-6Q-10 7 -9 2Z"/>';
+
+function side(body, woman) {
+  const { sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, working } = body;
+  const { kickNear = 0, kickFar = 0, toes = 0, rise } = body; // legs
+  const { wallX, atWall = 0, hands = 0, press = 0 } = body; // at the wall
+  const { chairX, grip = 1, face = 1, step = 0, stride = 0 } = body; // walking
+  const heel = 42 * (rise ?? 0);
+  const foot = [122 + 9 * atWall, 209];
+  const ball = [foot[0] + 12, foot[1] + 6];
+  const ankle = rise ? up(up(ball, 12, heel - 90), 6, heel) : foot;
+  const lean = 6 * hands + 9 * press; // one straight line from the ankles up
+  const shin = mix(0, 16, squat) + lean;
+  const thigh = mix(mix(0, 40, squat), 88, sit) - lean;
+  const torso = mix(2, 18, squat) + lean - 2 * hands;
   const hip = down(up(ankle, SHIN, shin), -THIGH, thigh);
+
+  // Two legs half a step apart. The one on the ground sets how high the hips are
+  const pace = (half) => {
+    const a = 2 * Math.PI * (step + half);
+    const flex = stride * (4 + 34 * Math.max(0, Math.cos(a)));
+    return { swing: 15 * stride * Math.sin(a) + 0.45 * flex, flex };
+  };
+  const steps = [pace(0), pace(0.5)];
+  if (stride) hip[1] = foot[1] - Math.max(...steps.map(({ swing, flex }) => THIGH * Math.cos(rad(swing)) + SHIN * Math.cos(rad(swing - flex))));
+
   const shoulder = up(hip, TORSO + breath, torso);
   const head = up(shoulder, 31, torso + 4);
 
-  const leg = (lift, dx, scale, shade) => {
-    const k = down(hip, THIGH, thigh + 24 * lift);
-    const a = down(k, SHIN, -shin);
+  const leg = (lift, dx, scale, shade, kick, { swing, flex }) => {
+    const upper = mix(thigh + 24 * lift, 96, kick) + swing;
+    const lower = mix(-shin, 96, kick) + swing - flex;
+    const k = down(hip, THIGH, upper);
+    const a = down(k, SHIN, lower);
     k[0] += dx / 2; a[0] += dx;
-    const lit = working && (lift > 0.05 || (!sit && !shade));
-    return at(a, 14 * lift, SHOE) + limb(k, 9.5 * scale, a, 6 * scale, `legs ${shade}`)
-      + limb(hip, 13.5 * scale, k, 10 * scale, lit ? 'work' : `legs ${shade}`);
+    const lit = working && (lift > 0.05 || (!sit && !shade && !atWall));
+    const shoe = rise ? at([ball[0] - 12 + dx, foot[1]], 0, TOES) + at(a, heel, HEEL) : at(a, mix(14 * lift, -80 + 32 * toes, kick) + 0.5 * flex, SHOE);
+    // Calves do the work in heel raises and toe points, thighs in the rest, arms at the wall
+    const calf = working && (kick > 0.05 || (rise !== undefined && !shade));
+    return shoe + limb(k, 9.5 * scale, a, 6 * scale, calf ? 'work' : `legs ${shade}`)
+      + limb(hip, 13.5 * scale, k, 10 * scale, lit && !calf ? 'work' : `legs ${shade}`);
   };
 
-  // Hands on the chair back when it is in front, on the seat when sitting, else by the side
+  // Hands on the chair back when it is in front, on the seat when sitting, flat on the wall, else by the side
   const chest = down(shoulder, 5, 0);
-  const hand = chair === 'front' ? [170, 94] : [shoulder[0] + mix(8, 14, sit), shoulder[1] + mix(68, 64, sit)];
+  const swingArm = 14 * steps[1].swing / 15;
+  const free = (dx) => [shoulder[0] + mix(8, 14, sit) + dx, shoulder[1] + mix(68, 64, sit)];
+  const place = (dx) => {
+    const to = wallX !== undefined && atWall === 1 ? [WALL - 5.5, 58] : chair === 'front' ? [170, 94] : null;
+    const by = to && (to[0] === 170 ? grip : hands);
+    const from = free(dx);
+    return !to ? from : by === 1 ? to : [mix(from[0], to[0], by), mix(from[1], to[1], by)];
+  };
+  const hand = place(swingArm), farHand = place(-swingArm);
   const [e, w] = reach(chest, hand);
   const farChest = [chest[0] + 5, chest[1]];
-  const [fe, fw] = reach(farChest, [hand[0] + 5, hand[1] - 1]);
+  const [fe, fw] = reach(farChest, [farHand[0] + 5 * (1 - hands), farHand[1] - (1 - hands)]);
+  const flat = hands > 0.95;
+  const sleeve = atWall && working && !near ? 'work' : undefined;
 
-  return ground(mix(126, 96, sit), mix(34, 52, sit)) + arm(farChest, fe, fw, 'far') + (CHAIR[chair] ?? '')
-    + leg(far, -9, 0.9, 'far') + leg(near, 0, 1, '')
+  const walking = face !== 1 || chairX !== undefined;
+  const turned = (inner) => (face === 1 ? inner : `<g transform="translate(${f1((foot[0] + 3) * (1 - face))} 0) scale(${face.toFixed(3)} 1)">${inner}</g>`);
+  const seat = !walking ? CHAIR[chair] ?? '' : passing(chairX, ...(chair === 'front' ? [164, 222] : [41, 104]), CHAIR[chair]);
+  const wall = wallX === undefined ? '' : passing(wallX, WALL, WALL + 12, `<path class="pad" d="M${WALL} -14h12V221h-12Z"/>`);
+
+  const arrow = rise > 0.05 ? `<path class="arrow" opacity="${rise.toFixed(2)}" d="M88 208V178M79 187L88 177L97 187"/>` : '';
+
+  return ground(mix(126, 96, sit) + 9 * atWall, mix(34, 52, sit)) + wall + (walking ? seat : '') + turned(arm(farChest, fe, fw, 'far', undefined, flat) + (walking ? '' : seat)
+    + leg(far, -9, 0.9, 'far', kickFar, steps[1]) + leg(near, 0, 1, '', kickNear, steps[0])
     + limb(shoulder, 6.5, up(shoulder, 17, torso + 4), 6, 'skin far')
     + limb(up(hip, 3, torso), 14.5, down(shoulder, 5, -torso), 14, 'top')
     + (woman ? limb(up(hip, 2, torso), 15, down(hip, 24, thigh), 14.5, 'top') : '')
-    + at(head, torso * 0.5, `<g transform="scale(1.1)">${woman ? BUN + HEAD + LONG_HAIR + EAR : HEAD}</g>`) + arm(chest, e, w, '');
+    + at(head, torso * 0.5, `<g transform="scale(1.1)">${woman ? BUN + HEAD + LONG_HAIR + EAR : HEAD}</g>`) + arm(chest, e, w, '', sleeve, flat)) + arrow;
 }
 
-function front({ turn = 0, breath = 0, working }, woman) {
-  const x = 130, y = -breath, away = Math.abs(turn), face = 9 * turn;
-  const half = (s) => at([x + 23 * s, 212], 0, `<path class="shoe" d="M-9 5Q-9 -7 0 -7Q9 -7 9 5Q9 8 0 8Q-9 8 -9 5Z"/>`)
-    + limb([x + 22 * s, 170], 10.5, [x + 23 * s, 204], 7, 'legs far') + limb([x + 12 * s, 154], 13, [x + 22 * s, 170], 12, 'legs')
-    + arm([x + 24 * s, 93 + y], [x + 36 * s, 125 + y], [x + 24 * s, 156], '');
-  const arrow = away > 0.05
-    ? `<path class="arrow" opacity="${away.toFixed(2)}" transform="translate(${x} 0) scale(${Math.sign(turn)} 1)" d="M14 2Q34 6 40 28M31 22L40 31L48 21"/>` : '';
+const FOOT = '<path class="shoe" d="M-9 5Q-9 -7 0 -7Q9 -7 9 5Q9 8 0 8Q-9 8 -9 5Z"/>';
+
+function headFront(turn, woman) {
+  const away = Math.abs(turn), face = 9 * turn;
   const eye = (s) => `<circle class="ink" cx="${f1(face + 7 * s * (1 - 0.35 * away))}" cy="-1" r="2.1"/>`;
   // Turning hides the ear on that side and brings the other one round
   const ear = (s, show) => (show || !turn ? `<ellipse class="skin far" cx="${f1(s * (19 - 9 * away))}" cy="2" rx="4" ry="5"/>` : '');
+  return (woman ? `<circle class="hair" cx="${f1(-8 * turn)}" cy="-27" r="9"/><path class="hair" d="M-20 -4C-24 -20 -12 -28 0 -28C12 -28 24 -20 20 -4C22 6 20 14 16 17H-16C-20 14 -22 6 -20 -4Z"/>` : '')
+    + ear(1, turn > 0) + ear(-1, turn < 0)
+    + '<path class="skin" d="M-18 -3C-18 -15 -9 -20 0 -20C9 -20 18 -15 18 -3C18 11 10 21 0 21C-10 21 -18 11 -18 -3Z"/>' + ear(1, turn < 0) + ear(-1, turn > 0)
+    + `<path class="hair" d="M-19 0C-23 -17 -13 -26 1 -25C15 -26 23 -16 19 0C17 -5 16 -8 ${f1(12 + 3 * turn)} -11C${f1(4 + 4 * turn)} -8 ${f1(-6 + 4 * turn)} -9 ${f1(-10 + 3 * turn)} -12C-15 -9 -17 -5 -19 0Z"/>`
+    + eye(-1) + eye(1) + `<path class="line" d="M${f1(face + 4 * turn)} 4l${f1(1 + 2 * turn)} 4h-2.5M${f1(face - 4)} 12Q${f1(face)} 15 ${f1(face + 4)} 12"/>`;
+}
+
+function front({ turn = 0, twist, hands = 0, breath = 0, working }, woman) {
+  const x = 130, y = -breath, twisting = twist !== undefined;
+  const yaw = rad(42 * (twist ?? 0));
+  const c = Math.cos(yaw), sin = Math.sin(yaw);
+  const round = (px, py, z) => [x + px * c + z * sin, py + y]; // seen from the front after turning about the spine
+  const legs = (s) => at([x + 23 * s, 212], 0, FOOT)
+    + limb([x + 22 * s, 170], 10.5, [x + 23 * s, 204], 7, 'legs far') + limb([x + 12 * s, 154], 13, [x + 22 * s, 170], 12, 'legs');
+  const resting = (s) => arm([x + 24 * s, 93 + y], [x + 36 * s, 125 + y], [x + 24 * s, 156], '');
+  // From the lap to the opposite shoulder
+  const crossed = (s) => arm(round(23 * s, 94, 0), round(s * mix(36, 15, hands), mix(125, 119, hands), 24 * hands),
+    round(s * mix(24, -17, hands), mix(156, 95, hands), 14 * hands), '');
+  const half = (s) => legs(s) + (twisting ? '' : resting(s));
+  const chest = (px) => f1(x + px * c + 5 * sin);
+  const torso = twisting
+    ? `<path class="${working ? 'work' : 'top'}" d="M${chest(-20)} ${84 + y}Q${chest(0)} ${78 + y} ${chest(20)} ${84 + y}Q${chest(30)} ${87 + y} ${chest(28)} ${100 + y}L${x + 21} 156Q${x} 163 ${x - 21} 156L${chest(-28)} ${100 + y}Q${chest(-30)} ${87 + y} ${chest(-20)} ${84 + y}Z"/>`
+    : `<path class="top" d="M${x - 20} ${84 + y}Q${x} ${78 + y} ${x + 20} ${84 + y}Q${x + 30} ${87 + y} ${x + 28} ${100 + y}L${x + 21} 156Q${x} 163 ${x - 21} 156L${x - 28} ${100 + y}Q${x - 30} ${87 + y} ${x - 20} ${84 + y}Z"/>`;
+  const sign = Math.sign(turn || twist);
+  const away = Math.abs(turn || twist || 0);
+  const arrow = away > 0.05
+    ? `<path class="arrow" opacity="${away.toFixed(2)}" transform="translate(${x} 0) scale(${sign} 1)" d="${twisting ? 'M44 76Q66 84 62 108M52 100L62 110L72 101' : 'M14 2Q34 6 40 28M31 22L40 31L48 21'}"/>` : '';
   return ground(x, 50)
     + '<path class="chair" d="M96 216V100M164 216V100"/><rect class="pad" x="92" y="94" width="76" height="52" rx="8"/><rect class="pad" x="92" y="172" width="76" height="10" rx="5"/>'
-    + `<path class="top" d="M${x - 20} ${84 + y}Q${x} ${78 + y} ${x + 20} ${84 + y}Q${x + 30} ${87 + y} ${x + 28} ${100 + y}L${x + 21} 156Q${x} 163 ${x - 21} 156L${x - 28} ${100 + y}Q${x - 30} ${87 + y} ${x - 20} ${84 + y}Z"/>`
-    + half(-1) + half(1)
+    + torso + half(-1) + half(1)
     + (woman ? `<path class="top" d="M${x - 21} 140H${x + 21}L${x + 31} 172Q${x} 179 ${x - 31} 172Z"/>` : '')
-    + limb([x, 85 + y], 8, [x, 66 + y], 7, working ? 'work' : 'skin far')
-    + at([x, 44 + y], 0,
-      (woman ? `<circle class="hair" cx="${f1(-8 * turn)}" cy="-27" r="9"/><path class="hair" d="M-20 -4C-24 -20 -12 -28 0 -28C12 -28 24 -20 20 -4C22 6 20 14 16 17H-16C-20 14 -22 6 -20 -4Z"/>` : '')
-      + ear(1, turn > 0) + ear(-1, turn < 0)
-      + '<path class="skin" d="M-18 -3C-18 -15 -9 -20 0 -20C9 -20 18 -15 18 -3C18 11 10 21 0 21C-10 21 -18 11 -18 -3Z"/>' + ear(1, turn < 0) + ear(-1, turn > 0)
-      + `<path class="hair" d="M-19 0C-23 -17 -13 -26 1 -25C15 -26 23 -16 19 0C17 -5 16 -8 ${f1(12 + 3 * turn)} -11C${f1(4 + 4 * turn)} -8 ${f1(-6 + 4 * turn)} -9 ${f1(-10 + 3 * turn)} -12C-15 -9 -17 -5 -19 0Z"/>`
-      + eye(-1) + eye(1) + `<path class="line" d="M${f1(face + 4 * turn)} 4l${f1(1 + 2 * turn)} 4h-2.5M${f1(face - 4)} 12Q${f1(face)} 15 ${f1(face + 4)} 12"/>`)
+    + limb([x, 85 + y], 8, [x, 66 + y], 7, working && !twisting ? 'work' : 'skin far')
+    + at([x, 44 + y], 0, headFront(twist ?? turn, woman))
+    + (twisting ? (twist > 0 ? crossed(1) + crossed(-1) : crossed(-1) + crossed(1)) : '')
     + arrow;
 }
 
-export const draw = (body, coach) => (body.front ? front : side)(body, coach === 'aparna');
+// Standing, seen from the front, with the chair in reach. bend is -1 to 1
+function standing({ bend = 0, breath = 0, working }, woman) {
+  const s = Math.sign(bend) || 1, much = Math.abs(bend), angle = 27 * bend;
+  const hipX = -5 * bend;
+  const about = (px, py, a = angle) => { // tilt about the small of the back
+    const [dx, dy] = [px, py + 8 - breath];
+    return [hipX + dx * Math.cos(rad(a)) - dy * Math.sin(rad(a)), -8 + dx * Math.sin(rad(a)) + dy * Math.cos(rad(a))];
+  };
+  const p = (px, py, a) => about(px, py, a).map(f1).join(' ');
+  const leg = (d) => at([17 * d, 104], 0, FOOT) + limb([16 * d, 54], 10, [17 * d, 96], 6.5, 'legs far') + limb([hipX + 10 * d, 6], 12, [16 * d, 54], 10, 'legs');
+  const side = (d) => {
+    const bent = d === s ? much : 0, raised = d === s ? 0 : much;
+    const from = about(24 * d, -60);
+    const to = [d * (30 - 2 * bent - 6 * raised), 4 + 16 * bent - 10 * raised];
+    const [e, w] = reach([-d * from[0], from[1]], [-d * to[0], to[1]]); // mirrored, so both elbows point out
+    return arm(from, [-d * e[0], e[1]], [-d * w[0], w[1]], '');
+  };
+  const torso = `M${p(-20, -69)}Q${p(0, -75)} ${p(20, -69)}Q${p(30, -66)} ${p(28, -53)}Q${p(20, -22, angle * 0.6)} ${f1(hipX + 22)} 6Q${f1(hipX)} 13 ${f1(hipX - 22)} 6Q${p(-20, -22, angle * 0.6)} ${p(-28, -53)}Q${p(-30, -66)} ${p(-20, -69)}Z`;
+  // The side being stretched
+  const flank = working && much > 0.05
+    ? `<path class="work" opacity="${Math.min(1, 3 * much).toFixed(2)}" d="M${p(-28 * s, -53)}Q${p(-20 * s, -22, angle * 0.6)} ${f1(hipX - 22 * s)} 6L${f1(hipX - 9 * s)} 9Q${p(-6 * s, -22, angle * 0.6)} ${p(-13 * s, -55)}Z"/>` : '';
+  const arrow = much > 0.05 ? `<path class="arrow" opacity="${much.toFixed(2)}" d="M${62 * s} -46Q${70 * s} -28 ${64 * s} -8M${54 * s} -16L${63 * s} -5L${74 * s} -13"/>` : '';
+  return ground(146, 40)
+    + '<path class="chair" d="M30 216V116M74 216V116"/><rect class="pad" x="26" y="110" width="52" height="42" rx="7"/><rect class="pad" x="26" y="172" width="52" height="10" rx="5"/>'
+    + `<g transform="translate(146 119.6) scale(0.9)">${leg(-1)}${leg(1)}<path class="top" d="${torso}"/>`
+    + (woman ? `<path class="top" d="M${f1(hipX - 22)} -4H${f1(hipX + 22)}L30 34Q0 41 -30 34Z"/>` : '')
+    + flank + limb(about(0, -68), 8, about(0, -87), 7, 'skin far') + at(about(0, -109 + 4 * much), angle * 1.1, headFront(0, woman))
+    + `${side(-s)}${side(s)}${arrow}</g>`;
+}
+
+export const draw = (body, coach) => (body.front ? front : body.bend === undefined ? side : standing)(body, coach === 'aparna');

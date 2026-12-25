@@ -4,19 +4,30 @@
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Status:** early build. A two-minute session with 3 moves runs in three languages, with a choice of two coaches and two paces. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It does not choose moves from what you say yet. The Marathi has not been checked by a fluent speaker yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
+**Status:** early build. Say what's in the way today, and it builds a short session from 8 moves and tells you why it chose them. It remembers what was sore last time and asks how it is. Sessions run in three languages, with a choice of two coaches and two paces, or with no voice at all. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It has not been tested on a phone yet, and the Marathi has not been checked by a fluent speaker yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
 
 ## Setup
 
 You need Node 22.9 or newer and a Sarvam API key.
 
 1. Run `npm install`.
-2. Create a file named `.env` containing `SARVAM_API_KEY=your-key`. Git ignores it. Without a key, everything except listening works.
+2. Create a file named `.env` containing `SARVAM_API_KEY=your-key`. Git ignores it. Without a key the app cannot listen, but every choice can be tapped.
 3. Run `npm start` and open http://localhost:3000.
 
 To put it online, [render.yaml](render.yaml) holds the settings for a free [Render](https://render.com) service. Render asks for `SARVAM_API_KEY` when you create it.
 
 `npm test` runs the checks. `npm run voices` records any missing voice lines.
+
+## How it picks a session
+
+1. Sarvam Saaras turns your answer into text.
+2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
+3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain is always caught by our own code, not the model.
+4. Every reason it shows really changed the session.
+
+`node --env-file=.env scripts/try-plans.mjs` tries about 30 real phrases against the live model.
+
+What it remembers stays in your browser: the date, your last moves, what was sore, the result of the health check, and your coach, pace and language.
 
 ## How listening works
 

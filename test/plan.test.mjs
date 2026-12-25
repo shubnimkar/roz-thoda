@@ -1,0 +1,203 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer, request } from 'node:http';
+import { connect } from 'node:net';
+import { planning, toLimits } from '../plan.mjs';
+import { NO_LIMITS } from '../public/planner.js';
+
+const EMPTY = { minutes_words: null, minutes: null, ...Object.fromEntries(Object.keys(NO_LIMITS).filter((k) => k !== 'minutes').map((k) => [k, null])) };
+const reply = (answer) => JSON.stringify({ choices: [{ message: { content: JSON.stringify({ ...EMPTY, ...answer }) } }] });
+const set = ({ limits }) => Object.fromEntries(Object.entries(limits).filter(([, v]) => v));
+const limitsOf = (text, answer = {}) => set(toLimits(text, { ...EMPTY, ...answer }));
+
+async function setUp(t, { sarvam = (req, res) => res.end(reply({})), ...options } = {}) {
+  const seen = [];
+  const upstream = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    seen.push({ key: req.headers['api-subscription-key'], body: JSON.parse(body) });
+    sarvam(req, res);
+  });
+  await once(upstream.listen(0, '127.0.0.1'), 'listening');
+  const app = createServer(planning({ url: `http://127.0.0.1:${upstream.address().port}/`, key: 'secret-key', ...options }));
+  await once(app.listen(0, '127.0.0.1'), 'listening');
+  const logged = [];
+  t.mock.method(console, 'error', (...words) => logged.push(words.join(' ')));
+  t.after(() => { for (const s of [app, upstream]) { s.closeAllConnections(); s.close(); } });
+  const port = app.address().port;
+  const home = `http://127.0.0.1:${port}`;
+  const post = (body, headers = {}, method = 'POST') => fetch(`${home}/plan`, { method, headers: { origin: home, ...headers }, body: method === 'GET' ? undefined : typeof body === 'string' ? body : JSON.stringify(body) });
+  return { seen, logged, port, home, post };
+}
+
+test('the words go to the model with the key, and checked limits come back', async (t) => {
+  const { seen, post } = await setUp(t, { sarvam: (req, res) => res.end(reply({ tired: 'very tired', minutes_words: '5 minutes', minutes: 5 })) });
+  const res = await post({ text: 'I am very tired, I have 5 minutes' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { limits: { ...NO_LIMITS, tired: true, minutes: 5 }, quotes: { tired: 'very tired', minutes: '5 minutes' } });
+  assert.equal(seen[0].key, 'secret-key');
+  assert.equal(seen[0].body.messages.at(-1).content, 'I am very tired, I have 5 minutes');
+});
+
+test('words the person never said are dropped', () => {
+  assert.deepEqual(limitsOf('मीटिंग है', { soreLeg: 'पैर में दर्द', clothes: 'साड़ी', noChair: '', tired: ' ! ', quiet: 'मीटिंग है' }), { quiet: true });
+  assert.deepEqual(limitsOf('I am here now', { tired: 'no', unwell: 'I am' + ' ill' }), {}); // "no" is only part of "now"
+  assert.deepEqual(limitsOf('busy', { tired: true, quiet: 7, noWall: ['busy'], minutes_words: 5, minutes: 5 }), {});
+});
+
+test('quotes are the original words, whatever the spelling differences', () => {
+  const { quotes } = toLimits('अरे, साड़ी पहनी है!', { ...EMPTY, clothes: 'साडी पहनी है।' });
+  assert.equal(quotes.clothes, 'साड़ी पहनी है'.normalize('NFC'));
+});
+
+test('minutes stay between 1 and 10 and need the words', () => {
+  const minutes = (n, words = 'half an hour') => limitsOf('I have half an hour', { minutes: n, minutes_words: words }).minutes;
+  assert.deepEqual([minutes(30), minutes(10), minutes(1)], [10, 10, 1]);
+  for (const bad of [0, -3, 2.5, '5', null, true]) assert.equal(minutes(bad), undefined);
+  assert.equal(minutes(5, null), undefined);
+  assert.equal(minutes(5, 'five minutes'), undefined);
+});
+
+test('a sore place needs that place in the words, and "fine" is not sore', () => {
+  assert.deepEqual(limitsOf('घुटना ठीक है', { soreLeg: 'घुटना ठीक है' }), {});
+  assert.deepEqual(limitsOf('I feel stiff', { soreBack: 'stiff' }), {});
+  assert.deepEqual(limitsOf('My neck is stiff', { soreNeck: 'My neck is stiff', soreLeg: 'My neck is stiff' }), { soreNeck: true });
+});
+
+test('a short quote still counts when the place is elsewhere in the words', () => {
+  assert.deepEqual(limitsOf('my knee is really swollen', { soreLeg: 'swollen' }), { soreLeg: true });
+  assert.deepEqual(limitsOf('गुडघ्याला सूज आली आहे', { soreLeg: 'सूज आली आहे' }), { soreLeg: true });
+});
+
+test('only real danger words mean rest', () => {
+  for (const p of ['The baby fell asleep', 'I have to help my son with homework', 'मदत करायची आहे', 'खूप थंडी पडली आहे', 'बेबी फेल असलीप']) assert.deepEqual(limitsOf(p), {}, p);
+  for (const p of ['सीने में दर्द है', 'my chest hurts', "I can't breathe", 'I feel faint', 'I feel dizzy', 'मी पडले', 'I fell yesterday', 'help, I fell']) assert.ok(limitsOf(p).unwell, p);
+});
+
+test('pain and danger never depend on the model', () => {
+  assert.deepEqual(toLimits('मीटिंग है, घुटने में दर्द है', EMPTY).quotes, { soreLeg: 'घुटने में दर्द है' });
+  assert.deepEqual(limitsOf('my back and neck hurt'), { soreBack: true, soreNeck: true });
+  assert.deepEqual(limitsOf('चक्कर आ रहा है और घुटना दुख रहा है'), { soreLeg: true, unwell: true });
+  assert.deepEqual(limitsOf('सीने और हाथ में दर्द है'), { soreArm: true, unwell: true });
+});
+
+test('other websites, other methods, bad and oversized requests are refused', async (t) => {
+  const { seen, post, home } = await setUp(t);
+  assert.equal((await post({ text: 'hi' }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await post({ text: 'hi' }, { origin: 'null' })).status, 403);
+  assert.equal((await fetch(`${home}/plan`, { method: 'POST', body: '{"text":"hi"}' })).status, 403);
+  assert.equal((await post(null, {}, 'GET')).status, 405);
+  for (const bad of ['', 'oops', 'null', '7', '{}', '{"text":5}', '{"text":" . "}', '{"text":["hi"]}']) assert.equal((await post(bad)).status, 400, bad);
+  assert.equal((await post({ text: 'क'.repeat(301) })).status, 413);
+  assert.equal((await post({ text: 'x'.repeat(200000) })).status, 413);
+  assert.equal(seen.length, 0);
+  assert.equal((await post(`{"text":"${'\\u0915'.repeat(300)}"}`)).status, 200);
+  const noKey = await setUp(t, { key: '' });
+  assert.equal((await noKey.post({ text: 'hi' })).status, 503);
+});
+
+test('a body that never ends is cut off', async (t) => {
+  const { port, home } = await setUp(t);
+  const req = request({ port, host: '127.0.0.1', path: '/plan', method: 'POST', headers: { origin: home } });
+  req.on('error', () => {});
+  req.write('x'.repeat(5000)); // and no end()
+  const [res] = await once(req, 'response');
+  assert.equal(res.statusCode, 413);
+  req.destroy();
+});
+
+test('bad answers from the model give 502, and what people say is never logged', async (t) => {
+  const content = (c) => JSON.stringify({ choices: [{ message: { content: c } }] });
+  const bad = [
+    (res) => res.writeHead(500).end('private detail'),
+    (res) => res.writeHead(302, { Location: 'http://127.0.0.1:1/' }).end(),
+    (res) => res.end('oops'),
+    (res) => res.end('{}'),
+    (res) => res.end('null'),
+    (res) => res.end(content(null)),
+    (res) => res.end(content('मेरी निजी बात')),
+    (res) => res.end(content('null')),
+    (res) => res.end(content('{"tired":"निजी"}')),
+    (res) => res.destroy(),
+  ];
+  let n = 0;
+  const { post, logged } = await setUp(t, { sarvam: (req, res) => bad[n++](res) });
+  for (const _ of bad) {
+    const res = await post({ text: 'मेरी निजी बात' });
+    assert.equal(res.status, 502);
+    assert.equal(await res.text(), '');
+  }
+  assert.equal(logged.length, bad.length);
+  assert.doesNotMatch(logged.join(), /निजी|private|127\.0|secret/);
+});
+
+test('a slow model is given up on', async (t) => {
+  const { post } = await setUp(t, { sarvam: () => {}, timeoutMs: 50 });
+  assert.equal((await post({ text: 'hi' })).status, 502);
+});
+
+test('daily limits for one visitor and for everyone', async (t) => {
+  let who = 'a';
+  const { post } = await setUp(t, { visitor: () => who, daily: { each: 2, total: 3 } });
+  const ask = async () => (await post({ text: 'hi' })).status;
+  await post('oops'); // refused requests cost nothing
+  assert.deepEqual([await ask(), await ask(), await ask()], [200, 200, 429]);
+  who = 'b';
+  assert.deepEqual([await ask(), await ask()], [200, 429]);
+});
+
+test('only so many at once, and places come free again', async (t) => {
+  const waiting = [];
+  const { post, seen } = await setUp(t, { atOnce: 1, sarvam: (req, res) => waiting.push(res) });
+  const first = post({ text: 'hi' });
+  while (!waiting.length) await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await post({ text: 'hi' })).status, 429);
+  waiting.pop().writeHead(500).end();
+  assert.equal((await first).status, 502);
+  const again = post({ text: 'hi' });
+  while (!waiting.length) await new Promise((r) => setTimeout(r, 5));
+  waiting.pop().end(reply({}));
+  assert.equal((await again).status, 200);
+  assert.equal(seen.length, 2);
+});
+
+test('visitors who hang up do not crash the server', async (t) => {
+  const { port, home, post } = await setUp(t, { sarvam: (req, res) => setTimeout(() => res.end(reply({})), 30) });
+  const body = '{"text":"hi"}';
+  for (const sent of ['{"te', body]) {
+    const socket = connect(port, '127.0.0.1').on('error', () => {});
+    await once(socket, 'connect');
+    socket.write(`POST /plan HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: ${home}\r\nContent-Length: ${body.length}\r\n\r\n${sent}`);
+    await new Promise((r) => setTimeout(r, 10));
+    socket.resetAndDestroy();
+  }
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal((await post({ text: 'hi' })).status, 200);
+});
+
+test('a number of minutes counts even when the model misses it', () => {
+  const minutes = (text) => toLimits(text, EMPTY).limits.minutes;
+  assert.deepEqual(['Meeting in 5 minutes', '5 मिनट्स', 'फक्त 3 मिनिटं', '45 min'].map(minutes), [5, 5, 3, 10]);
+  assert.deepEqual(['0 minutes', 'at 5 o clock', '5 मीटिंग'].map(minutes), [null, null, null]);
+  assert.equal(toLimits('Meeting in 5 minutes', EMPTY).quotes.minutes, '5 minutes');
+});
+
+test('staying seated: the model is believed, and a wheelchair does not need it', () => {
+  for (const p of ["I can't get up", 'डेस्क नहीं छोड़ सकता', 'स्टैण्ड नहीं कर सकती']) assert.equal(limitsOf(p, { seated: p }).seated, true, p);
+  for (const p of ['wheelchair user', 'I am in a wheelchair and cannot stand', 'व्हीलचेयर में हूँ', 'मी व्हीलचेअरवर आहे']) assert.equal(toLimits(p, EMPTY).limits.seated, true, p);
+});
+
+test('a fever means rest even when the model misses it, but not someone else\'s', () => {
+  const ill = (text) => !!toLimits(text, EMPTY).limits.unwell;
+  for (const p of ['दुपारपासून ताप आहे', 'मला ताप आला आहे', 'मुझे बुखार है', 'आई हैव फीवर', 'I have a fever', 'I have a fever, my son is at school', 'बुखार नहीं उतरा', 'ताप उतरला नाही']) assert.equal(ill(p), true, p);
+  for (const p of ['मेरे बेटे को बुखार है', 'My daughter has a fever', 'मुलाला ताप आहे', 'आईला ताप आहे', 'बुखार नहीं है', 'no fever today', 'दादी को बुखार है', 'सासूबाईंना ताप आहे', 'नवऱ्याला ताप आहे', 'बुखार उतर गया', 'my fever is gone', 'कल बुखार था अब ठीक है']) assert.equal(ill(p), false, p);
+});
+
+test('one quote for everything counts for nothing', () => {
+  const p = 'कल ऑफिस जाना है';
+  assert.deepEqual(limitsOf(p, { seated: p, noChair: p, noWall: p, clothes: p, tired: p, quiet: p, unwell: p }), {});
+  const ill = 'I am ill in bed';
+  assert.deepEqual(limitsOf(ill, { seated: ill, tired: ill, unwell: ill }), { seated: true, tired: true, unwell: true });
+  assert.equal(limitsOf('chest pain', { seated: 'pain', noChair: 'pain', noWall: 'pain', clothes: 'pain' }).unwell, true);
+});

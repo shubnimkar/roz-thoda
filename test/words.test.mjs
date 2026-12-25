@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { understand } from '../public/words.js';
+import { readFileSync } from 'node:fs';
+import { feeling, inTheWay, isEverywhere, isKnee, isNothing, places, understand } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -50,4 +51,74 @@ test('Marathi, from real Saaras output', () => {
 test('every screen text exists in every language', () => {
   const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : `${p}${k}`)).sort();
   for (const lang of ['hi', 'mr']) assert.deepEqual(keys(TEXT[lang]), keys(TEXT.en), lang);
+});
+
+test('every sore place named, and which ones are knees', () => {
+  assert.deepEqual(places('मेरी पीठ और घुटने में दर्द है'), ['leg', 'back']);
+  assert.deepEqual(places('माय नेक एंड शोल्डर'), ['arm', 'neck']);
+  assert.deepEqual(places('meeting है'), []);
+  for (const p of ['घुटना', 'माझा गुडघा दुखतोय', 'माय नी हर्ट्स', 'My knees hurt', 'डावा गुडघा']) assert.ok(isKnee(p), p);
+  for (const p of ['टखना', 'my ankle', 'पाय', 'नीचे', 'दम घुट रहा है', '']) assert.ok(!isKnee(p), p);
+});
+
+test('how it is today', () => {
+  const all = (want, phrases) => { for (const p of phrases) assert.equal(feeling(p), want, p); };
+  all('better', ['Better', "It's fine", 'much better today', 'good', 'Okay.', 'बेटर', 'फाइन', 'फ़ाइन', 'इट्स ओके', 'मच बेटर', 'ठीक है', 'अब ठीक है।', 'बिल्कुल ठीक', 'पहले से बेहतर है', 'अच्छा है', 'अब आराम है', 'बरा आहे', 'आता बरं आहे', 'ठीक आहे', 'चांगला आहे', 'मस्त']);
+  all('sore', ['still sore', 'स्टिल सोर', 'सेम', 'same', 'not better', "It isn't better", 'not good', 'ठीक नहीं है', 'अभी भी दर्द है', 'वैसा ही है', 'थोड़ा ठीक है', 'a little better', 'better but it hurts', 'अजून दुखतंय', 'बरा नाही', 'बरं नाहीये', 'तसाच आहे', 'थोडं बरं आहे', 'worse', 'खराब', 'swollen', 'अब दर्द नहीं है', 'गुडघा दुखतोय']);
+  all(null, ['', 'hello', 'आज मौसम कैसा है', 'खाना बन गया', 'माझा मुलगा', 'चलो']);
+});
+
+test('the coach asking about yesterday is not an answer', () => {
+  const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url)));
+  for (const [key, line] of Object.entries(lines)) {
+    if (/^(yesterday|last)_/.test(key) && key !== 'last_one') for (const lang of ['en', 'hi', 'mr']) assert.equal(feeling(line[lang]), null, line[lang]);
+  }
+});
+
+test('"nothing is in the way", also as two phrases in one sentence', () => {
+  for (const p of ['Nothing', 'Nothing, all good today.', 'नथिंग, ऑल गुड टुडे।', 'आज कुछ नहीं', 'कुछ नहीं, सब ठीक है।', 'काही नाही, सगळं ठीक आहे।', "I'm fine", 'आज काही अडचण नाही']) assert.equal(isNothing(p), true, p);
+  for (const p of ['', 'आज', 'है', 'कुर्सी नहीं है', 'मूड नहीं है', 'कुछ नहीं, बस घुटना', 'खुर्ची नाही', 'time नहीं', 'no chair', 'No mood today']) assert.equal(isNothing(p), false, p);
+});
+
+test('"better" must be clear: a little, almost, yesterday and tomorrow are still sore', () => {
+  for (const p of ['थोडंसं बरं आहे', 'जरासं बरं', 'थोडीशी बरी', 'थोड़ासा ठीक', 'डोंट फील गुड', 'इट डज़ंट फील गुड', 'इज़ंट बेटर', 'कल ठीक था', 'ठीक हो जाएगा', 'बरं होईल', 'could be better', 'barely better', 'almost better', 'ठीक नइ', 'it was fine yesterday']) assert.equal(feeling(p), 'sore', p);
+  for (const p of ['घुटना अब ठीक है', 'माझा गुडघा आता बरा आहे', 'My knee feels much better today', 'हाँ, ठीक हो गया', 'इट्स फाइन नाउ', 'खूप बरं वाटतंय']) assert.equal(feeling(p), 'better', p);
+});
+
+test('heart pain and signs of a stroke are danger', () => {
+  for (const p of ['हार्ट पेन', 'माय हार्ट हर्ट्स', 'हृदयात दुखतंय', 'चेहरा टेढ़ा हो गया', 'हाथ में कमज़ोरी', 'बोल नहीं पा रही', "I can't speak", 'my arm is weak', 'माय आर्म इज़ वीक']) assert.equal(understand(p).kind, 'danger', p);
+  for (const p of ['माय नी हर्ट्स', 'दिल नहीं कर रहा', 'इस वीक मेरा हाथ']) assert.notEqual(understand(p).kind, 'danger', p);
+});
+
+test('a swollen, locked or weak knee is pain, a locked door is not', () => {
+  expect('pain', 'leg', ['घुटना सूज गया है', 'my knee gave way', 'घुटना लॉक हो गया', 'गुडघा अडकला', 'my knee is swollen']);
+  assert.equal(understand('दरवाज़ा लॉक है').kind, null);
+});
+
+test('not starting is not starting', () => {
+  for (const p of ['अभी शुरू मत करो', 'डोंट स्टार्ट', "don't start", 'not yet, start later', 'सुरू नको करू', 'बाद में शुरू करो', 'अभी शुरू न करो', 'शुरू न करें', 'डोन्ट स्टार्ट', 'डोण्ट स्टार्ट']) assert.notEqual(understand(p).kind, 'resume', p);
+  assert.equal(understand('चलो ना').kind, 'resume');
+});
+
+test('helping someone is not calling for help, but only once the sentence is finished', () => {
+  for (const p of ['बच्चों की मदद करनी है', 'मुलाला मदत करायची आहे', 'I have to help my kids', 'खूप थंडी पडली आहे']) {
+    assert.equal(inTheWay(p).kind, null, p);
+    assert.equal(understand(p).kind, 'danger', p); // while moving we are too careful on purpose
+  }
+  for (const p of ['मदद करो', 'help me', 'मदत करा', 'मी पडली', 'हेल्प']) assert.equal(inTheWay(p).kind, 'danger', p);
+  assert.equal(inTheWay('बच्चों की मदद', false).kind, null);
+  assert.equal(inTheWay('बच्चों की मदद, सीने में दर्द', false).kind, 'danger');
+});
+
+test('no pain, and pain everywhere', () => {
+  for (const p of ['no pain', 'कोई दर्द नहीं है', 'दर्द नहीं है', 'कुठे दुखत नाही', 'कुछ नहीं, चलो शुरू करते हैं']) assert.equal(isNothing(p), true, p);
+  for (const p of ['घुटने में दर्द नहीं है', 'दर्द है', 'सब दर्द कर रहा है', 'मुझे', 'मला आज']) assert.equal(isNothing(p), false, p);
+  for (const p of ['सब जगह', 'पूरे शरीर में', 'everywhere', 'सगळीकडे दुखतंय']) assert.equal(isEverywhere(p), true, p);
+});
+
+test('not speaking because of a meeting is not a stroke', () => {
+  for (const p of ['मैं बोल नहीं पा रही, मीटिंग में हूँ', "I can't speak loudly, baby is sleeping"]) assert.equal(inTheWay(p).kind, null, p);
+  assert.equal(inTheWay('मैं बोल नहीं पा रही', false).kind, null);
+  for (const p of ['मैं बोल नहीं पा रही', "I can't speak", 'चेहरा टेढ़ा है, मीटिंग में हूँ']) assert.equal(inTheWay(p).kind, 'danger', p);
+  assert.equal(understand('मैं बोल नहीं पा रही, मीटिंग में हूँ').kind, 'danger');
 });

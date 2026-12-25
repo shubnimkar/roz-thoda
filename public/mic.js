@@ -20,6 +20,12 @@ export async function startMic(lang, onText, onState) {
   node.port.onmessage = ({ data }) => { if (me.socket?.readyState === WebSocket.OPEN) me.socket.send(data); };
   stream.getAudioTracks()[0].onended = () => { if (mic === me) { stopMic(); onState(false); } };
 
+  // Phones may keep this clock stopped, and then we hear nothing: say so
+  let ready = false;
+  const tell = () => { if (mic === me) onState(ready && ctx.state === 'running'); };
+  ctx.onstatechange = () => { if (ready) tell(); };
+  ctx.resume().catch(() => {});
+
   const connect = () => {
     if (mic !== me) return;
     const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen?lang=${lang}`);
@@ -27,10 +33,11 @@ export async function startMic(lang, onText, onState) {
     socket.onmessage = ({ data }) => {
       if (mic !== me) return;
       const message = JSON.parse(data);
-      if (message.ready) { me.retry = 0; onState(true); } else onText(message.text, message.final);
+      if (message.ready) { me.retry = 0; ready = true; tell(); } else onText(message.text, message.final);
     };
     socket.onclose = ({ code }) => {
       if (mic !== me) return;
+      ready = false;
       onState(false);
       if (code !== 4000 && me.retry++ < 3) setTimeout(connect, 1000 * me.retry);
     };

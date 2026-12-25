@@ -1,9 +1,10 @@
-// Serves the app and the listening connection.
+// Serves the app, the listening connection and today's plan.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addListening } from './listen.mjs';
+import { planning } from './plan.mjs';
 
 const ROOT = fileURLToPath(new URL('./public/', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg' };
@@ -18,8 +19,10 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
 };
 
+const plan = planning();
 const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+  if (req.url === '/plan') return plan(req, res);
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = join(ROOT, normalize(path.endsWith('/') ? `${path}index.html` : path));

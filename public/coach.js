@@ -1,24 +1,55 @@
 // What the coach says and when, and where the body is at any moment.
 // Everything is worked out from one time value, so voice, count and figure cannot drift apart.
-const HOLD = 5; // seconds a turn is held, the same at every pace
-// Seconds for one repetition, and to turn the head out and back. Gentle is slower and does fewer.
+// Seconds for one repetition, to turn out and back, and to swap legs between sets. Gentle is slower and does fewer.
 export const PACES = {
-  regular: { rep: 3.6, out: 2, back: 1.5, fewer: 0 },
-  gentle: { rep: 5, out: 3, back: 2.5, fewer: 1 },
+  regular: { rep: 3.6, out: 2, back: 1.5, swap: 4, fewer: 0 },
+  gentle: { rep: 5, out: 3, back: 2.5, swap: 5, fewer: 1 },
 };
-const unit = (move, pace) => (move.turns ? pace.out + HOLD + pace.back : pace.rep);
+const unit = (move, pace) => (move.turns ? pace.out + move.hold + pace.back : pace.rep);
 const CHANGE = 11; // seconds to stand up or sit down without rushing
+const WALK = 18; // the same when it includes walking to or from the wall
+const SETTLE = 1.5; // seconds to come out of the pose of a move with settle
 
-// skip: sore areas that rule the move out, from SAFETY.md
+// In session order. at: where the person is. skip: sore areas that rule the move out, from SAFETY.md.
+// reps is per set, sets alternate sides. turns are held for `hold` seconds, one side then the other.
+// loose: needs clothes you can move in. settle: a pose to come out of at the end, such as a raised leg
 export const MOVES = {
-  seated_march: { seated: true, cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
-  mini_squats: { seated: false, cue: 'hold_chair', reps: 5, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
-  neck_turn: { seated: true, cue: 'neck_cue', turns: 6, skip: ['neck'] },
+  seated_march: { at: 'seat', cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
+  ankle_stretch: { at: 'seat', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'ankle', 'foot'] },
+  mini_squats: { at: 'chair', cue: 'hold_chair', reps: 5, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
+  calf_raises: { at: 'chair', cue: 'calf_cue', reps: 5, skip: ['knee', 'ankle', 'foot', 'calf'] },
+  wall_press_ups: { at: 'wall', cue: 'wall_cue', reps: 5, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },
+  side_bend: { at: 'chair', cue: 'bend_cue', turns: 6, hold: 2, skip: ['back', 'hip', 'knee', 'ankle', 'foot'] },
+  neck_turn: { at: 'seat', cue: 'neck_cue', turns: 6, hold: 5, skip: ['neck'] },
+  body_twist: { at: 'seat', cue: 'twist_cue', turns: 10, hold: 5, settle: true, skip: ['back', 'shoulder', 'neck'] },
 };
 
-// length(key) gives the length of a recorded line in seconds.
-// opening is said first. done is how many repetitions of the first move are behind us, when changing pace halfway.
-export function buildTimeline(moveIds, length, { seated = true, opening = 'begin', pace: paceName = 'regular', done = null } = {}) {
+// What is said when moving from one place to another
+const CHANGES = {
+  seat: { chair: 'stand_up', wall: 'to_wall' },
+  chair: { seat: 'knee_sit', wall: 'to_wall' },
+  wall: { seat: 'wall_sit', chair: 'to_chair' },
+};
+
+// The repetitions still to do. One turn is a set of one, and sets alternate sides.
+// Sets come in pairs of the same size, so both sides get the same even if the pace changes in between.
+function repsLeft({ reps: full = 1, sets = 1, turns }, { fewer }, done) {
+  const first = Math.floor(done / full);
+  const begun = done % full;
+  if (turns) sets = Math.max(first + (first % 2), turns - 2 * fewer);
+  const usual = turns ? 1 : full - fewer;
+  let of = first % 2 ? full : Math.max(begun, usual);
+  const left = [];
+  for (let set = first; set < sets; set++) {
+    if (set > first && set % 2 === 0) of = usual;
+    for (let n = set === first ? begun + 1 : 1; n <= of; n++) left.push({ set, n, of });
+  }
+  return left;
+}
+
+// length(key) gives the length of a recorded line in seconds. at is where the person is now.
+// opening is said first. done and said come from carryOn, when changing pace halfway through the first move.
+export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin', pace: paceName = 'regular', done = null, said = false } = {}) {
   const pace = PACES[paceName];
   const events = [];
   const segments = [];
@@ -29,40 +60,56 @@ export function buildTimeline(moveIds, length, { seated = true, opening = 'begin
     const move = MOVES[id];
     let start = t;
     if (i === 0 && opening) say(opening);
-    if (move.seated !== seated) {
-      const change = t;
-      say(move.seated ? 'knee_sit' : 'stand_up');
-      t = Math.max(t, change + CHANGE);
-      segments.push({ type: move.seated ? 'sit' : 'stand', start, end: t });
-      seated = move.seated;
+    if (move.at !== at) {
+      const saidAt = t;
+      say(CHANGES[at][move.at]);
+      const walk = at === 'wall' || move.at === 'wall';
+      t = Math.max(t, saidAt + (walk ? WALK : CHANGE));
+      segments.push({ type: walk ? 'walk' : at === 'seat' ? 'stand' : 'sit', from: at, to: move.at, start, saidAt, end: t });
+      at = move.at;
       start = t;
     }
-    const before = i === 0 && done !== null ? done : 0;
-    if (i || done === null) {
+    const resumed = i === 0 && done !== null;
+    let cueAt = null; // null: already in position
+    if (!resumed) {
       say(id);
+      cueAt = t;
       say(move.cue);
     }
     const repsAt = t;
-    // Turns come in pairs, so both sides get the same
-    const total = Math.max(before, move.turns ? move.turns - 2 * pace.fewer : move.reps - pace.fewer);
-    for (let n = before; n < total; n++) {
-      if (move.turns) {
-        if (n) events.push({ t, key: 'other_side' });
-        for (let c = 0; c < HOLD; c++) events.push({ t: t + pace.out + c, key: `n${c + 1}` });
-      } else events.push({ t, key: `n${n + 1}` });
+    const reps = repsLeft(move, pace, resumed ? done : 0);
+    const onSide = resumed && said ? Math.floor(done / (move.reps ?? 1)) : null; // the side they are already on
+    for (const rep of reps) {
+      rep.from = t;
+      if (rep.set && rep.n === 1 && rep.set !== onSide) {
+        events.push({ t, key: 'other_side' });
+        if (move.sets) t += pace.swap;
+      }
+      rep.t = t;
+      if (move.turns) for (let c = 0; c < move.hold; c++) events.push({ t: t + pace.out + c, key: `n${c + 1}` });
+      else events.push({ t, key: `n${rep.n}` });
       t += unit(move, pace);
+      rep.end = t;
     }
-    segments.push({ type: 'move', id, start, repsAt, end: t, pace, before, total });
+    const repsEnd = t;
+    if (move.settle) t += SETTLE;
+    segments.push({ type: 'move', id, start, cueAt, repsAt, repsEnd, end: t, pace, reps });
   });
 
   const start = t;
   say('done');
-  segments.push({ type: 'done', start, end: t });
+  segments.push({ type: 'done', at, start, end: t });
   return { events, segments, total: t };
 }
 
-// While standing up or sitting down, count the person as standing
-export const isSeated = (segment) => segment.type === 'done' || (segment.type === 'move' && MOVES[segment.id].seated);
+// Where the person is: 'seat', 'chair' (standing behind it) or 'wall'.
+// On the way somewhere they count as standing, and as there from halfway on
+export function placeOf({ type, id, at, from, to, saidAt, end }, t) {
+  if (type === 'move') return MOVES[id].at;
+  if (at) return at;
+  const place = t > (saidAt + end) / 2 ? to : from;
+  return place === 'seat' ? 'chair' : place;
+}
 
 // The move under way, or the one a change of position leads to
 export const moveAt = (timeline, segment) => timeline.segments.slice(timeline.segments.indexOf(segment)).find((s) => s.type === 'move')?.id;
@@ -73,46 +120,93 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
 const wave = (x) => (1 - Math.cos(2 * Math.PI * clamp(x))) / 2; // 0 to 1 and back
 
-// n repetitions are complete at time t, and we are `at` seconds into the next
-function repAt({ id, repsAt, pace, before }, t) {
-  const each = unit(MOVES[id], pace);
-  const into = Math.max(0, t - repsAt);
-  return { n: before + Math.floor(into / each), at: into % each };
-}
+const repAt = ({ reps }, t) => reps.find((rep) => t < rep.end);
 
 // How to carry on from time t at another pace: buildTimeline options, starting with moveAt's move
 export function carryOn(segment, t) {
-  if (segment.type !== 'move') return { seated: segment.type === 'stand' }; // not finished standing up or sitting down: say it again
-  return { seated: isSeated(segment), done: t < segment.repsAt ? null : repAt(segment, t).n };
+  if (segment.type !== 'move') return { at: segment.from ?? segment.at }; // not there yet: say it again
+  const { at, reps = 1 } = MOVES[segment.id];
+  if (t < segment.repsAt) return { at, done: null };
+  const rep = repAt(segment, t);
+  if (!rep) return { at, done: reps * ((segment.reps.at(-1)?.set ?? 0) + 1) };
+  // "Other side" is only repeated if it was cut off: after that it would send them back
+  return { at, done: rep.set * reps + rep.n - 1, said: t > rep.from + 2 };
+}
+
+const STEP = 1.8; // seconds for two steps
+const SPEED = 58; // how fast the room goes by, to match the feet
+const gone = (s) => SPEED * (s < 0.6 ? Math.max(0, s) ** 2 / 1.2 : s - 0.3);
+
+// Walking on the spot while the chair and the wall go by. Back from the wall they turn round, and turn again at the chair
+function walkAt({ from, to, saidAt, end }, t) {
+  const into = t - saidAt;
+  const left = end - t;
+  const back = from === 'wall';
+  const a = from === 'seat' ? 4 : 2;
+  const b = to === 'seat' ? 6 : 4;
+  const behind = gone(into - a), ahead = gone(left - b);
+  const near = (place) => (from === place ? behind : ahead);
+  return {
+    sit: from === 'seat' ? 1 - ease((into - 1) / 2.5) : to === 'seat' ? 1 - ease((left - 0.5) / 2.5) : 0,
+    chair: from === 'seat' || to === 'seat' ? 'behind' : 'front',
+    chairX: -near(back ? to : from),
+    wallX: near('wall'),
+    grip: from === 'chair' ? 1 - ease(into - 0.8) : to === 'chair' ? ease(2.5 - left) : 0,
+    face: back ? 1 - 2 * ease((into - 1) / 0.9) + 2 * ease((b - 0.2 - left) / 0.9) : 1,
+    step: ((into - a) / STEP) % 1,
+    stride: ease((into - a) / 0.6) * ease((left - b) / 0.6),
+    atWall: back ? 1 - ease((into - a) / 4) : ease((b + 4 - left) / 4),
+  };
 }
 
 // The body at time t, in the form figure.js draws
 export function bodyAt(segment, t) {
-  if (segment.type === 'stand') return { sit: 1 - ease((t - segment.start - 1) / 2.5), chair: 'behind' };
-  if (segment.type === 'sit') {
-    const into = t - segment.start;
+  const { type, id, pace, cueAt, repsEnd } = segment;
+  if (type === 'walk') return walkAt(segment, t);
+  if (type === 'stand') return { sit: 1 - ease((t - segment.saidAt - 1) / 2.5), chair: 'behind' };
+  if (type === 'sit') {
+    const into = t - segment.saidAt;
     if (into < CHANGE / 2) return { sit: 0, chair: 'front' };
     return { sit: ease((into - CHANGE / 2 - 1) / 2.5), chair: 'behind' };
   }
-  if (segment.type === 'done') return { front: true, turn: 0 };
+  if (type === 'done') return { seat: { front: true, turn: 0 }, chair: { bend: 0 }, wall: { wallX: 0, atWall: 1 } }[segment.at];
 
-  const { rep, out, back } = segment.pace;
-  const { n, at } = repAt(segment, t);
-  if (segment.id === 'mini_squats') return { sit: 0, squat: wave(at / rep), chair: 'front', working: true };
-  if (segment.id === 'seated_march') {
-    const half = (at / rep) * 2;
-    return { sit: 1, near: wave(half), far: wave(half - 1), chair: 'behind', working: true };
+  // Into the starting pose during the cue, and out of it at the end
+  const ready = (cueAt === null ? 1 : ease((t - cueAt - 0.5) / 1.5)) * (1 - ease((t - repsEnd) / SETTLE));
+  const rep = repAt(segment, t) ?? segment.reps.at(-1) ?? { set: 0, t: Infinity };
+  const at = Math.max(0, t - rep.t);
+  const part = clamp(at / pace.rep);
+  const working = true;
+  if (id === 'mini_squats') return { sit: 0, squat: wave(part), chair: 'front', working };
+  if (id === 'calf_raises') return { sit: 0, rise: wave(part), chair: 'front', working };
+  if (id === 'wall_press_ups') return { hands: ready, press: wave(part), wallX: 0, atWall: 1, working };
+  if (id === 'seated_march') return { sit: 1, near: wave(part * 2), far: wave(part * 2 - 1), chair: 'behind', working };
+  if (id === 'ankle_stretch') {
+    // Between sets one leg comes down before the other goes up
+    const into = t - rep.from;
+    const swapping = rep.t > rep.from && t < rep.t;
+    const down = swapping ? 1 - ease((into - 0.5) / 1.4) : 0;
+    const up = swapping ? ease((into - 2.1) / 1.6) : ready;
+    const [kickFar, kickNear] = rep.set % 2 ? [down, up] : [up, down];
+    return { sit: 1, kickNear, kickFar, toes: Math.sin(2 * Math.PI * part), chair: 'behind', working };
   }
-  const amount = at < out + HOLD ? ease(at / out) : 1 - ease((at - out - HOLD) / back);
-  return { front: true, turn: n % 2 ? -amount : amount, working: true };
+  const { hold } = MOVES[id];
+  const amount = at < pace.out + hold ? ease(at / pace.out) : 1 - ease((at - pace.out - hold) / pace.back);
+  const turn = rep.set % 2 ? -amount : amount;
+  if (id === 'side_bend') return { bend: turn, working };
+  if (id === 'body_twist') return { front: true, twist: turn, hands: ready, working };
+  return { front: true, turn, working };
 }
 
-// The count on screen: { n, of } for repetitions, plus { turn, turns } for held turns
+// The count on screen: { n, of } for repetitions, plus { turn, turns } when sides alternate. n is null between counts
 export function countAt(segment, t) {
-  if (segment.type !== 'move' || t < segment.repsAt) return null;
-  const { n, at } = repAt(segment, t);
-  const number = Math.min(segment.total, n + 1);
-  if (!MOVES[segment.id].turns) return { n: number, of: segment.total };
-  const held = Math.floor(at - segment.pace.out) + 1;
-  return { n: held >= 1 && held <= HOLD ? held : null, of: HOLD, turn: number, turns: segment.total };
+  if (segment.type !== 'move' || t < segment.repsAt || !segment.reps.length) return null;
+  const last = segment.reps.at(-1);
+  const rep = repAt(segment, t) ?? last;
+  const { turns, sets, hold } = MOVES[segment.id];
+  if (!turns && !sets) return { n: rep.n, of: rep.of };
+  const sides = { turn: rep.set + 1, turns: last.set + 1 };
+  if (sets) return { n: t >= rep.t && t < rep.end ? rep.n : null, of: rep.of, ...sides };
+  const held = Math.floor(t - rep.t - segment.pace.out) + 1;
+  return { n: held >= 1 && held <= hold ? held : null, of: hold, ...sides };
 }
