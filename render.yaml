@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: roz-thoda
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false # Render asks for it, never write it here

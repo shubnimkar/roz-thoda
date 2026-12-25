@@ -1,4 +1,4 @@
-// Serves the app and the listening connection. shortcut: this computer only, until the live link.
+// Serves the app and the listening connection.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -8,8 +8,18 @@ import { addListening } from './listen.mjs';
 const ROOT = fileURLToPath(new URL('./public/', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const PORT = process.env.PORT ?? 3000;
+const HOST = process.env.RENDER ? '0.0.0.0' : '127.0.0.1'; // this computer only, unless we are on Render
+const HEADERS = {
+  // wss: is spelled out because older Safari does not count it as 'self'
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self' wss:; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+  'Referrer-Policy': 'no-referrer',
+  'Strict-Transport-Security': 'max-age=31536000', // browsers ignore it on http://localhost
+  'X-Content-Type-Options': 'nosniff',
+};
 
 const server = createServer(async (req, res) => {
+  for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = join(ROOT, normalize(path.endsWith('/') ? `${path}index.html` : path));
@@ -21,4 +31,4 @@ const server = createServer(async (req, res) => {
   }
 });
 addListening(server);
-server.listen(PORT, '127.0.0.1', () => console.log(`Roz Thoda is at http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`Roz Thoda is at http://localhost:${PORT}`));
