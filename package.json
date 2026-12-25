@@ -4,6 +4,8 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
     "check": "node scripts/make-voices.mjs check",
     "samples": "node --env-file=.env scripts/make-voices.mjs samples",
     "voices": "node --env-file=.env scripts/make-voices.mjs all"

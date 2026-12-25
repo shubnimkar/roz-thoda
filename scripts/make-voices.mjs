@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-const lines = JSON.parse(readFileSync(new URL('../lines.json', import.meta.url), 'utf8'));
+const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url), 'utf8'));
 const LANGS = { en: 'en-IN', hi: 'hi-IN' };
 const VOICE = { en: 'aparna_en_companion', hi: 'aparna_hi_customer' };
 const CANDIDATES = {

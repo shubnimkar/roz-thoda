@@ -3,3 +3,4 @@ node_modules/
 samples/
 handoff*.md
 .DS_Store
+.claude/
