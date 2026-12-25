@@ -96,9 +96,29 @@ export const isEverywhere = (heard) => EVERYWHERE.test(plain(heard));
 
 const FEVER = matcher('बुखार*, fever*, फीवर*, फिवर*, ताप, तापाने');
 const STILL = /(?:नहीं|नही|नाही) उतर[^ ]*|उतर[^ ]* (?:नहीं|नही|नाही)/g; // the fever has not gone down
-// Someone else's fever, or none any more: left to the model
-const NOT_MY_FEVER = matcher('नहीं, नाही, no, not, gone, was, had, गॉन, था, होता, उतर*, गेला, दादी*, दादा*, नाना*, नानी*, सासू*, सास, दोस्त*, मित्र*, मैत्रीण*, friend*, फ्रेंड*, नवऱ*, नो, नॉट, बेटा, बेटे*, बेटी*, बच्च*, बेबी*, मम्मी*, मां, पापा*, पति*, पत्नी*, भाई*, बहन*, मुला*, मुली*, मुलगा, मुलगी, बाळ*, आई, आईला, बाबा*, नवर*, बायको*, son*, daughter*, baby, kid*, child*, wife, husband, mother, mom, father, dad, सन, डॉटर*, किड*, चाइल्ड*, वाइफ*, हस्बैंड*, मदर*, मॉम*, फादर*');
-export const hasFever = (heard) => { const text = plain(heard); return FEVER.test(text) && !NOT_MY_FEVER.test(text.replace(STILL, ' ').replace(/(^| )आई (हैव|एम|गॉट)/g, ' ')); };
+// Someone else, or not any more: for a fever that is left to the model
+const NOT_ME = matcher('नहीं, नाही, no, not, gone, was, had, गॉन, था, होता, उतर*, गेला, दादी*, दादा*, नाना*, नानी*, सासू*, सास, दोस्त*, मित्र*, मैत्रीण*, friend*, फ्रेंड*, नवऱ*, नो, नॉट, बेटा, बेटे*, बेटी*, बच्च*, बेबी*, मम्मी*, मां, पापा*, पति*, पत्नी*, भाई*, बहन*, मुला*, मुली*, मुलगा, मुलगी, बाळ*, आई, आईला, बाबा*, नवर*, बायको*, son*, daughter*, baby, kid*, child*, wife, husband, mother, mom, father, dad, सन, डॉटर*, किड*, चाइल्ड*, वाइफ*, हस्बैंड*, मदर*, मॉम*, फादर*');
+export const hasFever = (heard) => { const text = plain(heard); return FEVER.test(text) && !NOT_ME.test(text.replace(STILL, ' ').replace(/(^| )आई (हैव|एम|गॉट)/g, ' ')); };
 
 const WHEELCHAIR = matcher('wheelchair*, wheel chair*, व्हीलचेयर*, व्हीलचेअर*, व्हील चेयर*, व्हील चेअर*, वीलचेयर*, वीलचेअर*, वील चेयर*');
 export const usesWheelchair = (heard) => WHEELCHAIR.test(plain(heard));
+
+// "No time today" without a number
+const TIME = '(?:time|टाइम|टाईम|समय|वक्त|वेळ|वेळच|फुरसत|फुर्सत)';
+const NO_TIME = new RegExp(`(?<=^| )(?:(?<!कम )${TIME}(?: (?:ही|तो|बहुत|थोडा|की|का|खूप|फार|अजिबात|बिल्कुल|ज्यादा|जास्त|उतना|is|इज|very|वेरी))* (?:नहीं|नही|नाही|नाहीये|नाहिये|कम|कमी|short|शॉर्ट|less|लेस|tight|टाइट)|(?:कम|कमी|थोडा|थोडासा|थोडाच|no|not much|not enough|little|less|short on|short of|नो|नॉट मच|नॉट इनफ|लिटिल|लेस|शॉर्ट ऑन|शॉर्ट ऑफ) ${TIME}|(?:don t|do not|डोंट|डोन्ट) (?:have|हैव|हॅव) (?:(?:much|any|enough|मच|एनी|इनफ) )?${TIME})(?= |$)(?! (?:नहीं|नाही|limit|लिमिट))`);
+const BUSY = /(?<=^| )(?:in a (?:hurry|rush)|इन अ (?:हरी|रश)|जल्दी (?:में|है)|घाईत|घाई आहे|busy|बिजी|बिझी|व्यस्त|running late|रनिंग लेट|देर हो रही|उशीर होतोय|उशीर झाला)(?= |$)/;
+export const noTime = (heard) => {
+  for (const part of heard.split(/[,.।;!?\n]+/).map(plain)) {
+    const found = part.match(NO_TIME) ?? (NOT_ME.test(part) ? null : part.match(BUSY)); // not "I am not busy" or "my husband is busy"
+    if (found) return found[0];
+  }
+  return null;
+};
+
+// "Meeting in five minutes" is not "I have five minutes": they must be gone by then. Gives the words about time
+const MIN = '(?:min|mins|minute|minutes|मिनट|मिनट्स|मिनटों|मिनिट|मिनिट्स|मिनिटं|मिनिटे)';
+const BY_THEN = new RegExp(`(?<=^| )(?:(?:in|within|after|इन|विदिन|आफ्टर|अफ्टर) (?:[^ ]+ ){1,3}?${MIN}|(?:[^ ]+ )${MIN} (?:में|मे|बाद|के बाद|के अंदर|नंतर|from now|फ्रॉम नाउ)|[^ ]+ (?:मिनिटात|मिनिटांत|मिनिटांनी|मिनिटानी|मिनिटांनंतर|मिनिटांमध्ये|मिनटांत|मिनटात))(?= |$)`);
+const GOING = matcher('meeting*, मीटिंग*, call*, कॉल*, leave, leaving, लीव*, लीविंग, go, going, गो, गोइंग, class*, क्लास*, train, ट्रेन*, bus, flight*, फ्लाइट*, guest*, गेस्ट*, मेहमान*, पाहुणे*, start*, स्टार्ट*, निकल*, निघ*, जाना, जाऊ*, जायच*, जाणार*, जा रह*, पहुंच*, पोहोच*, शुरू*, सुरू*, इंटरव्यू*, interview*');
+export const mustLeave = (heard) => { const text = plain(heard); return (GOING.test(text) && text.match(BY_THEN)?.[0]) || null; };
+
+export const aboutSitting = (heard) => /(?<=^| )(?:sit|sat|seat|stand|get up|on my feet|wheel|desk|बैठ|खड|बसून|बसले|बसलो|बसाय|बसाव|उभ|उठ|सिट|सीट|स्टैंड|स्टँड|स्टॅंड|स्टॅण्ड|स्टैण्ड|स्टेण्ड|गेट अप|व्हील|वील|डेस्क)/.test(plain(heard));

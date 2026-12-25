@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer, request } from 'node:http';
 import { connect } from 'node:net';
-import { planning, toLimits } from '../plan.mjs';
+import { inEnglish, planning, toLimits } from '../plan.mjs';
 import { NO_LIMITS } from '../public/planner.js';
 
 const EMPTY = { minutes_words: null, minutes: null, ...Object.fromEntries(Object.keys(NO_LIMITS).filter((k) => k !== 'minutes').map((k) => [k, null])) };
@@ -43,7 +43,7 @@ test('the words go to the model with the key, and checked limits come back', asy
 test('words the person never said are dropped', () => {
   assert.deepEqual(limitsOf('मीटिंग है', { soreLeg: 'पैर में दर्द', clothes: 'साड़ी', noChair: '', tired: ' ! ', quiet: 'मीटिंग है' }), { quiet: true });
   assert.deepEqual(limitsOf('I am here now', { tired: 'no', unwell: 'I am' + ' ill' }), {}); // "no" is only part of "now"
-  assert.deepEqual(limitsOf('busy', { tired: true, quiet: 7, noWall: ['busy'], minutes_words: 5, minutes: 5 }), {});
+  assert.deepEqual(limitsOf('hello', { tired: true, quiet: 7, noWall: ['hello'], minutes_words: 5, minutes: 5 }), {});
 });
 
 test('quotes are the original words, whatever the spelling differences', () => {
@@ -178,9 +178,10 @@ test('visitors who hang up do not crash the server', async (t) => {
 
 test('a number of minutes counts even when the model misses it', () => {
   const minutes = (text) => toLimits(text, EMPTY).limits.minutes;
-  assert.deepEqual(['Meeting in 5 minutes', '5 मिनट्स', 'फक्त 3 मिनिटं', '45 min'].map(minutes), [5, 5, 3, 10]);
+  assert.deepEqual(['Meeting in 5 minutes', '5 मिनट्स', 'फक्त 3 मिनिटं', '45 min'].map(minutes), [3, 5, 3, 10]);
   assert.deepEqual(['0 minutes', 'at 5 o clock', '5 मीटिंग'].map(minutes), [null, null, null]);
-  assert.equal(toLimits('Meeting in 5 minutes', EMPTY).quotes.minutes, '5 minutes');
+  assert.equal(toLimits('Meeting in 5 minutes', EMPTY).quotes.minutes, 'in 5 minutes');
+  assert.equal(toLimits('I have 5 minutes', EMPTY).quotes.minutes, '5 minutes');
 });
 
 test('staying seated: the model is believed, and a wheelchair does not need it', () => {
@@ -200,4 +201,51 @@ test('one quote for everything counts for nothing', () => {
   const ill = 'I am ill in bed';
   assert.deepEqual(limitsOf(ill, { seated: ill, tired: ill, unwell: ill }), { seated: true, tired: true, unwell: true });
   assert.equal(limitsOf('chest pain', { seated: 'pain', noChair: 'pain', noWall: 'pain', clothes: 'pain' }).unwell, true);
+});
+
+test('no time means a short session, also without a number', () => {
+  const minutes = (text, answer) => limitsOf(text, answer).minutes;
+  for (const p of ['टाइम नहीं है', 'No time today', 'आज वेळच नाही', 'समय कम है', 'मेरे पास वक़्त नहीं', 'आई डोंट हैव मच टाइम', 'घाईत आहे', 'I am in a hurry', 'टाईम नहीं है', 'बिझी आहे', 'वेळ नाहिये', 'फुरसत नहीं है', 'टाइम बिल्कुल नहीं है', 'टाइम ज़्यादा नहीं है', 'मूड नहीं है, बिज़ी हूँ']) assert.equal(minutes(p), 3, p);
+  for (const p of ['I have time', 'टाइम है', 'समय की कमी नहीं है', 'जल्दी सोना है', 'last time was hard', 'I am not busy', 'मैं बिजी नहीं हूँ', 'not in a hurry', 'जल्दी में नहीं हूँ', 'घाईत नाही', 'no time limit today', 'मेरे पास कम टाइम नहीं है', 'My husband is busy']) assert.equal(minutes(p), undefined, p);
+  assert.equal(minutes('टाइम कम है, चार मिनट', { minutes: 4, minutes_words: 'चार मिनट' }), 4); // their number wins
+  assert.equal(toLimits('यार, टाइम नहीं है', EMPTY).quotes.minutes, 'टाइम नहीं');
+});
+
+test('a meeting in five minutes leaves time to get there', () => {
+  const minutes = (text, n, words) => limitsOf(text, { minutes: n, minutes_words: words }).minutes;
+  assert.equal(minutes('Meeting in five minutes', 5, 'five minutes'), 3);
+  assert.equal(minutes('मीटिंग पाँच मिनट में है', 5, 'पाँच मिनट'), 3);
+  assert.equal(minutes('पाच मिनिटांत मीटिंग आहे', 5, 'पाच मिनिटांत'), 3);
+  assert.equal(minutes('leaving in half an hour', 30, 'half an hour'), 10);
+  assert.equal(minutes('Meeting in 2 minutes', 2, '2 minutes'), 1);
+  for (const [p, words] of [['दस मिनटों में निकलना है', 'दस मिनटों में'], ['दहा मिनिटांनंतर मीटिंग आहे', 'दहा मिनिटांनंतर'], ['मीटिंग आफ्टर टेन मिनट्स', 'टेन मिनट्स'], ['दस मिनट के बाद मीटिंग', 'दस मिनट'], ['दहा मिनिटांमध्ये निघतेय', 'दहा मिनिटांमध्ये'], ['ten minutes from now I leave', 'ten minutes']]) assert.equal(minutes(p, 10, words), 8, p);
+  for (const [p, words] of [['something I can do in five minutes', 'five minutes'], ['पाँच मिनट में कुछ करवा दो', 'पाँच मिनट'], ['पाच मिनिटांत काहीतरी सांग', 'पाच मिनिटांत'], ['I have five minutes, in my mind', 'five minutes']]) assert.equal(minutes(p, 5, words), 5, p);
+  for (const [p, words] of [['I have five minutes', 'five minutes'], ['पाँच मिनट हैं', 'पाँच मिनट'], ['in office clothes, five minutes', 'five minutes']]) assert.equal(minutes(p, 5, words), 5, p);
+});
+
+test('English speakers get their words in English spelling, or no words', async (t) => {
+  const heard = 'माय नी इज सोर';
+  const server = (answer) => new Promise((done) => { const s = createServer((req, res) => answer(res)).listen(0, '127.0.0.1', () => done(s)); t.after(() => { s.closeAllConnections(); s.close(); }); });
+  const spelled = async (answer) => inEnglish({ soreLeg: heard, tired: 'very tired' }, { key: 'k', spellingUrl: `http://127.0.0.1:${(await server(answer)).address().port}/`, spellingMs: 200 });
+  assert.deepEqual(await spelled((res) => res.end('{"transliterated_text":"My knee is sore. \\""}')), { soreLeg: 'My knee is sore', tired: 'very tired' });
+  for (const bad of [(res) => res.writeHead(429).end(), (res) => res.end('oops'), (res) => res.end('{}'), () => {}]) assert.deepEqual(await spelled(bad), { tired: 'very tired' });
+});
+
+test('pain is not a reason to stay seated unless they say so', () => {
+  const p = 'कमर में दर्द है';
+  assert.deepEqual(toLimits(p, { ...EMPTY, soreBack: p, seated: p }).quotes, { soreBack: p });
+  const q = "I can't stand, my back hurts";
+  assert.equal(limitsOf(q, { soreBack: q, seated: q }).seated, true);
+  assert.equal(limitsOf('desk job, tired', { tired: 'desk job, tired', seated: 'desk job, tired' }).seated, true);
+});
+
+test('at most four spellings for one answer, and each quote once', async (t) => {
+  let asked = 0;
+  const server = createServer((req, res) => { asked++; res.end('{"transliterated_text":"ok"}'); });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const quotes = Object.fromEntries(['क', 'क', 'ख', 'ग', 'घ', 'च', 'छ'].map((quote, i) => [`q${i}`, quote]));
+  const got = await inEnglish(quotes, { key: 'k', spellingUrl: `http://127.0.0.1:${server.address().port}/` });
+  assert.equal(asked, 4);
+  assert.equal(Object.keys(got).length, 5); // the repeated one counts for both
 });

@@ -25,10 +25,13 @@ const SESSIONS = Array.from({ length: 2 ** IDS.length }, (_, bits) => {
 function choose(limits, { seatedOnly = false, sore = [], last = [], pace: given = 'regular' }) {
   const pace = limits.tired ? 'gentle' : given;
   const budget = Math.min(limits.minutes ?? 4, limits.tired ? 3 : 10) * 60;
-  const allowed = limits.noChair || limits.unwell ? [] : allowedMoves(IDS, {
+  const possible = limits.noChair || limits.unwell ? [] : allowedMoves(IDS, {
     seatedOnly: seatedOnly || limits.seated,
     sore: [...new Set([...sore, ...Object.keys(PLACES).filter((key) => limits[key]).map((key) => PLACES[key])])],
   }).filter((id) => !(limits.noWall && MOVES[id].at === 'wall') && !(limits.clothes && MOVES[id].loose));
+
+  const easy = possible.filter((id) => !MOVES[id].effort);
+  const allowed = limits.tired && easy.length ? easy : possible;
 
   let best = SESSIONS[0];
   let most = -1;
@@ -50,11 +53,13 @@ function choose(limits, { seatedOnly = false, sore = [], last = [], pace: given 
 const same = (a, b) => a.pace === b.pace && a.quiet === b.quiet && a.moves.join() === b.moves.join();
 
 export function makePlan(limits, options = {}) {
-  const { moves, pace, quiet, seconds, budget } = choose(limits, options);
+  const today = choose(limits, options);
+  const { moves, pace, quiet, seconds, budget } = today;
   const plain = choose(NO_LIMITS, options);
   const stopped = ['unwell', 'noChair'].find((key) => limits[key]); // ill comes first: never send an ill person for a chair
   const reasons = stopped ? [stopped] : Object.keys(NO_LIMITS).filter((key) => limits[key]
-    && !(key === 'minutes' && (!moves.length || seconds > budget)) // one long move can be all that is left: do not claim it fits
+    // Time is only a reason if the session does fit it, and would be another one without it
+    && !(key === 'minutes' && (!moves.length || seconds > budget || same(choose({ ...limits, minutes: null }, options), today)))
     && !same(choose({ ...NO_LIMITS, [key]: limits[key] }, options), plain));
   return { moves: [...moves], pace, quiet, minutes: Math.max(1, Math.round(seconds / 60)), reasons };
 }

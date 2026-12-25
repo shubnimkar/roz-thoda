@@ -52,7 +52,7 @@ const SCREENS = {
     if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health?.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [[t.mistake, forgetSore, 'quiet']] };
     return {
       figure: SITTING, title: t.idea, note: t.chair,
-      buttons: [[t.start, () => (store.coach ? show(health ? 'check' : 'health') : setUp(true))], store.coach && [t.change, () => setUp(false), 'quiet'], health && [t.changed, () => show('health'), 'quiet']],
+      buttons: [[t.start, enter], [t.startQuiet, () => { limits.quiet = true; enter(); }, 'soft'], store.coach && [t.change, () => setUp(false), 'quiet'], health && [t.changed, () => show('health'), 'quiet']],
     };
   },
   setup: (t) => ({
@@ -66,7 +66,7 @@ const SCREENS = {
   health: (t) => ({ title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text)), buttons: [[t.none, healthDone], [t.back, () => show('home'), 'quiet']] }),
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.back, () => show('home'), 'quiet']] }),
   doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show('check'); }], [t.notYet, () => show('home'), 'quiet']] }),
-  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft']] }),
+  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { store.restDay = today(); show('home'); }, 'soft']] }),
   followup: (t) => {
     const key = `${last.when === 'yesterday' ? 'yesterday' : 'last'}_${questions[0].part}`;
     return { figure: SITTING, title: say(key), note: [t.remembered, wantsMic && t.privacy].filter(Boolean).join('\n'), speak: [key], buttons: [[t.better, () => answer(true)], [t.stillSore, () => answer(false), 'soft']] };
@@ -117,7 +117,7 @@ const SCREENS = {
 // The mic is open only on these screens. Lines marked micOff in lines.json play on the others.
 const HEARS = ['followup', 'ask', 'plan', 'moving', 'paused', 'where', 'eased'];
 const ASKS = ['followup', 'ask']; // here any words are an answer, so the mic opens after the coach's question
-const ALWAYS_SPOKEN = ['help', 'sit_or_lie', 'knee_unload', 'wall_unload']; // also when it must be quiet
+const ALWAYS_SPOKEN = ['help', 'sit_or_lie', 'knee_unload', 'knee_sit', 'wall_unload', 'wall_sit']; // also when it must be quiet
 let shown = 0; // counts screens, so that slow work can tell its screen has gone
 let ready = false; // on the plan: the coach has finished, so "start" was said by the person
 
@@ -229,8 +229,8 @@ function items(tag, inside) {
 function why(reason) {
   const item = document.createElement('li');
   item.append(say(`why_${reason}`));
-  // English speech arrives in Hindi letters, so there we do not show it
-  if (quotes[reason] && limits[reason] && lang !== 'en') item.append(' ', Object.assign(document.createElement('q'), { textContent: quotes[reason] }));
+  // English speech arrives in Hindi letters. The server puts it back into English spelling, or leaves it out
+  if (quotes[reason] && limits[reason] && !(lang === 'en' && /[\u0900-\u097F]/.test(quotes[reason]))) item.append(' ', Object.assign(document.createElement('q'), { textContent: quotes[reason] }));
   return item;
 }
 
@@ -287,7 +287,7 @@ $('list').onchange = ({ target: { name, value } }) => {
   }
   if (name === 'coach') {
     coach = value;
-    speakLines(['begin']); // hear the voice
+    if (!limits.quiet) speakLines(['begin']); // hear the voice
   }
 };
 function healthDone() {
@@ -386,11 +386,15 @@ function newDay() {
   return true;
 }
 
+const enter = () => (store.coach ? show(health ? 'check' : 'health') : setUp(true));
+
 function begin(withMic) {
   begunAt = new Date();
   delete store.restDay;
   wantsMic = withMic;
-  limits = { ...NO_LIMITS };
+  limits = { ...NO_LIMITS, quiet: limits.quiet }; // they may have started without sound
+  // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
+  if (limits.quiet) { player.src = `voice/${coach}/${lang}/help.mp3`; player.load(); }
   quotes = {};
   did = new Set();
   audio = newContext(); // made during the tap, because iPhones block sound that starts later
@@ -459,13 +463,13 @@ async function think(text) {
   const pains = noteSore(text);
   if (!pains.length && isEverywhere(text) && (hasPain(text) || whereAsked !== null)) return restToday();
   const mine = request = new AbortController();
-  const timer = setTimeout(() => mine.abort(), 7000);
+  const timer = setTimeout(() => mine.abort(), 9000);
   status = 'thinking';
   showEar();
   const answer = await fetch('plan', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 300) }),
+    body: JSON.stringify({ text: text.slice(0, 300), lang }),
     signal: mine.signal,
   }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   clearTimeout(timer);
@@ -475,7 +479,7 @@ async function think(text) {
     limits[key] = answer.limits[key];
     quotes[key] = answer.quotes?.[key];
   }
-  if (found.includes('soreLeg') && isKnee(quotes.soreLeg ?? '')) knee = true;
+  if (found.includes('soreLeg') && isKnee(text)) knee = true;
   if (!pains.length && (hasPain(text) || unplaced())) return askWhere();
   if (found.length || ((answer || whereAsked !== null) && pains.length) || (answer && starts)) return show('plan');
   forgetAnswer();

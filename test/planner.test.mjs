@@ -22,8 +22,10 @@ function check(limits, options = {}) {
   const { moves, pace, quiet, minutes, reasons } = got;
   const ok = (value, what) => value || assert.fail(`${what}: ${JSON.stringify({ limits, options, got })}`);
   const sore = [...(options.sore ?? []), ...Object.keys(PLACES).filter((k) => limits[k]).map((k) => PLACES[k])];
-  const allowed = allowedMoves(IDS, { seatedOnly: options.seatedOnly || limits.seated, sore })
+  const possible = allowedMoves(IDS, { seatedOnly: options.seatedOnly || limits.seated, sore })
     .filter((id) => !(limits.noWall && MOVES[id].at === 'wall') && !(limits.clothes && MOVES[id].loose));
+  const easy = possible.filter((id) => !MOVES[id].effort);
+  const allowed = limits.tired && easy.length ? easy : possible;
 
   ok(moves.every((id) => allowed.includes(id)), 'move not allowed');
   ok(moves.join() === IDS.filter((id) => moves.includes(id)).join(), 'order or duplicates'); // twice the same would be longer
@@ -41,6 +43,7 @@ function check(limits, options = {}) {
     ok(lookAt({ [key]: limits[key] }, options) !== lookAt({}, options), `${key} changes nothing`);
   }
   ok(!reasons.includes('minutes') || (moves.length && seconds(got) <= budget), 'claims to fit');
+  ok(!reasons.includes('minutes') || lookAt({ ...limits, minutes: null }, options) !== look(got), 'time changed nothing');
 }
 
 const FLAGS = Object.keys(NO_LIMITS).filter((k) => k !== 'minutes');
@@ -100,4 +103,15 @@ test('the same request always gives the same plan and changes nothing it was giv
   const first = makePlan(limits, options);
   first.moves.length = 0;
   assert.ok(makePlan(limits, options).moves.length);
+});
+
+test('tired means nothing hard, unless nothing easier is left', () => {
+  const hard = ['mini_squats', 'calf_raises', 'wall_press_ups'];
+  for (const minutes of [null, 1, 3, 10]) assert.ok(!plan({ tired: true, minutes }).moves.some((id) => hard.includes(id)));
+  assert.ok(plan({ tired: true, soreBack: true, soreNeck: true, clothes: true }).moves.length > 0);
+});
+
+test('time is only a reason when it changed the session', () => {
+  assert.deepEqual(plan({ soreLeg: true, minutes: 10 }).reasons, ['soreLeg']);
+  assert.deepEqual(plan({ minutes: 5, clothes: true }).reasons, ['minutes', 'clothes']);
 });

@@ -2,16 +2,20 @@
 // The model only points at the person's own words. Plain code checks those words are really there, and decides pain.
 import { visitorOf } from './listen.mjs';
 import { NO_LIMITS } from './public/planner.js';
-import { feeling, hasFever, hasPain, inTheWay, places, plain, usesWheelchair } from './public/words.js';
+import { aboutSitting, feeling, hasFever, hasPain, inTheWay, mustLeave, noTime, places, plain, usesWheelchair } from './public/words.js';
 
 const URL_ = 'https://api.sarvam.ai/v2/chat/completions';
 const MODEL = 'sarvam-105b-conversations'; // sarvam-105b never stopped writing spaces when asked for JSON
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 6000; // with the spelling this must stay under the 9 seconds public/app.js waits
 const MAX_TEXT = 300;
 const MAX_BYTES = 4000; // 300 letters, each written as \u0915, still fit
 const MAX_AT_ONCE = 10;
+const MAX_SPELLED = 4; // quotes per answer, each is one more request
 // Requests per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
 const DAILY = { each: 60, total: 1000 };
+
+const SHORT = 3; // minutes, when they are short on time but gave no number. The same as the button
+const GET_THERE = 2; // minutes left over when they must be somewhere
 
 const SORE = { leg: 'soreLeg', arm: 'soreArm', back: 'soreBack', neck: 'soreNeck' };
 const FIELDS = {
@@ -85,8 +89,12 @@ export function toLimits(spoken, answer) {
 
   const counted = text.match(/(?<![\d.])([1-9]\d?) ?(?:min|मिन)[\p{L}\p{M}]*/iu); // "5 मिनट" needs no model
   const time = said(text, answer.minutes_words);
-  if (counted) set('minutes', Math.min(10, Number(counted[1])), counted[0]);
-  else if (time && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', Math.min(10, answer.minutes), time);
+  const leaving = mustLeave(text);
+  const minutes = (n) => Math.max(1, Math.min(10, n - (leaving ? GET_THERE : 0)));
+  const inTime = leaving && said(text, leaving); // "in 5 minutes" explains a 3-minute session, "5 minutes" does not
+  if (counted) set('minutes', minutes(Number(counted[1])), inTime || counted[0]);
+  else if (time && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', minutes(answer.minutes), inTime || time);
+  else if (noTime(text)) set('minutes', SHORT, said(text, noTime(text)));
   const keys = Object.keys(FIELDS).filter((k) => k in NO_LIMITS);
   for (const key of keys) {
     const quote = said(text, answer[key]);
@@ -102,7 +110,31 @@ export function toLimits(spoken, answer) {
   const serious = (s) => hasFever(s) || ['danger', 'dizzy'].includes(inTheWay(s).kind);
   // By sentence part, so "I have a fever, my son is at school" still counts
   if (!limits.unwell && (serious(text) || text.split(/[,.।;!?\n]+/).some(hasFever))) set('unwell', true, part(serious));
+  // The model sometimes gives words about pain or time for seated too. A reason they never gave must not be shown
+  if (limits.seated && !aboutSitting(quotes.seated) && ['minutes', ...Object.values(SORE)].some((k) => quotes[k] && plain(quotes[k]) === plain(quotes.seated))) {
+    limits.seated = false;
+    delete quotes.seated;
+  }
   return { limits, quotes };
+}
+
+// English arrives in Hindi letters. For English speakers the quotes are put back into English spelling, only to be shown
+async function spell(quote, { spellingUrl = 'https://api.sarvam.ai/transliterate', key, spellingMs = 1500 }) {
+  const res = await fetch(spellingUrl, {
+    method: 'POST',
+    headers: { 'api-subscription-key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: quote, source_language_code: 'hi-IN', target_language_code: 'en-IN' }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(spellingMs),
+  });
+  const text = res.ok && (await res.json()).transliterated_text;
+  return typeof text === 'string' && text.length < 200 ? text.replace(/["“”]/g, '').replace(/[ .]+$/, '').trim() : '';
+}
+
+export async function inEnglish(quotes, options) {
+  const hindi = [...new Set(Object.values(quotes))].filter((quote) => /[\u0900-\u097F]/.test(quote));
+  const spelled = new Map(await Promise.all(hindi.map(async (quote, i) => [quote, i < MAX_SPELLED ? await spell(quote, options).catch(() => '') : ''])));
+  return Object.fromEntries(Object.entries(quotes).map(([key, quote]) => [key, spelled.get(quote) ?? quote]).filter(([, quote]) => quote)); // without the spelling the reason is shown alone
 }
 
 export async function limitsFrom(text, { url = URL_, key = process.env.SARVAM_API_KEY, timeoutMs = TIMEOUT_MS } = {}) {
@@ -143,10 +175,11 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     if (origin !== req.headers.host) return refuse(403); // other websites must not spend our credits
     if (!key) return refuse(503);
     let text;
+    let lang;
     try {
       const body = await readBody(req);
       if (body === null) return refuse(413);
-      text = JSON.parse(body).text;
+      ({ text, lang } = JSON.parse(body));
     } catch { return refuse(400); } // also when the visitor hung up halfway
     if (typeof text !== 'string' || !plain(text)) return refuse(400);
     if (text.length > MAX_TEXT) return refuse(413);
@@ -161,6 +194,7 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     open++;
     try {
       const answer = await limitsFrom(text, { key, ...upstream });
+      if (lang === 'en') answer.quotes = await inEnglish(answer.quotes, { key, ...upstream });
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(answer));
     } catch (e) {
       // Only our own message: a JSON error's message can contain what the person said

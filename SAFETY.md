@@ -17,7 +17,7 @@ One screen lists the points below, with a "None of these" button. Ask again if t
 | Fainted, or fell more than once, in the last year | Same |
 | One fall, or feeling unsteady, in the last year | Seated moves only |
 
-Before every session, with the mic off: "Any chest pain, dizziness, unusual breathlessness, or feeling ill today?" Yes means no exercise today, and the Help screen.
+Before every session, with the mic off: "Any chest pain, dizziness, unusual breathlessness, or feeling ill today?" Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
 
 ## Choosing today's moves (ours)
 
@@ -28,7 +28,9 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | Something is sore | Every move that uses the area is left out. Pain words are caught by plain code, whatever the model says |
 | Pain, but not where | It asks which part. No session until they say. Somewhere else or all over means rest today |
 | Must stay seated | Seated moves only |
-| Tired or no mood | Gentle pace, 3 minutes at most |
+| Tired or no mood | Gentle pace, 3 minutes at most. No mini-squats, calf raises or wall press-ups, unless nothing easier is left |
+| No time | 3 minutes, or the minutes they give. "Meeting in five minutes" leaves 2 minutes to get there |
+| Must be quiet | No voice. Only the lines for help, dizziness and leg pain are still spoken. A session can also be started without sound |
 | Office or tight clothes | No mini-squats or ankle stretch |
 | No free wall | No wall press-ups |
 | No sturdy chair | No session until there is one, because the steps for leg pain need it |

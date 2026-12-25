@@ -12,13 +12,13 @@ const SETTLE = 1.5; // seconds to come out of the pose of a move with settle
 
 // In session order. at: where the person is. skip: sore areas that rule the move out, from SAFETY.md.
 // reps is per set, sets alternate sides. turns are held for `hold` seconds, one side then the other.
-// loose: needs clothes you can move in. settle: a pose to come out of at the end, such as a raised leg
+// effort: left out when tired. loose: needs clothes you can move in. settle: a pose to come out of at the end, such as a raised leg
 export const MOVES = {
   seated_march: { at: 'seat', cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
   ankle_stretch: { at: 'seat', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'ankle', 'foot'] },
-  mini_squats: { at: 'chair', cue: 'hold_chair', reps: 5, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
-  calf_raises: { at: 'chair', cue: 'calf_cue', reps: 5, skip: ['knee', 'ankle', 'foot', 'calf'] },
-  wall_press_ups: { at: 'wall', cue: 'wall_cue', reps: 5, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },
+  mini_squats: { at: 'chair', cue: 'hold_chair', reps: 5, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
+  calf_raises: { at: 'chair', cue: 'calf_cue', reps: 5, effort: true, skip: ['knee', 'ankle', 'foot', 'calf'] },
+  wall_press_ups: { at: 'wall', cue: 'wall_cue', reps: 5, effort: true, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },
   side_bend: { at: 'chair', cue: 'bend_cue', turns: 6, hold: 2, skip: ['back', 'hip', 'knee', 'ankle', 'foot'] },
   neck_turn: { at: 'seat', cue: 'neck_cue', turns: 6, hold: 5, skip: ['neck'] },
   body_twist: { at: 'seat', cue: 'twist_cue', turns: 10, hold: 5, settle: true, skip: ['back', 'shoulder', 'neck'] },
