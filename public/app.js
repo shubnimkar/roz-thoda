@@ -1,7 +1,7 @@
-import { buildTimeline, segmentAt, bodyAt, countAt, isSeated, moveAt } from './coach.js';
+import { PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, isSeated, moveAt } from './coach.js';
 import { draw } from './figure.js';
 import { SORE, allowedMoves, healthResult, movesAfterPain } from './safety.js';
-import { TEXT } from './text.js';
+import { COACHES, TEXT } from './text.js';
 import { startMic, stopMic } from './mic.js';
 import { understand } from './words.js';
 
@@ -12,10 +12,12 @@ const put = (el, text) => { if (el.textContent !== text) el.textContent = text; 
 const today = () => new Date().toDateString();
 
 const lines = await fetch('lines.json').then((r) => r.json());
-let lang = localStorage.lang ?? (navigator.language.startsWith('hi') ? 'hi' : 'en');
+let lang = localStorage.lang ?? ['hi', 'mr'].find((l) => navigator.language.startsWith(l)) ?? 'en';
+let coach = localStorage.coach ?? 'aparna';
+let pace = localStorage.pace ?? 'regular'; // "slower" changes it for one session only
 let health = JSON.parse(localStorage.health ?? 'null'); // { seatedOnly } once the first check is passed
 let sore = []; // places that hurt since the app was opened
-let session = null; // { ctx, t0, timeline, silent, moves }
+let session = null; // { ctx, t0, timeline, silent, moves, voice, sources }
 let left = null; // after pain: { moves, seated, unload }
 let wakeLock = null;
 let speaking = null;
@@ -35,16 +37,24 @@ const SCREENS = {
     if (!count) return { figure: SITTING, title: heading('rest_day') };
     return {
       figure: SITTING, title: t.moves[count], note: t.chair,
-      buttons: [[t.start, () => show(health ? 'check' : 'health')], health && [t.changed, () => show('health'), 'quiet']],
+      buttons: [[t.start, () => (localStorage.coach ? show(health ? 'check' : 'health') : setUp(true))], localStorage.coach && [t.change, () => setUp(false), 'quiet'], health && [t.changed, () => show('health'), 'quiet']],
     };
   },
-  health: (t) => ({ title: t.healthTitle, note: t.healthNote, list: t.health, buttons: [[t.none, healthDone], [t.back, () => show('home'), 'quiet']] }),
+  setup: (t) => ({
+    title: t.setup,
+    list: [
+      group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, draw({ front: true }, id)))),
+      group('', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
+    ],
+    buttons: [[t.next, setUpDone]],
+  }),
+  health: (t) => ({ title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text)), buttons: [[t.none, healthDone], [t.back, () => show('home'), 'quiet']] }),
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.back, () => show('home'), 'quiet']] }),
   doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show('check'); }], [t.notYet, () => show('home'), 'quiet']] }),
   check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft']] }),
   help: (t) => ({ title: say('help'), note: t.helpNote, speak: ['help'], buttons: [[t.call, call112], [t.mistake, () => show('check'), 'quiet']] }),
   moving: (t) => ({ buttons: [[t.stop, pause, 'stop'], [t.hurts, () => { show('where'); session.ctx.suspend(); }, 'soft']] }),
-  paused: (t) => ({ title: t.paused, buttons: [[t.resume, resume], [t.hurts, () => show('where'), 'soft'], [t.finish, () => endSession('done'), 'quiet']] }),
+  paused: (t) => ({ title: t.paused, buttons: [[t.resume, resume], [t.hurts, () => show('where'), 'soft'], pace !== 'gentle' && [t.slower, () => { slowDown(); resume(); }, 'soft'], [t.finish, () => endSession('done'), 'quiet']] }),
   where: (t) => ({
     title: t.where,
     buttons: [...Object.entries(t.places).map(([place, text]) => [text, () => hurts(place), place === 'chest' ? 'stop' : 'soft']), [t.mistake, () => show('paused'), 'quiet']],
@@ -72,21 +82,18 @@ function show(name) {
   speaking?.pause();
   speaking = null;
   if (name === 'help' || name === 'dizzy') localStorage.restDay = today();
-  const { figure, title = '', note = '', list, speak = [], buttons = [] } = SCREENS[name](TEXT[lang]);
+  const { figure, title = '', note = '', list = [], speak = [], buttons = [] } = SCREENS[name](TEXT[lang]);
   main.dataset.screen = name;
   document.documentElement.lang = lang;
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
-  if (figure) $('figure').innerHTML = draw(figure);
-  main.classList.toggle('no-figure', ['health', 'blocked', 'doctor', 'help', 'where'].includes(name));
+  $('figure').dataset.coach = coach;
+  if (figure) $('figure').innerHTML = draw(figure, coach);
+  main.classList.toggle('no-figure', ['setup', 'health', 'blocked', 'doctor', 'help', 'where'].includes(name));
   put($('title'), title);
   put($('note'), note);
   $('count').textContent = '';
   showEar();
-  $('list').replaceChildren(...Object.entries(list ?? {}).map(([id, text]) => {
-    const label = document.createElement('label');
-    label.append(Object.assign(document.createElement('input'), { type: 'checkbox', value: id }), text);
-    return label;
-  }));
+  $('list').replaceChildren(...list);
   $('actions').replaceChildren(...buttons.filter(Boolean).map(([text, onclick, style = '']) =>
     Object.assign(document.createElement('button'), { textContent: text, onclick, className: style })));
   window.scrollTo(0, 0);
@@ -97,20 +104,49 @@ function show(name) {
   speakLines(speak);
 }
 
+// One choice in a list, with a picture if it has one
+function option(type, name, value, text, checked = false, picture = '') {
+  const label = document.createElement('label');
+  if (picture) label.innerHTML = `<svg viewBox="70 6 120 224" data-coach="${value}" aria-hidden="true">${picture}</svg>`;
+  label.append(Object.assign(document.createElement('input'), { type, name, value, checked }), text);
+  return label;
+}
+
+function group(className, title, options) {
+  const set = Object.assign(document.createElement('fieldset'), { className });
+  set.append(Object.assign(document.createElement('legend'), { textContent: title }), ...options);
+  return set;
+}
+
 function speakLines([key, ...rest]) {
   if (!key) return;
-  const clip = new Audio(`voice/${lang}/${key}.mp3`);
+  const clip = new Audio(`voice/${coach}/${lang}/${key}.mp3`);
   speaking = clip;
   clip.onended = () => { if (speaking === clip) speakLines(rest); };
   clip.play().catch(() => {}); // the same words are on screen
 }
 
-const goOn = () => start(left.moves, { seated: left.unload || left.seated, first: false });
+let starting = false; // choosing a coach on the way into the first session
+const setUp = (first) => { starting = first; pace = localStorage.pace ?? 'regular'; show('setup'); };
+function setUpDone() {
+  Object.assign(localStorage, { coach, pace });
+  show(!starting ? 'home' : health ? 'check' : 'health');
+}
+
+const goOn = () => start(left.moves, { seated: left.unload || left.seated, opening: null });
 const call112 = () => { location.href = 'tel:112'; };
 
 let pendingHealth = null;
 const ticked = () => [...$('list').querySelectorAll(':checked')].map((box) => box.value);
-$('list').onchange = () => { $('actions').firstChild.textContent = ticked().length ? TEXT[lang].next : TEXT[lang].none; };
+$('list').onchange = ({ target: { name, value } }) => {
+  if (name === 'health') $('actions').firstChild.textContent = ticked().length ? TEXT[lang].next : TEXT[lang].none;
+  if (name === 'pace') pace = value;
+  if (name === 'coach') {
+    coach = value;
+    speaking?.pause();
+    speakLines(['begin']); // hear the voice
+  }
+};
 function healthDone() {
   const { blocked, doctor, seatedOnly } = healthResult(ticked());
   pendingHealth = { seatedOnly };
@@ -126,7 +162,7 @@ function healthDone() {
 
 async function loadVoice(ctx) {
   const keys = Object.keys(lines);
-  const clips = await Promise.all(keys.map((key) => fetch(`voice/${lang}/${key}.mp3`, { signal: AbortSignal.timeout(8000) })
+  const clips = await Promise.all(keys.map((key) => fetch(`voice/${coach}/${lang}/${key}.mp3`, { signal: AbortSignal.timeout(8000) })
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(key)))).then((b) => ctx.decodeAudioData(b)).catch(() => null)));
   return Object.fromEntries(keys.map((key, i) => [key, clips[i]]));
 }
@@ -146,9 +182,10 @@ async function begin(withMic) {
   main.inert = true;
   delete localStorage.restDay;
   wantsMic = withMic;
+  pace = localStorage.pace ?? 'regular';
   hearing = false;
   const ctx = newContext(); // made during the tap, because iPhones block sound that starts after the microphone question
-  if (withMic) await startMic(heard, (on) => { hearing = on; acted = null; showEar(); }).catch(() => {}); // refused or missing: the buttons still work
+  if (withMic) await startMic(lang, heard, (on) => { hearing = on; acted = null; showEar(); }).catch(() => {}); // refused or missing: the buttons still work
   return start(plan(), {}, ctx);
 }
 
@@ -178,6 +215,7 @@ function heard(text, final) {
   } else if (kind === 'pain' && place) hurts(place);
   else if (kind === 'pain') show('where');
   else if (place && screen === 'where') hurts(place);
+  else if (kind === 'slower' && ['moving', 'paused'].includes(screen)) { slowDown(); if (screen === 'paused') resume(); }
   else if (kind === 'resume' && screen === 'paused') resume();
 }
 
@@ -185,21 +223,38 @@ async function start(moves, options, ctx = newContext()) {
   main.inert = true;
   speaking?.pause();
   const voice = await loadVoice(ctx);
-  const timeline = buildTimeline(moves, (key) => voice[key]?.duration ?? 2, options);
-  const t0 = ctx.currentTime + 0.3;
-  for (const { t, key } of timeline.events) {
-    if (!voice[key]) continue;
-    const source = new AudioBufferSourceNode(ctx, { buffer: voice[key] });
-    source.connect(ctx.destination);
-    source.start(t0 + t);
-  }
-  session = { ctx, t0, timeline, moves, silent: timeline.events.some(({ key }) => !voice[key]) };
+  play(ctx, voice, moves, options);
   // Stop, a phone call or a locked phone all freeze this clock, and voice and figure freeze with it
   ctx.onstatechange = () => { if (session?.ctx === ctx && ctx.state !== 'running' && main.dataset.screen === 'moving') show('paused'); };
   keepAwake();
   if (ctx.state !== 'running') return show('paused'); // sound is blocked: a tap on Resume unblocks it
   show('moving');
   requestAnimationFrame(tick);
+}
+
+function play(ctx, voice, moves, options) {
+  const timeline = buildTimeline(moves, (key) => voice[key]?.duration ?? 2, { ...options, pace });
+  const sources = [];
+  const t0 = ctx.currentTime + 0.3;
+  for (const { t, key } of timeline.events) {
+    if (!voice[key]) continue;
+    const source = new AudioBufferSourceNode(ctx, { buffer: voice[key] });
+    source.connect(ctx.destination);
+    source.start(t0 + t);
+    sources.push(source);
+  }
+  session = { ctx, t0, timeline, moves, voice, sources, silent: timeline.events.some(({ key }) => !voice[key]) };
+}
+
+// Same clock and same count, new timing from here on
+function slowDown() {
+  const { ctx, t0, timeline, moves, voice, sources } = session;
+  const t = ctx.currentTime - t0;
+  const segment = segmentAt(timeline, t);
+  if (pace === 'gentle' || segment.type === 'done') return;
+  pace = 'gentle';
+  for (const source of sources) source.stop();
+  play(ctx, voice, moves.slice(moves.indexOf(moveAt(timeline, segment))), { ...carryOn(segment, t), opening: 'slower' });
 }
 
 function pause() {
@@ -243,7 +298,7 @@ function tick() {
   if (t >= timeline.total) return endSession('done');
   const segment = segmentAt(timeline, t);
   const count = countAt(segment, t);
-  $('figure').innerHTML = draw({ ...bodyAt(segment, t), breath: Math.sin(t * 1.6) });
+  $('figure').innerHTML = draw({ ...bodyAt(segment, t), breath: Math.sin(t * 1.6) }, coach);
 
   const spoken = timeline.events.findLast((e) => e.t >= segment.start && e.t <= Math.max(0, t) && !/^n\d$/.test(e.key) && e.key !== segment.id)?.key;
   put($('title'), segment.type === 'move' ? heading(segment.id) : say(spoken));

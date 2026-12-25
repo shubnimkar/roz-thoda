@@ -14,6 +14,7 @@
   --work: #ffb000;
   --stop: #c1301c;
 }
+[data-coach=aparna] { --top: light-dark(#8d4a75, #b9739e); --top-far: light-dark(#713a5e, #985a80); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.4 "Anek Latin", "Anek Devanagari", sans-serif; }
 main {
@@ -21,7 +22,7 @@ main {
   padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
 }
 header { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-weight: 700; }
-main:not([data-screen=home], [data-screen=health]) .lang { display: none; }
+main:not([data-screen=home], [data-screen=setup], [data-screen=health]) .lang { display: none; }
 button { font: inherit; font-weight: 700; color: inherit; border: 0; border-radius: 16px; background: var(--soft); min-height: 44px; padding: 8px 16px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
 #ear { margin: 0; font-size: 16px; font-weight: 600; } #ear:empty { display: none; }
@@ -43,9 +44,14 @@ button:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
 #list { display: grid; gap: 8px; margin-bottom: 8px; } #list:empty { display: none; }
 #list label { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 10px 14px; border-radius: 14px; background: var(--soft); line-height: 1.25; cursor: pointer; }
 #list input { flex: none; width: 24px; height: 24px; accent-color: var(--ink); }
+#list fieldset { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; } #list legend { font-weight: 700; padding: 0 0 8px; }
+#list .coaches { grid-template-columns: 1fr 1fr; } #list .coaches legend { position: absolute; clip-path: inset(50%); }
+#list .coaches label { flex-direction: column; padding: 8px; font-weight: 700; } #list .coaches svg { flex: none; height: 160px; min-height: 0; }
+#list label:has([type=radio]:checked) { outline: 3px solid var(--ink); }
 #list input:focus-visible { outline: 3px solid var(--work); outline-offset: 2px; }
 h1 { font-size: 30px; line-height: 1.12; margin: 0; text-wrap: balance; outline: none; }
 p { margin: 8px 0; white-space: pre-line; }
+[data-screen=paused] .words { min-height: 100px; }
 [data-screen=eased] p { line-height: 1.3; }
 [data-screen=eased] h1 { font-size: 26px; }
 .words { min-height: 190px; } /* fixed, so the figure stays put when the text changes */
@@ -54,7 +60,7 @@ p { margin: 8px 0; white-space: pre-line; }
 .count:empty, main:not([data-screen=moving]) .count { display: none; }
 
 svg { flex: 1 1 0; min-height: 120px; width: 100%; }
-.no-figure svg { display: none; } .no-figure .words { flex: 1; align-content: center; } [data-screen=health] .words, [data-screen=where] .words { flex: none; min-height: 0; }
+.no-figure #figure { display: none; } .no-figure .words { flex: 1; align-content: center; } [data-screen=health] .words, [data-screen=setup] .words, [data-screen=where] .words { flex: none; min-height: 0; }
 [data-screen=where] .actions { margin-top: 8px; } [data-screen=where] .actions button { min-height: 56px; }
 .floor, .chair, .arrow, .line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .skin { fill: var(--skin); } .skin.far { fill: var(--skin-far); } .hair { fill: var(--hair); }

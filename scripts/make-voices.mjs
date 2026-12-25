@@ -1,33 +1,32 @@
 // Records the coach's lines with Sarvam Bulbul.
 //   npm run check     check lines.json, no API call
-//   npm run samples   record a short script in each candidate voice
-//   npm run voices    record every line into public/voice
+//   npm run voices    record every missing line into public/voice
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { understand } from '../public/words.js';
 
 const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url), 'utf8'));
-const LANGS = { en: 'en-IN', hi: 'hi-IN' };
-const VOICE = { en: 'aparna_en_companion', hi: 'aparna_hi_customer' };
-const CANDIDATES = {
-  aparna: VOICE,
-  simran: { en: 'simran_enhi_companion', hi: 'simran_enhi_companion' },
-  shubh: { en: 'shubh_hi_customer', hi: 'shubh_hi_customer' },
+const LANGS = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' };
+// Marathi uses voices made for Marathi, so there the coaches are other speakers under the same names
+const VOICES = {
+  aparna: { en: 'aparna_en_companion', hi: 'aparna_hi_customer', mr: 'ishita_mr_conversational' },
+  shubh: { en: 'shubh_enhi_companion', hi: 'shubh_hi_customer', mr: 'nilesh_mr_conversation' },
 };
-const SAMPLE = ['ask', 'hold_chair', 'n1', 'n2', 'n3', 'n4', 'n5', 'done', 'rest_day'];
 
 // The mic is open while lines play, so the coach must never say anything the app would act on.
 // Lines marked micOff are the exception: the app must close the mic before playing them.
-const ACTS = ['danger', 'dizzy', 'pain', 'stop'];
+// "Okay, slower" may trigger slower: by then we are already slow, and that does nothing.
+const ACTS = ['danger', 'dizzy', 'pain', 'stop', 'slower'];
 
 for (const [key, line] of Object.entries(lines)) {
   for (const lang of Object.keys(LANGS)) {
     if (!line[lang]) throw new Error(`${key} has no ${lang} text`);
-    if (!line.micOff && ACTS.includes(understand(line[lang]).kind)) throw new Error(`${key} (${lang}) contains a stop or pain word`);
+    const { kind } = understand(line[lang]);
+    if (!line.micOff && ACTS.includes(kind) && kind !== key) throw new Error(`${key} (${lang}) contains a word the app acts on: ${kind}`);
   }
 }
 
-async function speak(text, lang, speaker, file) {
+async function speak(text, lang, speaker, file, tries = 6) {
   const res = await fetch('https://api.sarvam.ai/text-to-speech', {
     method: 'POST',
     headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'Content-Type': 'application/json' },
@@ -42,6 +41,10 @@ async function speak(text, lang, speaker, file) {
     }),
     signal: AbortSignal.timeout(60_000),
   });
+  if (res.status === 429 && tries) {
+    await new Promise((r) => setTimeout(r, 5000));
+    return speak(text, lang, speaker, file, tries - 1);
+  }
   if (!res.ok) throw new Error(`Sarvam ${res.status}: ${await res.text()}`);
   const { audios } = await res.json();
   if (!audios?.[0]) throw new Error(`Sarvam returned no audio for "${text}"`);
@@ -56,18 +59,17 @@ if (mode === 'check') {
 } else if (!process.env.SARVAM_API_KEY) {
   console.error('SARVAM_API_KEY is empty. Add it to .env');
   process.exitCode = 1;
-} else if (mode === 'samples') {
-  for (const [name, voice] of Object.entries(CANDIDATES))
-    for (const lang of Object.keys(LANGS))
-      await speak(SAMPLE.map((key) => lines[key][lang]).join('\n'), lang, voice[lang], `samples/${name}-${lang}.mp3`);
 } else if (mode === 'all') {
-  for (const [key, line] of Object.entries(lines))
-    for (const lang of Object.keys(LANGS)) {
-      const file = `public/voice/${lang}/${key}.mp3`;
-      // shortcut: an edited line keeps its old recording, delete its mp3 to record it again
-      if (!existsSync(file)) await speak(line[lang], lang, VOICE[lang], file);
-    }
+  const jobs = [];
+  for (const [coach, voice] of Object.entries(VOICES))
+    for (const [key, line] of Object.entries(lines))
+      for (const lang of Object.keys(LANGS)) {
+        const file = `public/voice/${coach}/${lang}/${key}.mp3`;
+        // shortcut: an edited line keeps its old recording, delete its mp3 to record it again
+        if (!existsSync(file)) jobs.push([line[lang], lang, voice[lang], file]);
+      }
+  await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await speak(...jobs.shift()); }));
 } else {
-  console.error('Use: check, samples or all');
+  console.error('Use: check or all');
   process.exitCode = 1;
 }

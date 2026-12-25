@@ -9,7 +9,6 @@
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test --test-timeout=10000",
     "check": "node scripts/make-voices.mjs check",
-    "samples": "node --env-file=.env scripts/make-voices.mjs samples",
     "voices": "node --env-file=.env scripts/make-voices.mjs all"
   },
   "dependencies": {

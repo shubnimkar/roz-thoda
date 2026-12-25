@@ -39,7 +39,7 @@ test('every skip area can be reached from a button', () => {
 });
 
 test('a session that restarts while standing sits the person down first', () => {
-  const timeline = buildTimeline(['neck_turn'], () => 1, { seated: false, first: false });
+  const timeline = buildTimeline(['neck_turn'], () => 1, { seated: false, opening: null });
   assert.deepEqual(timeline.segments.map((s) => s.type), ['sit', 'move', 'done']);
   assert.ok(!timeline.events.some((e) => e.key === 'begin'));
   assert.equal(isSeated(timeline.segments[0]), false);

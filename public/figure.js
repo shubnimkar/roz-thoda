@@ -42,7 +42,12 @@ const HEAD = '<path class="skin" d="M-15 0C-15 -11 -8 -17 1 -17C10 -17 15 -11 15
   + '<path class="hair" d="M14 -9C13 -19 4 -22 -4 -20C-15 -18 -20 -8 -17 3C-16 8 -13 11 -9 12C-10 6 -9 1 -5 -1C-5 -5 -3 -7 0 -8C5 -7 10 -7 14 -9Z"/>'
   + '<path class="skin far" d="M-6 1a3.5 4 0 1 0 5 -1Z"/><circle class="ink" cx="9" cy="-1" r="1.9"/><path class="line" d="M8 9Q11 10.5 13 8.5"/>';
 
-function side({ sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, working }) {
+const EAR = '<path class="skin far" d="M-6 1a3.5 4 0 1 0 5 -1Z"/>';
+// Long hair in a bun, and a kurta over the hips
+const BUN = '<circle class="hair" cx="-20" cy="5" r="8.5"/>';
+const LONG_HAIR = '<path class="hair" d="M14 -9C13 -20 3 -23 -5 -21C-17 -18 -21 -7 -18 4C-16 12 -12 15 -8 15C-5 10 -7 3 -4 -2C1 -4 8 -6 14 -9Z"/>';
+
+function side({ sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, working }, woman) {
   const ankle = [122, 209];
   const shin = mix(0, 16, squat);
   const thigh = mix(mix(0, 40, squat), 88, sit);
@@ -71,10 +76,11 @@ function side({ sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, workin
     + leg(far, -9, 0.9, 'far') + leg(near, 0, 1, '')
     + limb(shoulder, 6.5, up(shoulder, 17, torso + 4), 6, 'skin far')
     + limb(up(hip, 3, torso), 14.5, down(shoulder, 5, -torso), 14, 'top')
-    + at(head, torso * 0.5, `<g transform="scale(1.1)">${HEAD}</g>`) + arm(chest, e, w, '');
+    + (woman ? limb(up(hip, 2, torso), 15, down(hip, 24, thigh), 14.5, 'top') : '')
+    + at(head, torso * 0.5, `<g transform="scale(1.1)">${woman ? BUN + HEAD + LONG_HAIR + EAR : HEAD}</g>`) + arm(chest, e, w, '');
 }
 
-function front({ turn = 0, breath = 0, working }) {
+function front({ turn = 0, breath = 0, working }, woman) {
   const x = 130, y = -breath, away = Math.abs(turn), face = 9 * turn;
   const half = (s) => at([x + 23 * s, 212], 0, `<path class="shoe" d="M-9 5Q-9 -7 0 -7Q9 -7 9 5Q9 8 0 8Q-9 8 -9 5Z"/>`)
     + limb([x + 22 * s, 170], 10.5, [x + 23 * s, 204], 7, 'legs far') + limb([x + 12 * s, 154], 13, [x + 22 * s, 170], 12, 'legs')
@@ -88,13 +94,15 @@ function front({ turn = 0, breath = 0, working }) {
     + '<path class="chair" d="M96 216V100M164 216V100"/><rect class="pad" x="92" y="94" width="76" height="52" rx="8"/><rect class="pad" x="92" y="172" width="76" height="10" rx="5"/>'
     + `<path class="top" d="M${x - 20} ${84 + y}Q${x} ${78 + y} ${x + 20} ${84 + y}Q${x + 30} ${87 + y} ${x + 28} ${100 + y}L${x + 21} 156Q${x} 163 ${x - 21} 156L${x - 28} ${100 + y}Q${x - 30} ${87 + y} ${x - 20} ${84 + y}Z"/>`
     + half(-1) + half(1)
+    + (woman ? `<path class="top" d="M${x - 21} 140H${x + 21}L${x + 31} 172Q${x} 179 ${x - 31} 172Z"/>` : '')
     + limb([x, 85 + y], 8, [x, 66 + y], 7, working ? 'work' : 'skin far')
     + at([x, 44 + y], 0,
-      ear(1, turn > 0) + ear(-1, turn < 0)
+      (woman ? `<circle class="hair" cx="${f1(-8 * turn)}" cy="-27" r="9"/><path class="hair" d="M-20 -4C-24 -20 -12 -28 0 -28C12 -28 24 -20 20 -4C22 6 20 14 16 17H-16C-20 14 -22 6 -20 -4Z"/>` : '')
+      + ear(1, turn > 0) + ear(-1, turn < 0)
       + '<path class="skin" d="M-18 -3C-18 -15 -9 -20 0 -20C9 -20 18 -15 18 -3C18 11 10 21 0 21C-10 21 -18 11 -18 -3Z"/>' + ear(1, turn < 0) + ear(-1, turn > 0)
       + `<path class="hair" d="M-19 0C-23 -17 -13 -26 1 -25C15 -26 23 -16 19 0C17 -5 16 -8 ${f1(12 + 3 * turn)} -11C${f1(4 + 4 * turn)} -8 ${f1(-6 + 4 * turn)} -9 ${f1(-10 + 3 * turn)} -12C-15 -9 -17 -5 -19 0Z"/>`
       + eye(-1) + eye(1) + `<path class="line" d="M${f1(face + 4 * turn)} 4l${f1(1 + 2 * turn)} 4h-2.5M${f1(face - 4)} 12Q${f1(face)} 15 ${f1(face + 4)} 12"/>`)
     + arrow;
 }
 
-export const draw = (body) => (body.front ? front(body) : side(body));
+export const draw = (body, coach) => (body.front ? front : side)(body, coach === 'aparna');

@@ -1,10 +1,10 @@
 # Roz Thoda
 
-"A little every day." A hands-free voice fitness coach in English and Hindi.
+"A little every day." A hands-free voice fitness coach in English, Hindi and Marathi.
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Status:** early build. A two-minute session with 3 moves runs in English and Hindi. It listens while it coaches: say "stop", "रुको", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It does not choose moves from what you say yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
+**Status:** early build. A two-minute session with 3 moves runs in three languages, with a choice of two coaches and two paces. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It does not choose moves from what you say yet. The Marathi has not been checked by a fluent speaker yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
 
 ## Setup
 
@@ -19,7 +19,7 @@ You need Node 22.9 or newer and a Sarvam API key.
 ## How listening works
 
 - The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
-- Saaras always listens in Hindi mode. It hears English too and writes it in Hindi letters, so "stop" arrives as "स्टॉप".
+- Saaras listens in Marathi mode for Marathi, and in Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
 - [public/words.js](public/words.js) matches the words while you are still speaking. No AI model makes a safety decision.
 
 Roz Thoda is general fitness guidance, not medical advice.

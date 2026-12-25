@@ -6,17 +6,22 @@ const MAX_AT_ONCE = 5;
 const MAX_PER_DAY = 40; // shortcut: counted in memory and reset by a restart, add a per-visitor limit with the live link
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 
-const SARVAM = `wss://api.sarvam.ai/speech-to-text-realtime/ws?${new URLSearchParams({
+// Hindi mode also hears English and writes it in Hindi letters, faster than English mode does, see public/words.js
+const MODES = {
+  'hi-IN': ['रुको', 'रुकिए', 'स्टॉप', 'दर्द', 'घुटना', 'चक्कर'],
+  'mr-IN': ['थांब', 'थांबा', 'स्टॉप', 'दुखतंय', 'गुडघा', 'चक्कर'],
+};
+const sarvamUrl = (mode) => `wss://api.sarvam.ai/speech-to-text-realtime/ws?${new URLSearchParams({
   model: 'saaras:v4',
-  language_code: 'hi-IN', // also hears English, and writes it in Hindi letters, see public/words.js
+  language_code: mode,
   stream_type: 'fast',
   encoding: 'linear16',
   sample_rate: 16000,
   silence_duration_ms: 500,
-  keyterms: JSON.stringify(['रुको', 'रुकिए', 'स्टॉप', 'दर्द', 'घुटना', 'चक्कर']),
+  keyterms: JSON.stringify(MODES[mode]),
 })}`;
 
-export function addListening(server, { url = SARVAM, key = process.env.SARVAM_API_KEY } = {}) {
+export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM_API_KEY } = {}) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
   let day = '';
   let used = 0;
@@ -27,12 +32,13 @@ export function addListening(server, { url = SARVAM, key = process.env.SARVAM_AP
     if (day !== today) { day = today; used = 0; }
     let origin;
     try { origin = new URL(req.headers.origin).host; } catch { /* no origin: refused below */ }
-    if (req.url !== '/listen') return refuse('404 Not Found');
+    const mode = { '/listen?lang=mr': 'mr-IN', '/listen?lang=hi': 'hi-IN', '/listen?lang=en': 'hi-IN' }[req.url];
+    if (!mode) return refuse('404 Not Found');
     if (origin !== req.headers.host) return refuse('403 Forbidden'); // other websites must not spend our credits
     if (!key) return refuse('503 Service Unavailable');
     if (wss.clients.size >= MAX_AT_ONCE || used >= MAX_PER_DAY) return refuse('429 Too Many Requests');
     used++;
-    wss.handleUpgrade(req, socket, head, (browser) => connect(browser, url, key));
+    wss.handleUpgrade(req, socket, head, (browser) => connect(browser, url(mode), key));
   });
 }
 

@@ -1,7 +1,7 @@
 // The microphone. onText(text, final) gets the words, onState(true or false) says if we can hear.
 let mic = null; // { stream, ctx, socket, retry }
 
-export async function startMic(onText, onState) {
+export async function startMic(lang, onText, onState) {
   if (mic) return;
   if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -22,7 +22,7 @@ export async function startMic(onText, onState) {
 
   const connect = () => {
     if (mic !== me) return;
-    const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen`);
+    const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen?lang=${lang}`);
     me.socket = socket;
     socket.onmessage = ({ data }) => {
       if (mic !== me) return;

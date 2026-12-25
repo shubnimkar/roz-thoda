@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { understand } from '../public/words.js';
+import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
 
@@ -28,6 +29,25 @@ test('sitting down and carrying on', () => {
 });
 
 test('ordinary talk does nothing', () => {
-  expect(null, null, ['', 'थोड़ा धीरे', 'अच्छा सीन है', 'एक दो तीन', 'बस पाँच मिनट', 'meeting है', 'खाना बन गया', 'टॉपिक', 'नीचे', 'पेंसिल']);
+  expect(null, null, ['', 'धीरे-धीरे कीजिए', 'Slowly.', 'सावकाश करा', 'झाला एवढंही पुरे', 'अच्छा सीन है', 'एक दो तीन', 'बस पाँच मिनट', 'meeting है', 'खाना बन गया', 'टॉपिक', 'नीचे', 'पेंसिल']);
   assert.equal(understand('घुटने').kind, null);
+});
+
+test('slower', () => expect('slower', null, ['थोड़ा धीरे', 'ज़रा धीरे', 'Slower.', 'स्लोअर', 'too fast', 'जरा हळू।', 'ज़रा हळू।']));
+
+test('Marathi, from real Saaras output', () => {
+  expect('stop', null, ['थांब।', 'थंब.', 'थांबा.', 'थंबा.', 'कोच, स्टॉप करा.', 'कुच स्टॉप करा', 'पुरे']);
+  expect('pain', 'leg', ['माझा गुडघा दुखतोय।', 'माझा गुडघा दुख', 'पाय दुखतोय']);
+  expect('pain', 'back', ['कंबर दुखतेय।', 'पाठ दुखतेय']);
+  expect('pain', 'neck', ['मान दुखते.']);
+  expect('pain', 'arm', ['खांदा दुखतोय']);
+  expect('danger', null, ['छातीत दु', 'छातीत दुखतंय।', 'श्वास घ्यायला त्रास होतोय।', 'मी पडले।', 'मदत करा']);
+  expect('dizzy', null, ['मला चक्कर येते.', 'मनात चक्कर येतेय।']);
+  expect('seated', null, ['मी बसले']);
+  expect('resume', null, ['पुन्हा सुरू करा']);
+});
+
+test('every screen text exists in every language', () => {
+  const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : `${p}${k}`)).sort();
+  for (const lang of ['hi', 'mr']) assert.deepEqual(keys(TEXT[lang]), keys(TEXT.en), lang);
 });
