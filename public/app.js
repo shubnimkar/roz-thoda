@@ -2,6 +2,8 @@ import { buildTimeline, segmentAt, bodyAt, countAt, isSeated, moveAt } from './c
 import { draw } from './figure.js';
 import { SORE, allowedMoves, healthResult, movesAfterPain } from './safety.js';
 import { TEXT } from './text.js';
+import { startMic, stopMic } from './mic.js';
+import { understand } from './words.js';
 
 const SESSION = ['seated_march', 'mini_squats', 'neck_turn'];
 const $ = (id) => document.getElementById(id);
@@ -39,7 +41,7 @@ const SCREENS = {
   health: (t) => ({ title: t.healthTitle, note: t.healthNote, list: t.health, buttons: [[t.none, healthDone], [t.back, () => show('home'), 'quiet']] }),
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.back, () => show('home'), 'quiet']] }),
   doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show('check'); }], [t.notYet, () => show('home'), 'quiet']] }),
-  check: (t) => ({ figure: SITTING, title: say('safety_check'), speak: ['safety_check'], buttons: [[t.checkNo, () => { delete localStorage.restDay; start(plan()); }], [t.yes, () => show('help'), 'soft']] }),
+  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft']] }),
   help: (t) => ({ title: say('help'), note: t.helpNote, speak: ['help'], buttons: [[t.call, call112], [t.mistake, () => show('check'), 'quiet']] }),
   moving: (t) => ({ buttons: [[t.stop, pause, 'stop'], [t.hurts, () => { show('where'); session.ctx.suspend(); }, 'soft']] }),
   paused: (t) => ({ title: t.paused, buttons: [[t.resume, resume], [t.hurts, () => show('where'), 'soft'], [t.finish, () => endSession('done'), 'quiet']] }),
@@ -49,7 +51,7 @@ const SCREENS = {
   }),
   eased: (t) => {
     const { moves, unload } = left;
-    const go = moves.length > 0 && [unload ? t.seated : t.next, () => start(moves, { seated: unload || left.seated, first: false })];
+    const go = moves.length > 0 && [unload ? t.seated : t.next, goOn];
     return {
       figure: unload ? { ...STANDING, near: 1.4, working: true } : left.seated ? SITTING : STANDING,
       title: say(unload ? 'knee_unload' : moves.length ? 'skip_move' : 'finish_early'),
@@ -62,7 +64,11 @@ const SCREENS = {
   done: (t) => ({ figure: { front: true }, title: say('done'), buttons: [[t.okay, () => show('home')]] }),
 };
 
+// The mic is open only on these screens. Lines marked micOff in lines.json play on the others.
+const HEARS = ['moving', 'paused', 'where', 'eased'];
+
 function show(name) {
+  if (!HEARS.includes(name)) { stopMic(); wantsMic = false; }
   speaking?.pause();
   speaking = null;
   if (name === 'help' || name === 'dizzy') localStorage.restDay = today();
@@ -75,6 +81,7 @@ function show(name) {
   put($('title'), title);
   put($('note'), note);
   $('count').textContent = '';
+  showEar();
   $('list').replaceChildren(...Object.entries(list ?? {}).map(([id, text]) => {
     const label = document.createElement('label');
     label.append(Object.assign(document.createElement('input'), { type: 'checkbox', value: id }), text);
@@ -98,6 +105,7 @@ function speakLines([key, ...rest]) {
   clip.play().catch(() => {}); // the same words are on screen
 }
 
+const goOn = () => start(left.moves, { seated: left.unload || left.seated, first: false });
 const call112 = () => { location.href = 'tel:112'; };
 
 let pendingHealth = null;
@@ -125,11 +133,57 @@ async function loadVoice(ctx) {
 
 const keepAwake = () => navigator.wakeLock?.request('screen').then((w) => { wakeLock = w; }).catch(() => {});
 
-async function start(moves, options) {
+let wantsMic = false;
+let hearing = false;
+let acted = null; // what we already did in this sentence, so growing text does not act twice
+
+function showEar() {
+  $('ear').className = hearing ? 'on' : '';
+  put($('ear'), !wantsMic ? '' : hearing ? TEXT[lang].listening : TEXT[lang].micOff);
+}
+
+async function begin(withMic) {
   main.inert = true;
-  speaking?.pause();
+  delete localStorage.restDay;
+  wantsMic = withMic;
+  hearing = false;
+  const ctx = newContext(); // made during the tap, because iPhones block sound that starts after the microphone question
+  if (withMic) await startMic(heard, (on) => { hearing = on; acted = null; showEar(); }).catch(() => {}); // refused or missing: the buttons still work
+  return start(plan(), {}, ctx);
+}
+
+function newContext() {
   const ctx = new AudioContext();
   ctx.resume();
+  return ctx;
+}
+
+const RANK = { danger: 4, dizzy: 3, pain: 2, stop: 1 };
+
+// Called again and again while the person is still speaking, then once with final set
+function heard(text, final) {
+  const { kind, place } = understand(text);
+  const screen = main.dataset.screen;
+  if (!HEARS.includes(screen)) return;
+  const fresh = (RANK[kind] ?? 0) > (RANK[acted] ?? 0);
+
+  if (kind === 'danger' && fresh) return session ? hurts('chest') : show('help');
+  if (kind === 'dizzy' && fresh) return session ? hurts('dizzy') : show('dizzy');
+  if ((kind === 'pain' || kind === 'stop') && fresh && screen === 'moving') pause(); // stop first, work out the rest after
+  if (RANK[kind]) acted = kind;
+  if (!final) return;
+  acted = null;
+  if (!session) {
+    if (kind === 'seated' && left?.unload && left.moves.length) goOn();
+  } else if (kind === 'pain' && place) hurts(place);
+  else if (kind === 'pain') show('where');
+  else if (place && screen === 'where') hurts(place);
+  else if (kind === 'resume' && screen === 'paused') resume();
+}
+
+async function start(moves, options, ctx = newContext()) {
+  main.inert = true;
+  speaking?.pause();
   const voice = await loadVoice(ctx);
   const timeline = buildTimeline(moves, (key) => voice[key]?.duration ?? 2, options);
   const t0 = ctx.currentTime + 0.3;
@@ -143,6 +197,7 @@ async function start(moves, options) {
   // Stop, a phone call or a locked phone all freeze this clock, and voice and figure freeze with it
   ctx.onstatechange = () => { if (session?.ctx === ctx && ctx.state !== 'running' && main.dataset.screen === 'moving') show('paused'); };
   keepAwake();
+  if (ctx.state !== 'running') return show('paused'); // sound is blocked: a tap on Resume unblocks it
   show('moving');
   requestAnimationFrame(tick);
 }

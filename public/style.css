@@ -24,6 +24,8 @@ header { display: flex; justify-content: space-between; align-items: center; min
 main:not([data-screen=home], [data-screen=health]) .lang { display: none; }
 button { font: inherit; font-weight: 700; color: inherit; border: 0; border-radius: 16px; background: var(--soft); min-height: 44px; padding: 8px 16px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
+#ear { margin: 0; font-size: 16px; font-weight: 600; } #ear:empty { display: none; }
+#ear.on::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: var(--work); }
 .lang { display: flex; gap: 6px; }
 .lang button { background: none; font-size: 16px; padding: 4px 12px; }
 .lang [aria-pressed=true] { background: var(--ink); color: var(--bg); }

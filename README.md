@@ -4,15 +4,22 @@
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Status:** early build. A two-minute session with 3 moves runs in English and Hindi. It asks the health questions in [SAFETY.md](SAFETY.md) first, and it has Stop, "Something hurts" and Help buttons. It does not listen yet. See [PLAN.md](PLAN.md).
+**Status:** early build. A two-minute session with 3 moves runs in English and Hindi. It listens while it coaches: say "stop", "रुको", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It does not choose moves from what you say yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
 
 ## Setup
 
-You need Node 22 or newer. There is nothing to install.
+You need Node 22.9 or newer and a Sarvam API key.
 
-1. Run `npm start` and open http://localhost:3000.
-2. Run `npm test` to check the coach's timing and lines.
+1. Run `npm install`.
+2. Create a file named `.env` containing `SARVAM_API_KEY=your-key`. Git ignores it. Without a key, everything except listening works.
+3. Run `npm start` and open http://localhost:3000.
 
-The voice clips are already in the repo. To record new ones, create a file named `.env` containing `SARVAM_API_KEY=your-key` (git ignores it) and run `npm run voices`.
+`npm test` runs the checks. `npm run voices` records any missing voice lines.
+
+## How listening works
+
+- The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
+- Saaras always listens in Hindi mode. It hears English too and writes it in Hindi letters, so "stop" arrives as "स्टॉप".
+- [public/words.js](public/words.js) matches the words while you are still speaking. No AI model makes a safety decision.
 
 Roz Thoda is general fitness guidance, not medical advice.
