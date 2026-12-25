@@ -24,6 +24,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a free [Rend
 2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
 3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain is always caught by our own code, not the model.
 4. Every reason it shows really changed the session.
+5. Sarvam Bulbul is the coach's voice in all three languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 30 real phrases against the live model.
 
