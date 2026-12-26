@@ -70,7 +70,10 @@ const SCREENS = {
     ],
     buttons: [[t.next, setUpDone]],
   }),
-  health: (t) => ({ title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text)), buttons: [[t.none, healthDone], [t.back, () => show('home'), 'quiet']] }),
+  health: (t) => {
+    const on = main.dataset.screen === 'health' ? ticked() : []; // a new language draws this screen again, and must not lose an answer
+    return { title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text, on.includes(id))), buttons: [[on.length ? t.next : t.none, healthDone], [t.back, () => show('home'), 'quiet']] };
+  },
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.back, () => show('home'), 'quiet']] }),
   doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show('check'); }], [t.notYet, () => show('home'), 'quiet']] }),
   check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { store.restDay = today(); show('home'); }, 'soft']] }),
