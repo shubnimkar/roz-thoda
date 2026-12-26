@@ -11,7 +11,7 @@ const DANGER = matcher('सांस*, श्वास*, धाप*, दम ल�
 const WEAK = matcher('कमजोर*, अशक्त*, लुळ*, weak, weakness, वीकनेस*, आर्म वीक, आर्म इज वीक, हैंड वीक, हैंड इज वीक');
 const HEART = matcher('दिल, heart, हार्ट, हृदय*, हृदया*');
 const DIZZY = matcher('चक्कर*, गरगर*, घेरी*, डिजी*, डिज, dizz*, सिर घूम*, लाइट हेड*, light head*, lightheaded*');
-const PAIN = matcher('दर्द*, वेदना*, त्रास*, मुरगळ*, लचक*, ठणक*, दुख*, हर्ट*, hurt*, पेन, pain*, सोर, sore*, ache*, aching, मोच*, चोट*, तकलीफ*, खिंच*, headache*, हेडेक*, हेडएक*, हैडेक*, cramp*, क्रैम्प*, क्रॅम्प*, ऐंठ*, पेटक*, सिरदर्द*, सरदर्द*, डोकेदुखी*, पोटदुखी*, अंगदुखी*, पाठदुखी*, कंबरदुखी*, stomachache*, नी हर*, नी हट*, माइनी ह*');
+const PAIN = matcher('दर्द*, वेदना*, त्रास*, मुरगळ*, लचक*, ठणक*, दुख*, हर्ट*, hurt*, पेन, pain*, सोर, sore*, ache*, aching, मोच*, चोट*, तकलीफ*, खिंच*, headache*, हेडेक*, हेडएक*, हैडेक*, cramp*, क्रैम्प*, क्रॅम्प*, ऐंठ*, पेटक*, ouch, ओच, औच, आउच, paining, पेनिंग, पेनइंग, पेनिन, सिरदर्द*, सरदर्द*, डोकेदुखी*, पोटदुखी*, अंगदुखी*, पाठदुखी*, कंबरदुखी*, stomachache*, नी हर*, नी हट*, माइनी ह*');
 // Feeling sick while moving ends the session, like dizziness. Before a session the model decides, because it may be about someone else
 const SICK = matcher('feel sick, feeling sick, am sick(?! of), m sick(?! of), फील सिक, फीलिंग सिक, एम सिक(?! ऑफ), nause*, नॉशिया*, नॉज़िया*, नॉजिया*, vomit*, वॉमिट*, throw up, थ्रो अप, उल्टियां, उल्टी(?! तरफ| दिशा| गिनती| ओर| साइड), उलटी(?! तरफ| दिशा| गिनती| ओर| बाजू), जी मिचल*, जी मचल*, मतली*, मितली*, मळमळ*');
 // Only with a body part: a door can lock too, and a baby can be asleep

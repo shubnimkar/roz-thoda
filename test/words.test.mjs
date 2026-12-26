@@ -151,3 +151,8 @@ test('only a clear "start" goes on', () => {
   for (const p of ['चलो', 'चला', 'start', 'स्टार्ट', 'शुरू करो', 'फिर से शुरू करो', 'पुन्हा सुरू करा', 'चलो शुरू करते हैं', 'ओके कंटिन्यू', "let's start", 'Resume']) assert.equal(isGo(p), true, p);
   for (const p of ['द मीटिंग इज़ स्टार्टिंग', 'मीटिंग शुरू होने वाली है', 'अभी शुरू मत करो', 'चला, सुरुवात करूया, सावकाश।', 'चलिए, शुरू करते हैं आराम से।', 'गाडी सुरू झाली', '']) assert.equal(isGo(p), false, p);
 });
+
+test('pain as Indian English says it, and as Saaras writes it', () => {
+  expect('pain', 'back', ['ओच, माय बैक।', 'औच, माय बैक।', 'Ouch, my back']);
+  expect('pain', 'leg', ['माय नी इज़ पेनिन।', 'माय नी इज़ पेनइंग।', 'My knee is paining']);
+});
