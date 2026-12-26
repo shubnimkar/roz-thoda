@@ -8,12 +8,11 @@
 <meta name="theme-color" content="#fbfcf8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b211c" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230f3d33'/><circle cx='16' cy='16' r='7' fill='%23ffb000'/></svg>">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<main data-screen="home">
+<main data-screen="loading" class="no-figure">
   <header>
     <span>Roz Thoda</span>
     <div class="lang" role="group" aria-label="Language">
@@ -21,6 +20,7 @@
       <button data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button>
       <button data-lang="mr" aria-pressed="false" lang="mr">मराठी</button>
     </div>
+    <button id="me" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0Z"/></svg></button>
   </header>
   <div id="stage" aria-hidden="true">
     <ul id="prog"></ul>
@@ -29,9 +29,10 @@
   <div class="words">
     <div id="count"></div>
     <div>
-      <h1 id="title" tabindex="-1"></h1>
+      <h1 id="title" tabindex="-1">Roz Thoda</h1>
       <p id="of"></p>
-      <p id="note"></p>
+      <p id="note">Getting ready…</p>
+      <p id="step" role="status"></p>
     </div>
   </div>
   <div id="list"></div>

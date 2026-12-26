@@ -14,7 +14,8 @@ It sleeps when nobody uses it, so the first visit can take about a minute. Allow
 - **Starts from your day.** Say what's in the way, and it builds a short session from 8 moves. It tells you why it chose them.
 - **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session at once, then tells you what changed.
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Fixed, tested rules decide this, never a model. See [SAFETY.md](SAFETY.md).
-- **Remembers a little.** Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
+- **Remembers a little.** The main screen says what is resting, and shows your last moves where there is room. Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
+- **Shows you what it knows.** One profile page holds your coach, pace, language, whether you do seated moves only, and what it remembers. You can make it forget everything.
 - **Works your way.** Three languages, two coaches, two paces, with or without sound. The main choices have buttons too, so it also works without the mic.
 
 **Status:** working and live. A fluent speaker has checked the Hindi and Marathi. No doctor or physiotherapist has checked the moves yet.
@@ -41,7 +42,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a free [Rend
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 
-What it remembers stays in your browser: the date, your last moves, what was sore, the result of the health check, whether today is a rest day, and your coach, pace and language.
+What it remembers stays in your browser: the date, your last moves and the day you did them, what was sore, the result of the health check, whether today is a rest day, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until tomorrow.
 
 ## How listening works
 

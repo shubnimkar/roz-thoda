@@ -70,6 +70,8 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 - "My chest hurts" is always a danger word, never a sore area.
 - "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session.
 - "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
+- On the question screen, "I helped my mother" and "no help at home today" do not open Help. "Help me", "I fell", "I can't get up" and every other danger word still do. "I fell behind on work" and "I can't move my meeting" can open it too, on purpose: a fall must not wait for the end of the sentence. While moving, all of them open it.
+- A sore part is only cleared by the question "How is it today?". "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until tomorrow.
 - After leg pain the skip list still applies, so for a sore knee only neck turn and upper-body twist are left. Finishing early is always offered.
 
 ## Moves

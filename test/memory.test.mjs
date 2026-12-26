@@ -26,7 +26,7 @@ test('month and year ends, and clock changes', () => {
 
 test('kept for 14 days, then forgotten', () => {
   assert.equal(recall(knee(at(2026, 11, 20)), at(2027, 0, 3)).sore.length, 2);
-  assert.deepEqual(recall(knee(at(2026, 11, 20)), at(2027, 0, 4)), { when: null, moves: [], sore: [] });
+  assert.deepEqual(recall(knee(at(2026, 11, 20)), at(2027, 0, 4)), { when: null, moves: [], moved: null, sore: [] });
 });
 
 test('knee only when they said knee', () => {
@@ -37,17 +37,30 @@ test('knee only when they said knee', () => {
 
 test('better removes only that place', () => {
   const now = at(2026, 5, 1);
-  assert.deepEqual(recall(better(knee(now), 'leg'), now), { when: 'today', moves: ['neck_turn'], sore: [{ place: 'neck', part: 'neck' }] });
+  assert.deepEqual(recall(better(knee(now), 'leg'), now), { when: 'today', moves: ['neck_turn'], moved: 'today', movedOn: '2026-06-01', sore: [{ place: 'neck', part: 'neck' }] });
 });
 
 test('broken memory is no memory', () => {
   const now = at(2026, 5, 2);
   for (const saved of [undefined, null, '', '{', 'null', '5', '[]', '"x"', '{}', '{"day":5}', '{"day":"soon","sore":[]}', '{"day":"2026-06-03","sore":[]}']) {
-    assert.deepEqual(recall(saved, now), { when: null, moves: [], sore: [] }, String(saved));
+    assert.deepEqual(recall(saved, now), { when: null, moves: [], moved: null, sore: [] }, String(saved));
   }
   const sore = [null, 5, { place: 'leg' }, { place: 'arm', part: 'knee' }, { place: 'x', part: 'constructor' }, { place: 'arm', part: 'arm' }];
-  assert.deepEqual(recall(JSON.stringify({ day: '2026-06-01', moves: 'x', sore }), now), { when: 'yesterday', moves: [], sore: [{ place: 'arm', part: 'arm' }] });
+  assert.deepEqual(recall(JSON.stringify({ day: '2026-06-01', moves: 'x', sore }), now), { when: 'yesterday', moves: [], moved: null, movedOn: '2026-06-01', sore: [{ place: 'arm', part: 'arm' }] });
   assert.equal(parse('{'), null);
+});
+
+test('moves keep their own day when only something sore was noted later', () => {
+  const saved = record(at(2026, 5, 3), { moves: ['neck_turn'], movedOn: '2026-06-01', places: ['arm'] });
+  assert.equal(recall(saved, at(2026, 5, 3)).when, 'today');
+  assert.equal(recall(saved, at(2026, 5, 3)).moved, 'earlier');
+  assert.equal(recall('{"day":"2026-06-01","moves":["neck_turn"],"sore":[]}', at(2026, 5, 2)).moved, 'yesterday'); // saved before movedOn existed
+});
+
+test('after "forget everything", what rests today is gone tomorrow', () => {
+  const saved = record(at(2026, 5, 3), { moves: [], places: ['leg'], knee: true, once: true });
+  assert.equal(recall(saved, at(2026, 5, 3, 23)).sore.length, 1);
+  assert.equal(recall(saved, at(2026, 5, 4)).sore.length, 0);
 });
 
 test('blocked storage still remembers until the app is closed', () => {

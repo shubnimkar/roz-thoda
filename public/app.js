@@ -6,7 +6,7 @@ import { startMic, stopMic } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthResult, movesAfterPain } from './safety.js';
 import { COACHES, TEXT } from './text.js';
-import { aboutSitting, feeling, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, wants } from './words.js';
+import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, wants } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const main = document.querySelector('main');
@@ -14,13 +14,18 @@ const put = (el, text) => { if (el.textContent !== text) el.textContent = text; 
 const today = () => new Date().toDateString();
 
 const load = (file) => fetch(file, { signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(file)))).catch(() => null);
+// From here and not from index.html, so that slow fonts never leave the page empty
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Anek+Latin:wdth,wght@75..125,400..800&display=swap' }));
 const [lines, echoWords] = await Promise.all([load('lines.json'), load('echo.json')]);
 // Every word the coach says, as the mic hears it. Without it we do not send speech to the server while moving
 const echo = echoWords && Object.fromEntries(Object.entries(echoWords).map(([l, words]) => [l, new Set(words)]));
+// A broken value counts as none
+for (const [key, known] of [['lang', TEXT], ['coach', COACHES], ['pace', PACES]]) if (!Object.hasOwn(known, store[key] ?? '')) delete store[key];
 let lang = store.lang ?? ['hi', 'mr'].find((l) => navigator.language.startsWith(l)) ?? 'en';
 let coach = store.coach ?? 'aparna';
 let pace = store.pace ?? 'regular'; // "slower" changes it for one session only
 let health = parse(store.health); // { seatedOnly } once the first check is passed
+if (typeof health?.seatedOnly !== 'boolean') health = null;
 let sore = []; // places that hurt today, from the last session or this one
 let knee = false; // they said knee, not only leg
 let soreDay = ''; // the day `sore` is about, because the app can stay open overnight
@@ -29,9 +34,12 @@ let questions = []; // sore places from an earlier day, still to ask about
 let limits = { ...NO_LIMITS }; // what is in the way today
 let quotes = {}; // limit to the person's own words
 let plan = null; // from planner.js
+let way = null; // chosen on the main screen: true to talk, false to tap, null to be asked
+let picked = null; // the answer tapped on the main screen
+let reask = false; // ask about the sore places again, also those from today
+let after = 'check'; // where the health answers lead
 let begunAt = null; // when the safety question was answered
-let did = new Set(); // moves begun since the safety question, to choose others next time
-let moved = new Set(); // those with at least one full count, for the finish screen
+let moved = new Set(); // moves with at least one full count since the safety question: for the finish screen, and to choose others next time
 let spent = 0; // seconds of exercise since then
 let tickAt = 0; // the sound clock when they were last added up
 let audio = null; // the sound clock before and between sessions, made in a tap
@@ -59,35 +67,46 @@ const AT_WALL = { sit: 0, wallX: 0, atWall: 1 };
 const SCREENS = {
   home: (t) => {
     remember();
-    if (store.restDay === today()) return { figure: SITTING, title: heading('rest_day'), note: t.restNote, buttons: [[t.mistake, () => show('check'), 'quiet']] };
-    if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health?.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [[t.mistake, forgetSore, 'quiet']] };
+    const help = [t.getHelp, () => show('help'), 'soft'];
+    if (store.restDay === today()) return { figure: SITTING, title: heading('rest_day'), note: t.restNote, buttons: [help, [t.mistake, () => show('check'), 'quiet']] };
+    if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health?.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [help, [t.howNow, askAgain, 'quiet']] };
     return {
-      figure: SITTING, box: '10 10 160 216', sunny: true, title: say('ask'), note: t.says.replace(/“[^”]+”/g, (words) => words.replace(/ /g, '\u00a0')), list: [para(t.chair)],
-      buttons: [[t.start, enter], [t.startQuiet, () => { limits.quiet = true; enter(); }, 'soft'], store.coach && [t.change, () => setUp(false), 'quiet'], health && [t.changed, () => show('health'), 'quiet']],
+      figure: SITTING, box: '36 40 114 188', sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', t.says.match(/“[^”]+”/g).map(bubble))].filter(Boolean),
+      buttons: [[talkLabel(t), () => enter(true), 'talk'], [t.tap, () => enter(false), 'soft'], [t.startQuiet, () => { limits.quiet = true; enter(); }, 'quiet']],
     };
   },
-  setup: (t) => ({
-    title: t.setup,
-    list: [
-      group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, draw({ front: true }, id)))),
-      group('', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
-    ],
-    buttons: [[t.next, setUpDone]],
-  }),
+  profile: (t) => {
+    remember();
+    pace = store.pace ?? 'regular';
+    const resting = last.sore.map(({ part }) => t.parts[part]).join(', ');
+    return {
+      title: t.profile,
+      list: [
+        group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, draw({ front: true }, id)))),
+        group('either', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
+        group('either', t.language, [...document.querySelectorAll('[data-lang]')].map((b) => Object.assign(option('radio', 'lang', b.dataset.lang, b.textContent, b.dataset.lang === lang), { lang: b.dataset.lang }))),
+        health && panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]),
+        resting && panel(`${t.resting} ${resting}`, [], store.restDay !== today() && [t.howNow, askAgain]),
+        panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
+      ].filter(Boolean),
+      buttons: [[t.back, () => show('home')]],
+    };
+  },
+  forget: (t) => ({ title: t.forgetTitle, note: t.forgetNote, buttons: [[t.forget, forgetAll, 'stop'], [t.back, () => show('profile'), 'soft']] }),
   health: (t) => {
     const on = main.dataset.screen === 'health' ? ticked() : []; // a new language draws this screen again, and must not lose an answer
-    return { title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text, on.includes(id))), buttons: [[on.length ? t.next : t.none, healthDone], [t.back, () => show('home'), 'quiet']] };
+    return { title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text, on.includes(id))), buttons: [[on.length ? t.next : t.none, healthDone], [t.back, () => show(after === 'profile' ? 'profile' : 'home'), 'quiet']] };
   },
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.back, () => show('home'), 'quiet']] }),
-  doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show('check'); }], [t.notYet, () => show('home'), 'quiet']] }),
-  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: t.privacy, speak: ['safety_check'], buttons: [[t.checkNo, () => begin(true)], [t.checkNoMic, () => begin(false), 'soft'], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { store.restDay = today(); show('home'); }, 'soft']] }),
+  doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => { saveHealth(pendingHealth); show(after); }], [t.notYet, () => show('home'), 'quiet']] }),
+  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: [t.chair, way !== false && t.privacy].filter(Boolean).join('\n'), speak: ['safety_check'], buttons: [way !== false && [t.checkNo, () => begin(true)], way !== true && [t.checkNoMic, () => begin(false), way === null ? 'soft' : ''], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { store.restDay = today(); show('home'); }, 'soft'], [t.back, () => show('home'), 'quiet']] }),
   followup: (t) => {
     const key = `${last.when === 'yesterday' ? 'yesterday' : 'last'}_${questions[0].part}`;
     return { figure: SITTING, title: say(key), note: [t.remembered, wantsMic && t.privacy].filter(Boolean).join('\n'), speak: [key], buttons: [[t.better, () => answer(true)], [t.stillSore, () => answer(false), 'soft']] };
   },
   ask: (t) => ({
     title: say('ask'), note: wantsMic ? t.askNote : t.askTap, speak: ['ask'],
-    list: [group('chips', say('ask'), Object.keys(t.limits).map(chip)), group('chips sore', t.anySore, Object.keys(t.sore).map(chip))],
+    list: [group('chips', say('ask'), Object.keys(t.limits).map(chip)), group('chips sore', t.anySore, Object.keys(t.sore).map(chip), sore.length && t.locked)],
     buttons: askButtons(t),
   }),
   plan: (t) => {
@@ -128,7 +147,7 @@ const SCREENS = {
   dizzy: (t) => ({ figure: SITTING, title: say('sit_or_lie'), note: t.dizzyNote, speak: ['sit_or_lie'], buttons: [[t.getHelp, () => show('help'), 'stop'], [t.okay, () => show('home'), 'soft']] }),
   // Something hurts that no move can rest, such as the head
   rest: (t) => ({ figure: SITTING, title: heading('rest_day'), note: t.restNote, speak: ['sit_or_lie', 'rest_day'], buttons: [[t.okay, () => show('home')]] }),
-  done: (t) => ({ figure: { front: true }, box: '60 0 140 222', sunny: true, title: say('done'), list: summary(t), buttons: [[t.okay, () => show('home')]] }),
+  done: (t) => ({ figure: { front: true }, box: '60 0 140 222', sunny: true, title: moved.size ? say('done') : heading('rest_day'), list: summary(t), buttons: [[t.okay, () => show('home')]] }),
   broken: (t) => ({ title: t.broken, note: t.brokenNote, buttons: [[t.tryAgain, () => location.reload()]] }),
 };
 
@@ -141,6 +160,7 @@ let quoted = ''; // their words, shown above the buttons
 let ready = false; // on the plan: the coach has finished, so "start" was said by the person
 
 function show(name) {
+  if (name === 'check' && !health) name = 'health'; // whatever led here: no session without the health answers
   shown++;
   loading = false;
   whereAsked = null;
@@ -152,9 +172,12 @@ function show(name) {
     audio?.close();
     audio = null;
   }
-  if (name === 'home') limits = { ...NO_LIMITS };
+  $('me').setAttribute('aria-label', TEXT[lang].profile);
+  if (name === 'home') { limits = { ...NO_LIMITS }; way = picked = null; reask = false; after = 'check'; }
+  if (name !== 'home' && !history.state) history.pushState(1, ''); // so that Back stays in the app
   if (['help', 'dizzy', 'rest'].includes(name)) store.restDay = today();
   const { figure, box = '20 -16 220 246', sunny = false, title = '', note = '', list = [], speak = [], buttons = [] } = SCREENS[name](TEXT[lang]);
+  const again = main.dataset.screen === name; // in another language
   main.dataset.screen = name;
   shownAt = performance.now();
   document.documentElement.lang = lang;
@@ -165,7 +188,7 @@ function show(name) {
     $('figure').innerHTML = draw(figure, coach);
   }
   main.classList.toggle('sunny', sunny);
-  main.classList.toggle('no-figure', ['setup', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
+  main.classList.toggle('no-figure', ['profile', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
   put($('title'), title);
   put($('note'), note);
   for (const meta of document.querySelectorAll('meta[name=theme-color]')) meta.content = getComputedStyle(main).getPropertyValue('background-color');
@@ -177,14 +200,20 @@ function show(name) {
 
   // A double tap must not press a button on the next screen. Stop is the exception: it always works at once.
   main.inert = name !== 'moving';
-  if (main.inert) setTimeout(() => { main.inert = false; $('title').focus({ preventScroll: true }); }, 500);
+  if (main.inert) setTimeout(() => { main.inert = false; ((again && $('list').querySelector('[name=lang]:checked')) || $('title')).focus({ preventScroll: true }); }, 500);
   else $('actions').firstChild.focus({ preventScroll: true }); // so that Space stops on a laptop
   afterSpeaking(name, speakLines(limits.quiet ? speak.filter((key) => ALWAYS_SPOKEN.includes(key)) : speak));
 }
 
 function setButtons(buttons) {
-  $('actions').replaceChildren(...buttons.filter(Boolean).map(([text, onclick, style = '']) =>
-    Object.assign(document.createElement('button'), { textContent: text, onclick, className: style })));
+  $('actions').replaceChildren(...buttons.filter(Boolean).map(button));
+}
+
+// text can be a node too
+function button([text, onclick, style = '']) {
+  const b = Object.assign(document.createElement('button'), { onclick, className: style });
+  b.append(text);
+  return b;
 }
 
 async function afterSpeaking(name, spoken) {
@@ -218,20 +247,66 @@ function option(type, name, value, text, checked = false, picture = '') {
   return label;
 }
 
-function group(className, title, options) {
+function group(className, title, options, note) {
   const set = Object.assign(document.createElement('fieldset'), { className });
   set.append(Object.assign(document.createElement('legend'), { textContent: title }), ...options);
+  if (note) {
+    set.append(Object.assign(para(note), { id: 'why-locked' }));
+    set.setAttribute('aria-describedby', 'why-locked');
+  }
   return set;
+}
+
+// A box on the profile, with one thing to do in it
+function panel(title, inside, action) {
+  const box = Object.assign(document.createElement('section'), { className: 'panel' });
+  box.append(Object.assign(document.createElement('h2'), { textContent: title }), ...inside);
+  if (action) box.append(button(action));
+  return box;
+}
+
+// The main screen: what the coach knows about you, the answers you can tap, and the way to talk
+function greeting(t) {
+  const [first] = last.sore;
+  if (first && last.when === 'today') return `${t.resting} ${last.sore.map(({ part }) => t.parts[part]).join(', ')}`;
+  if (first) return say(`${last.when === 'yesterday' ? 'yesterday' : 'last'}_${first.part}`).match(/^[^.।]+[.।]/)[0]; // "Yesterday we rested your knee." without the question
+  return last.moved === 'today' ? t.doneToday : '';
+}
+
+function lastTime(t) {
+  const box = Object.assign(document.createElement('div'), { className: 'last' });
+  box.append(Object.assign(document.createElement('h2'), { textContent: t.when[last.moved] }), items('ol', last.moves.slice(0, 4).map(card)));
+  return box;
+}
+
+const EXAMPLES = ['minutes', 'clothes', 'soreLeg']; // what the three examples in t.says mean
+function bubble(words, i) {
+  const item = document.createElement('li');
+  item.append(button([words, () => { picked = EXAMPLES[i]; enter(); }]));
+  return item;
+}
+
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+function talkLabel(t) {
+  const label = document.createElement('span');
+  label.innerHTML = MIC;
+  label.append(para(t.talkNote, t.talk));
+  return label;
 }
 
 const choice = (key) => limits[key] || sore.some((place) => SORE_LIMIT[place] === key);
 
-// What hurt in a session or is still sore cannot be unticked
 function chip(key) {
   const { limits: a, sore: b } = TEXT[lang];
-  const label = option('checkbox', 'limit', key, a[key] ?? b[key]);
-  label.firstChild.disabled = sore.some((place) => SORE_LIMIT[place] === key);
-  return label;
+  return option('checkbox', 'limit', key, a[key] ?? b[key]);
+}
+
+// A place that is resting today is only unticked by saying that it is better
+function stillResting(place) {
+  showChoices();
+  if (whereAsked !== null || urgent()) return; // first they must say what hurts
+  questions = [last.sore.find((s) => s.place === place) ?? { place, part: place === 'leg' && knee ? 'knee' : place }];
+  show('followup');
 }
 
 function showChoices() {
@@ -245,9 +320,9 @@ const soreCount = () => Object.values(SORE_LIMIT).filter(choice).length;
 const unplaced = () => whereAsked !== null && whereAsked < 4 && soreCount() <= whereAsked;
 const askButtons = (t) => [
   ...(unplaced()
-    ? [[t.elsewhere, restToday, 'soft'], [t.noPain, () => show('plan'), 'soft']]
-    : [[Object.keys(NO_LIMITS).some(choice) ? t.find : t.nothing, () => show('plan')]]),
-  [t.back, () => show('home'), 'quiet'],
+    ? [[t.elsewhere, () => cry() || restToday(), 'soft'], [t.noPain, () => { whereAsked = null; planOrThink(true); }, 'soft']]
+    : [[Object.keys(NO_LIMITS).some(choice) ? t.find : t.nothing, () => planOrThink()]]),
+  [t.back, () => cry() || show('home'), 'quiet'],
 ];
 function restToday() {
   limits.unwell = true;
@@ -267,7 +342,8 @@ function summary(t) {
   const minutes = Math.max(1, Math.round(spent / 60));
   const time = spent < 45 ? '' : `, ${(minutes === 1 ? t.aboutOne : t.about.replace('#', minutes)).toLowerCase()}`;
   return [
-    moved.size && para([...moved].map(heading).join(', '), `${moved.size === 1 ? t.didOne : t.did.replace('#', moved.size)}${time}`),
+    moved.size && para('', `${moved.size === 1 ? t.didOne : t.did.replace('#', moved.size)}${time}`),
+    moved.size && items('ol', [...moved].map(card)),
     rested.length && para(t.restedNote, `${t.rested} ${rested.map((key) => t.sore[key]).join(', ')}`),
   ].filter(Boolean);
 }
@@ -317,14 +393,7 @@ async function speakLines(keys) {
   return true;
 }
 
-let starting = false; // choosing a coach on the way into the first session
-const setUp = (first) => { starting = first; pace = store.pace ?? 'regular'; show('setup'); };
-function setUpDone() {
-  Object.assign(store, { coach, pace });
-  show(!starting ? 'home' : health ? 'check' : 'health');
-}
-
-const goOn = () => start(left.moves, { at: left.unload ? 'seat' : left.at, opening: null });
+const goOn = () => !newDay() && start(left.moves, { at: left.unload ? 'seat' : left.at, opening: null });
 const startPlan = () => { if (newDay()) return; pace = plan.pace; start(plan.moves); };
 const call112 = () => { location.href = 'tel:112'; };
 
@@ -333,14 +402,17 @@ const ticked = () => [...$('list').querySelectorAll(':checked')].map((box) => bo
 $('list').onchange = ({ target: { name, value } }) => {
   clearTimeout(nudge);
   if (name === 'health') $('actions').firstChild.textContent = ticked().length ? TEXT[lang].next : TEXT[lang].none;
-  if (name === 'pace') pace = value;
-  if (name === 'limit') {
+  if (name === 'pace') pace = store.pace = value;
+  if (name === 'lang') setLang(value);
+  const resting = name === 'limit' && sore.find((place) => SORE_LIMIT[place] === value);
+  if (resting) stillResting(resting);
+  else if (name === 'limit') {
     limits[value] = !choice(value) && (value === 'minutes' ? 3 : true);
     if (!limits[value]) { limits[value] = NO_LIMITS[value]; delete quotes[value]; }
     showChoices();
   }
   if (name === 'coach') {
-    coach = value;
+    coach = store.coach = value;
     if (!limits.quiet) speakLines(['begin']); // hear the voice
   }
 };
@@ -354,7 +426,7 @@ function healthDone() {
     return show(blocked ? 'blocked' : 'doctor');
   }
   saveHealth(pendingHealth);
-  show('check');
+  show(after);
 }
 
 async function loadVoice(ctx) {
@@ -446,6 +518,7 @@ function remember() {
     knee = false;
   }
   last = recall(store.last, now);
+  last.moves = last.moves.filter((id) => Object.hasOwn(MOVES, id));
   if (last.when === 'today') remind();
 }
 function remind() {
@@ -453,10 +526,22 @@ function remind() {
   knee ||= last.sore.some(({ part }) => part === 'knee');
 }
 
-function forgetSore() {
-  for (const place of sore) store.last = better(store.last, place);
-  sore = [];
-  knee = false;
+// A sore place is only cleared by an answer to "How is it today?", after the safety question
+function askAgain() {
+  reask = true;
+  enter();
+}
+
+// Rest that was decided today stays until tomorrow
+function forgetAll() {
+  const places = [...new Set([...sore, ...last.sore.map(({ place }) => place)])];
+  const kept = places.length && record(new Date(), { moves: [], places, knee: knee || last.sore.some(({ part }) => part === 'knee'), once: true });
+  for (const key of ['last', 'health', 'coach', 'pace', 'lang']) delete store[key];
+  if (store.restDay !== today()) delete store.restDay;
+  if (kept) store.last = kept;
+  health = null;
+  coach = 'aparna';
+  pace = 'regular';
   show('home');
 }
 
@@ -468,7 +553,11 @@ function newDay() {
   return true;
 }
 
-const enter = () => (store.coach ? show(health ? 'check' : 'health') : setUp(true));
+function enter(how = null) {
+  way = how;
+  after = 'check';
+  show(health ? 'check' : 'health');
+}
 
 function begin(withMic) {
   begunAt = new Date();
@@ -478,18 +567,25 @@ function begin(withMic) {
   // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
   if (limits.quiet) { player.src = `voice/${coach}/${lang}/help.mp3`; player.load(); }
   quotes = {};
-  did = new Set();
   moved = new Set();
   spent = 0;
   audio = newContext(); // made during the tap, because iPhones block sound that starts later
   voice = loadVoice(audio);
   remember();
-  questions = last.when === 'today' ? [] : [...last.sore];
+  questions = last.when === 'today' && !reask ? [] : [...last.sore];
+  reask = false;
   remind(); // sore until they say it is better
+  if (picked) {
+    limits[picked] = picked === 'minutes' ? 3 : true;
+    if (picked === 'soreLeg') {
+      knee = true;
+      questions = questions.filter(({ place }) => place !== 'leg'); // they have just told us
+    }
+  }
   askNext();
 }
 
-const askNext = () => show(questions.length ? 'followup' : 'ask');
+const askNext = () => show(questions.length ? 'followup' : picked ? 'plan' : 'ask');
 
 function answer(isBetter) {
   const { place } = questions.shift();
@@ -507,6 +603,7 @@ const PAUSE = 1200;
 const SILENCE = 15000; // then we give an example, once
 let nudge = null;
 let said = []; // finished sentences
+let unread = ''; // what they said and we have not worked out yet
 let answerTimer = null;
 let request = null;
 
@@ -516,6 +613,7 @@ function forgetAnswer() {
   request?.abort();
   request = null;
   said = [];
+  unread = '';
   status = '';
 }
 
@@ -523,17 +621,21 @@ function collect(text, final) {
   if (!plain(text)) return;
   clearTimeout(answerTimer);
   clearTimeout(nudge);
-  request?.abort(); // more words: ask again with all of them
-  request = null;
-  status = '';
-  const all = [...said, text].join(' ');
+  const waiting = request?.tapped; // after a tap, talk in the room must not hold them here
+  if (!waiting) {
+    request?.abort(); // more words: ask again with all of them
+    request = null;
+    status = '';
+  }
+  const all = unread = [...said, text].join(' ');
   quoted = quotable(all);
   showEar();
   if (final) {
     said.push(text);
-    noteSore(all); // now, because they may tap a button before the pause is over
+    if (noteSore(all).length) saveLast(); // now, because they may tap a button or leave before the pause is over
     if (main.dataset.screen === 'ask') showChoices();
   }
+  if (waiting) return;
   answerTimer = setTimeout(() => (main.dataset.screen === 'ask' ? think(all) : answer(feeling(all) === 'better')), PAUSE);
 }
 
@@ -559,15 +661,43 @@ async function askServer(text, mine) {
   return answer;
 }
 
-async function think(text) {
+// A tap before the pause is over, or while the server thinks, must not lose what they said, such as a fever
+function planOrThink(noPain = false) {
+  if (status === 'thinking' || performance.now() - shownAt < 500) return; // the second tap of two must not skip the message below
+  clearTimeout(answerTimer);
+  if (unread) think(unread, 1, noPain);
+  else show('plan');
+}
+
+// Half a call for help, such as "help me", before a tap closes the mic.
+// Finished sentences were checked one by one: together, "no help at home" and "no time" would alarm
+function cry() {
+  const danger = inTheWay(unread.slice(said.join(' ').length)).kind === 'danger';
+  if (danger) show('help');
+  return danger;
+}
+
+// Heard so far and more serious than any plan. unread can have grown since the server was asked
+function urgent() {
+  if (cry()) return true;
+  if (hasFever(unread) || (isElsewhere(unread) && (hasPain(unread) || whereAsked !== null))) {
+    noteSore(unread);
+    restToday();
+  } else return false;
+  return true;
+}
+
+// tapped: 1 after a tap, 2 when more was said meanwhile, so we ask once more and no longer wait. noPain: they tapped "Nothing hurts"
+async function think(text, tapped = 0, noPain = false) {
+  if (urgent()) return;
   const starts = understand(text).kind === 'resume';
   if (isNothing(text) && !(starts && unplaced())) return show('plan'); // "start" does not say what hurts
-  const pains = noteSore(text);
-  if (isElsewhere(text) && (hasPain(text) || whereAsked !== null)) return restToday();
+  noteSore(text);
   status = 'thinking';
   showEar();
   request?.abort();
   const mine = request = new AbortController();
+  mine.tapped = tapped;
   const answer = await askServer(text, mine);
   if (mine !== request) return; // another screen, or more words
   const found = Object.keys(NO_LIMITS).filter((key) => answer?.limits?.[key]);
@@ -576,10 +706,15 @@ async function think(text) {
     quotes[key] = answer.quotes?.[key];
   }
   if (found.includes('soreLeg') && isKnee(text)) knee = true;
-  if (!pains.length && (hasPain(text) || unplaced())) return askWhere();
-  if (found.length || ((answer || whereAsked !== null) && pains.length) || (answer && starts)) return show('plan');
+  if (urgent()) return;
+  if (hasPain(unread.startsWith(text) ? unread.slice(text.length) : unread)) noPain = false; // said after the tap
+  if (tapped === 1 && plain(unread) !== plain(text)) return think(unread, 2, noPain);
+  const pains = noteSore(unread);
+  if (!pains.length && !noPain && (hasPain(unread) || unplaced())) return askWhere();
+  if (found.length || ((answer || whereAsked !== null) && pains.length) || (answer && (starts || noPain))) return show('plan');
   forgetAnswer();
   status = 'retry';
+  shownAt = performance.now();
   showEar();
   showChoices();
   tell('retry');
@@ -627,14 +762,17 @@ function act(text, final) {
   if (RANK[kind]) acted = kind;
   if (final) acted = null;
   // Only yes or no is asked here, and no server, so this must be plain code
-  if (screen === 'followup' && final && (kind === 'sick' || (kind === 'pain' && isElsewhere(text)))) {
+  if (screen === 'followup' && final && (kind === 'sick' || hasFever(text) || (kind === 'pain' && isElsewhere(text)))) {
     noteSore(text);
     return restToday();
   }
   if (ASKS.includes(screen)) return collect(text, final);
   if (!final || (!kind && isOwnVoice(text, screen))) return;
   if (screen === 'plan') {
-    if (kind !== 'pain') { if (isGo(text) && ready && !main.inert) startPlan(); }
+    if (hasFever(text)) {
+      noteSore(text);
+      restToday();
+    } else if (kind !== 'pain') { if (isGo(text) && ready && !main.inert) startPlan(); }
     else if (noteSore(text).length && !isElsewhere(text)) show('plan');
     else if (isElsewhere(text)) restToday();
     else { show('ask'); askWhere(); }
@@ -824,7 +962,7 @@ function endSession(screen) {
   tally();
   for (const source of session.sources) source.stop();
   audio = session.ctx; // kept if the session goes on, so that it can start by voice
-  audio.resume();
+  audio.resume().catch(() => {}); // show() may close it first
   session = null;
   wakeLock?.release();
   wakeLock = null;
@@ -834,7 +972,7 @@ function endSession(screen) {
 
 function saveLast() {
   const limited = Object.keys(SORE_LIMIT).filter((place) => limits[SORE_LIMIT[place]]);
-  store.last = record(begunAt, { moves: did.size ? [...did] : last.moves, places: [...new Set([...sore, ...limited])], knee });
+  store.last = record(begunAt, { ...(moved.size ? { moves: [...moved] } : { moves: last.moves, movedOn: last.movedOn }), places: [...new Set([...sore, ...limited])], knee });
 }
 
 function hurts(place) {
@@ -865,9 +1003,11 @@ function alsoHurts(text) {
 // What was really done, worked out from the clock: a hidden page draws nothing while the voice goes on
 function tally() {
   const { ctx, t0, timeline } = session;
+  const had = moved.size;
   for (const { id, reps } of timeline.segments) if (id && ctx.currentTime - t0 >= reps[0]?.end) moved.add(id);
   spent += ctx.currentTime - tickAt;
   tickAt = ctx.currentTime;
+  if (moved.size > had) saveLast(); // now, because the page may be closed before the end
 }
 
 // 0 to 1. A move that was changed halfway goes on from where its bar was
@@ -883,7 +1023,6 @@ function tick() {
   if (t >= timeline.total) return endSession('done');
   const segment = segmentAt(timeline, t);
   const count = countAt(segment, t);
-  if (segment.type === 'move') did.add(segment.id);
   tally();
   if (news && ctx.currentTime >= news.until) {
     session.news = null;
@@ -897,14 +1036,27 @@ function tick() {
   put($('note'), silent ? TEXT[lang].noSound : segment.type !== 'move' || !spoken ? '' : say(spoken === session.opening ? MOVES[segment.id].cue : spoken)); // what changed is in the strip, so here they see how to do the move
 
   const { of, turn } = TEXT[lang];
+  const nth = moves.indexOf(moveAt(timeline, segment));
+  if (nth >= 0) put($('step'), `${heading(moves[nth])}, ${over.size + nth + 1} ${TEXT[lang].of} ${over.size + moves.length}`);
   main.classList.toggle('counting', !!count);
   put($('count'), String(count?.n ?? ''));
-  put($('of'), !count ? '' : count.turns ? `${turn} ${count.turn} ${of} ${count.turns}` : `${of} ${count.of}`);
+  put($('of'), !count ? '' : count.turns ? `${turn} ${count.turn} ${of} ${count.turns}` : TEXT[lang].outOf.replace('#', count.of));
   requestAnimationFrame(tick);
 }
 
 if (navigator.audioSession) navigator.audioSession.type = 'playback'; // plays even with the iPhone's silent switch on
-for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => { lang = store.lang = b.dataset.lang; show(main.dataset.screen); };
+const setLang = (to) => { lang = store.lang = to; show(main.dataset.screen); };
+for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => setLang(b.dataset.lang);
+$('me').onclick = () => show('profile');
+window.onpopstate = () => {
+  if (history.state || !lines) return;
+  const screen = main.dataset.screen;
+  if (screen === 'home') history.back(); // nothing to close, so leave
+  else if (!session) cry() || show('home');
+  else if (screen === 'paused') endSession('home');
+  else pause();
+};
+addEventListener('pagehide', () => { if (session) tally(); }); // the voice goes on while the page is hidden, tick does not
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !lines) return;
   if (session) keepAwake();

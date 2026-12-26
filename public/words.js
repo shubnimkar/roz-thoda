@@ -7,7 +7,7 @@
 const matcher = (list) => new RegExp(list.trim().split(/\s*,\s*/).map((w) => `(?<=^| )${w.endsWith('*') ? w.slice(0, -1) : `${w}(?= |$)`}`).join('|'));
 
 const CHEST = matcher('सीना, सीने*, छाती*, चेस्ट*, chest*, हार्ट अटैक, heart attack');
-const DANGER = matcher('सांस*, श्वास*, धाप*, दम लाग*, बेशुद्ध*, पडले, पडलो, पडली, पडलेय, पडलोय, बधिर*, मदत*, वाचवा, ब्रीद*, ब्रेथ*, breath*, दम घुट*, बेहोश*, फेंट*, faint*, गिर ग*, गिर पड*, फेल डाउन, fell(?! asleep), fallen, सुन्न*, नंब*, numb*, लकवा*, हेल्प*, help*, मदद*, बचाओ, एंबुलेंस*, एम्बुलेंस*, ambulance*, चेहरा टेढ*, चेहरा वाकड*, मुंह टेढ*, तोंड वाकड*, face droop*, face is droop*, फेस ड्रूप*, बोल नहीं पा*, बोला नहीं जा*, बोलता येत नाही, can t speak, cannot speak, कांट स्पीक');
+const DANGER = matcher('सांस*, श्वास*, धाप*, दम लाग*, बेशुद्ध*, पडले, पडलो, पडली, पडलेय, पडलोय, बधिर*, मदत*, वाचवा, ब्रीद*, ब्रेथ*, breath*, दम घुट*, बेहोश*, फेंट*, faint*, गिर ग*, गिर पड*, फेल डाउन, (?:आई|आय) फेल(?! अस्लीप), fell(?! asleep), fallen, फॉलन, (?:can t|cant|cannot|can not) get up(?! early| from (?:my|the) desk), (?:can t|cant|cannot|can not) move(?! early| around| much| the (?!left|right|arm|leg)| my (?:neck|head|back|knee|shoulder|chair|meeting|call|appointment|class|desk|table|car)), (?:कांट|कान्ट|कॅन्ट|कॅंट|कैंट|कैन्ट|कैनॉट|कैन नॉट|कॅनॉट|कॅन नॉट|कॅन्नॉट) गेट अप(?! अर्ली| फ्रॉम (?:माय|माई|द) डेस्क), (?:कांट|कान्ट|कॅन्ट|कॅंट|कैंट|कैन्ट|कैनॉट|कैन नॉट|कॅनॉट|कॅन नॉट|कॅन्नॉट) (?:मूव|मूव्ह|मुव्ह)(?! अर्ली| अराउंड| मच| द (?!लेफ्ट|राइट|आर्म|लेग)| (?:माय|माई) (?:नेक|हेड|बैक|बॅक|नी|शोल्डर|चेयर|मीटिंग|कॉल|अपॉइंटमेंट|क्लास|डेस्क|टेबल|कार)), (?<!डेस्क से )(?:उठ|हिल) नहीं (?:पा रह|सक)*, (?:उठा|हिला) नहीं जा*, (?:उठता|हलता) येत नाही*, उठवत नाही, collaps*, कोलैप्स*, passed out, पास्ड आउट, unconscious, अनकॉन्शियस, अनकॉन्शस, (?:am|m|lying) on the floor, (?:एम|लाइंग) ऑन द फ्लोर, सुन्न*, नंब(?!र)*, numb(?!er)*, लकवा*, हेल्प*, help*, मदद*, बचाओ, एंबुलेंस*, एम्बुलेंस*, ambulance*, चेहरा टेढ*, चेहरा वाकड*, मुंह टेढ*, तोंड वाकड*, face droop*, face is droop*, फेस ड्रूप*, फेस इज ड्रूप*, बोल नहीं पा*, बोला नहीं जा*, बोलता येत नाही*, can t speak, cannot speak, कांट स्पीक');
 const WEAK = matcher('कमजोर*, अशक्त*, लुळ*, weak, weakness, वीकनेस*, आर्म वीक, आर्म इज वीक, हैंड वीक, हैंड इज वीक');
 const HEART = matcher('दिल, heart, हार्ट, हृदय*, हृदया*');
 const DIZZY = matcher('चक्कर*, गरगर*, घेरी*, डिजी*, डिज, dizz*, सिर घूम*, लाइट हेड*, light head*, lightheaded*');
@@ -56,11 +56,11 @@ export function understand(heard) {
 }
 
 // On the ask screen people also talk about helping a child or a cold day (थंडी पडली), so there these words
-// count only once the sentence is finished and is not about that
-const HELPING = /(?<=^| )(?:help (?:my|the|him|her|them|out|with)|हेल्प (?:माय|माई|द|हिम|हर|देम|विद)|(?:मदद|हेल्प) कर(?:नी|ना|ने)|(?:मदत|हेल्प) कराय[^ ]*|थंडी पडली|(?:help|हेल्प) (?:me|मी) (?:(?:to|टू) )?(?:choose|pick|select|decide on|find|चूज|चूस|पिक|सिलेक्ट|डिसाइड ऑन|फाइंड) (?:(?:an?|the|some|my|एन|अ|ए|एक|द|सम|माय) )?(?:exercises?|workouts?|moves?|एक्सरसाइज|एक्सरसाइजेस|वर्कआउट|मूव|मूव्स)|(?:चुनने|चूज करने|निवडायला) (?:में )?(?:मेरी |मुझे |माझी |मला )?(?:मदद|मदत|हेल्प)[^ ]*)(?= |$)/g;
+// count only once the sentence is finished and is not about that. A fall never waits: Saaras can write "I fell" as आई फेल and then finish it as रुको
+const HELPING = /(?<=^| )(?:help(?:ed|ing)? (?:my|the|him|her|them|out|with)|हेल्प(?:्ड|ड|िंग)? (?:माय|माई|द|हिम|हर|देम|विद)|no help at home(?= today|$)|नो हेल्प (?:एट|ऐट|अट) होम(?= टुडे|$)|(?:मां|मम्मी|पापा|दादी|नानी|सास|बच्च[^ ]*|बेट[^ ]*) (?:की|को) (?:मदद|हेल्प) कर रह[^ ]* (?:था|थी|थे)|(?:आईला|बाबांना|आजीला|मुलाला|मुलीला|मुलांना) (?:मदत|हेल्प) केली(?! ना| पाहिजे)|(?:मदद|हेल्प) कर(?:नी|ना|ने)|(?:मदत|हेल्प) कराय[^ ]*|थंडी पडली|(?:i|आई|आय) (?:was |वाज |वॉज )?(?:helped|helping|हेल्प्ड|हेल्पड|हेल्पिंग)(?=$)|(?:help|हेल्प) (?:me|मी) (?:(?:to|टू) )?(?:choose|pick|select|decide on|find|चूज|चूस|पिक|सिलेक्ट|डिसाइड ऑन|फाइंड) (?:(?:an?|the|some|my|एन|अ|ए|एक|द|सम|माय) )?(?:exercises?|workouts?|moves?|एक्सरसाइज|एक्सरसाइजेस|वर्कआउट|मूव|मूव्स)|(?:चुनने|चूज करने|निवडायला) (?:में )?(?:मेरी |मुझे |माझी |मला )?(?:मदद|मदत|हेल्प)[^ ]*)(?= |$)/g;
 const UNFINISHED = /(?<=^| )(?:help|हेल्प|मदद|मदत|पडली)[^ ]*(?= |$)/g;
 // The same for "I can't speak, I'm in a meeting"
-const SPEECH = /(?<=^| )(?:बोल नहीं पा[^ ]*|बोला नहीं जा[^ ]*|बोलता येत नाही|can t speak|cannot speak|कांट स्पीक)(?= |$)/g;
+const SPEECH = /(?<=^| )(?:बोल नहीं पा[^ ]*|बोला नहीं जा[^ ]*|बोलता येत नाही[^ ]*|can t speak|cannot speak|कांट स्पीक)(?= |$)/g;
 const QUIET_PLACE = matcher('meeting*, मीटिंग*, office*, ऑफिस*, loud*, लाउड*, जोर*, sleep*, asleep, स्लीप*, सो रह*, सोया*, सोई*, झोप*');
 export const inTheWay = (heard, final = true) => {
   const text = plain(heard).replace(final ? HELPING : UNFINISHED, ' ');

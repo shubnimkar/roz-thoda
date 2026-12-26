@@ -131,6 +131,21 @@ test('headache, cramp and feeling sick are not missed', () => {
   for (const p of ['घुटना', 'माझा हात', 'my back', 'forehead band', 'दर्द है']) assert.equal(isElsewhere(p), false, p);
 });
 
+test('a day that went wrong is not an emergency, on the ask screen only', () => {
+  const fine = ['I helped my mother all day', 'I was helping my son with homework', 'हेल्प्ड माय मदर', 'हेल्पिंग माय सन', 'No help at home today', 'नो हेल्प एट होम टुडे', 'माँ की मदद कर रही थी', 'आईला मदत केली'];
+  for (const p of fine) assert.equal(inTheWay(p).kind, null, p);
+  for (const p of fine) for (let n = 1; n < p.split(' ').length; n++) assert.notEqual(inTheWay(p.split(' ').slice(0, n).join(' '), false).kind, 'danger', p); // while still speaking
+  for (const p of ['nobody helped', 'nobody helped me', 'my son helped me up', 'I need help, no help at home', 'no help', 'no help at home, chest pain', 'मुझे किसी की मदद की', 'मदत केली नाही', 'मला मदत', 'मला मदत केली', 'मला मदत केली पाहिजे', 'आईला मदत केली पाहिजे', 'कोई मदद कर रहा', 'मेरी मदद कर रहे हो क्या', 'no help at home, I am on the floor', 'हेल्प्ड हिम एंड नाउ आई कांट मूव']) assert.equal(inTheWay(p).kind, 'danger', p);
+  for (const p of ['I helped my mother', 'No help at home today']) assert.equal(understand(p).kind, 'danger', p); // while moving we stay too careful
+});
+
+test('a fall or not getting up opens help at once, as Saaras writes it', () => {
+  const falls = ['I fell', 'I fell down', 'I fell behind the sofa', 'I have fallen', 'आई फेल', 'आई फेल ऑन द फ्लोर', 'आई हैव फॉलन', 'मैं गिर गया', "I can't get up", 'I cannot move', 'आई कैन नॉट गेट अप', 'आई कैनॉट गेट अप', 'आई कैन नॉट मूव', 'नो हेल्प ऐट होम एन आई कैन नॉट गेट अप', 'मैं उठ नहीं पा रही हूँ', 'मैं हिल नहीं पा रहा', 'मला उठता येत नाही', 'मला हलता येत नाही', 'I collapsed', 'my arm is numb', 'हाथ नंब है', "I can't get up, my leg is stuck", "I can't get up. The chair slipped", 'कांट गेट अप माय लेग', "I can't move my arm", "I can't move the left side", "my arm, I can't move it", "I can't move my arm, I'm in a meeting", "I was in a meeting and now I can't get up", 'आई कांट मूव माय आर्म', 'मला उठता येत नाहीये', 'मला हलता येत नाहीये', 'आय फेल', 'आय कॅन्ट गेट अप', 'आय कॅनॉट गेट अप', 'माय फेस इज ड्रूपिंग', 'I passed out'];
+  assert.equal(inTheWay('मला बोलता येत नाहीये').kind, 'danger');
+  for (const p of falls) { assert.equal(inTheWay(p).kind, 'danger', p); assert.equal(understand(p).kind, 'danger', p); assert.equal(inTheWay(p, false).kind, 'danger', p); }
+  for (const p of ['I feel tired today', 'आई फील टायर्ड टुडे', "I can't get up early", "can't move my neck", "I can't move my call", "I can't get up from my desk", 'डेस्क से उठ नहीं सकता', 'I helped', "I can't move the meeting", 'मीटिंग आहे, बोलता येत नाहीये', 'I fell asleep late', 'सुबह उठ नहीं पाती', 'no mat on the floor', 'a number of meetings', 'नंबर']) assert.notEqual(inTheWay(p).kind, 'danger', p);
+});
+
 test('asking for help to choose is not an emergency, needing help is', () => {
   for (const p of ['Help me choose an exercise', 'हेल्प मी चूज़ एन एक्सरसाइज़', 'help me find an exercise', 'कसरत चुनने में मेरी मदद करो', 'व्यायाम निवडायला मदत करा']) assert.equal(inTheWay(p).kind, null, p);
   for (const p of ['help me', 'help me get up', 'help me find a doctor', 'मेरी मदद करो', 'help me choose, I have chest pain', 'no chest pain']) assert.equal(inTheWay(p).kind, 'danger', p); // the last: "No, chest pain" sounds the same

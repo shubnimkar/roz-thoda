@@ -1,4 +1,5 @@
-// What we remember from last time, only on this phone: { day, moves, sore: [{ place, part }] }.
+// What we remember from last time, only on this phone: { day, moves, movedOn, sore: [{ place, part }] }.
+// movedOn: the day of those moves, which can be before day. once: forget all of it tomorrow.
 const KEEP_DAYS = 14;
 const PLACE_OF = { knee: 'leg', leg: 'leg', arm: 'arm', back: 'back', neck: 'neck' };
 
@@ -8,18 +9,21 @@ const two = (n) => String(n).padStart(2, '0');
 export const dayOf = (date) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 const daysFrom = (day, now) => Math.round((Date.parse(dayOf(now)) - Date.parse(day)) / 864e5); // both read as UTC, so clock changes do not matter
 
-// { when: 'today' | 'yesterday' | 'earlier' | null, moves, sore }. Anything old, broken or from the future is nothing.
+const dayName = (days) => ['today', 'yesterday'][days] ?? 'earlier';
+
+// { when: 'today' | 'yesterday' | 'earlier' | null, moves, moved, sore }, moved says when like when does. Anything old, broken or from the future is nothing.
 export function recall(saved, now) {
   const last = parse(saved);
   const days = daysFrom(typeof last?.day === 'string' ? last.day : '', now);
-  if (!(days >= 0 && days <= KEEP_DAYS)) return { when: null, moves: [], sore: [] };
+  if (!(days >= 0 && days <= (last.once ? 0 : KEEP_DAYS))) return { when: null, moves: [], moved: null, sore: [] };
   const sore = Array.isArray(last.sore) ? last.sore.filter((s) => s && Object.hasOwn(PLACE_OF, s.part) && PLACE_OF[s.part] === s.place) : [];
-  return { when: ['today', 'yesterday'][days] ?? 'earlier', moves: Array.isArray(last.moves) ? last.moves : [], sore };
+  const moves = Array.isArray(last.moves) ? last.moves : [];
+  return { when: dayName(days), moves, moved: moves.length ? dayName(daysFrom(typeof last.movedOn === 'string' ? last.movedOn : last.day, now)) : null, movedOn: last.movedOn ?? last.day, sore };
 }
 
 // places: like ['leg']. knee: they really said knee.
-export const record = (now, { moves, places, knee }) => JSON.stringify({
-  day: dayOf(now), moves, sore: places.map((place) => ({ place, part: place === 'leg' && knee ? 'knee' : place })),
+export const record = (now, { moves, movedOn = dayOf(now), places, knee, once }) => JSON.stringify({
+  day: dayOf(now), moves, movedOn, once, sore: places.map((place) => ({ place, part: place === 'leg' && knee ? 'knee' : place })),
 });
 
 // It feels better: forget that place and keep the rest
