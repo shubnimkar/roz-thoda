@@ -6,11 +6,17 @@ Most fitness apps ask your goal. This one asks what's in the way: no time, no mo
 
 **Try it:** https://roz-thoda.onrender.com. It sleeps when nobody uses it, so the first visit can take about a minute. Allow the microphone to talk to it, or tap instead.
 
-![Three screens of the app: it asks what is in the way today, shows a plan for a sore leg and office clothes, and counts a neck turn aloud](docs/screens.png)
+![Four screens: the question "What's in the way today?", a five-minute plan built from "five minutes" and "office clothes", the coach counting a seated march, and the session getting lighter after someone says "थक गया", I'm tired](docs/app.png)
 
-Say what's in the way today, and it builds a short session from 8 moves and tells you why it chose them. It remembers what was sore last time and asks how it is. Sessions run in three languages, with a choice of two coaches and two paces, or with no voice at all. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts. Life can get in the way halfway too: say "थक गया", "two minutes left" or "the baby is asleep", and it changes the rest of the session at once and tells you what changed. In Hindi and Marathi it also shows the words it heard. The end shows the moves you did and what it rested.
+## What it does
 
-**Status:** working and online, still being improved. A fluent speaker has checked the Hindi and Marathi. No physiotherapist or doctor has checked the moves yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
+- **Starts from your day.** Say what's in the way, and it builds a short session from 8 moves. It tells you why it chose them.
+- **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session at once, then tells you what changed.
+- **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Fixed, tested rules decide this, never a model. See [SAFETY.md](SAFETY.md).
+- **Remembers a little.** Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
+- **Works your way.** Three languages, two coaches, two paces, with or without sound. The main choices have buttons too, so it also works without the mic.
+
+**Status:** working and live. A fluent speaker has checked the Hindi and Marathi. No doctor or physiotherapist has checked the moves yet.
 
 ## Setup
 
