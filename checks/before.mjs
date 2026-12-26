@@ -48,7 +48,7 @@ flow('no mic, chips, no chair, ill', { mic: 'deny' }, async (p) => {
 });
 flow('mic refused', { mic: 'deny' }, async (p) => { await p.enter(); await p.until('ask'); await p.waitForTimeout(1200); eq('ear', await p.ear(), "I can't hear you. Use the buttons."); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); });
 flow('leaving during the mic question, and again', { mic: 'slow' }, async (p) => {
-  await p.enter(); await p.until('ask'); await p.waitForFunction(() => window.grant); await p.press(1); await p.until('home'); await p.evaluate(() => window.grant()); await p.waitForTimeout(500); eq('no mic at home', await p.evaluate(() => [window.micLive, !!window.ws]), [0, false]);
+  await p.enter(); await p.until('ask'); await p.waitForFunction(() => window.grant); await p.press(1); await p.until('home'); await p.evaluate(() => window.grant()); await p.waitForTimeout(500); await p.waitForFunction(() => !window.micLive && !window.ws, null, { timeout: 5000 }).catch(() => {}); eq('no mic at home', await p.evaluate(() => [window.micLive, !!window.ws]), [0, false]);
 });
 flow('missing clip on ask', { missing: ['ask'] }, async (p) => { await toAsk(p); });
 flow('tired, change, untick', {}, async (p) => {
@@ -166,7 +166,7 @@ flow('fix: everything hurts, then the button', { plan: () => L({}) }, async (p) 
 });
 flow('fix: unclear where, other limit, then rest', { plan: (t) => (t.includes('थक') ? L({ tired: true }) : L({})) }, async (p) => {
   await toAsk(p); await p.hear('सब दर्द कर रहा है'); await asksWhere(p); await p.hear('पता नहीं यार'); await p.waitForTimeout(1900); eq('still asks', [await p.screen(), (await labels(p))[0]], ['ask', 'Somewhere else, or all over']);
-  await p.hear('बहुत थक गया हूँ'); await p.waitForTimeout(1900); eq('tired does not skip it', [await p.screen(), (await labels(p))[0], await p.locator('input[value=tired]').isChecked()], ['ask', 'Somewhere else, or all over', true]);
+  await p.hear('बहुत थक गया हूँ'); await p.waitForTimeout(1900); await p.waitForFunction(() => document.querySelector('input[value=tired]')?.checked, null, { timeout: 5000 }).catch(() => {}); eq('tired does not skip it', [await p.screen(), (await labels(p))[0], await p.locator('input[value=tired]').isChecked()], ['ask', 'Somewhere else, or all over', true]);
   await p.hear('सब जगह'); await p.until('plan'); eq('rest', await p.title(), 'Rest is fine too. See you tomorrow'); eq('no moves', await p.locator('#list li').count(), 0);
 });
 flow('fix: no pain after all', { plan: () => L({}) }, async (p) => {

@@ -245,3 +245,8 @@ test('what the second review found', () => {
   for (const p of ['undo that', 'go back to the last one']) assert.equal(wants(p), 'undo', p);
   assert.deepEqual(['enough', 'बस', 'नको', 'one minute', 'एक मिनट', ''].map(isEnough), [true, true, true, false, false, false]);
 });
+
+test('an arm that will not lift can be a stroke', () => {
+  for (const p of ['हाथ नहीं उठ रहा', 'मेरा हाथ ऊपर नहीं उठ रहा है', 'मेरा हाथ उठ नहीं रहा', 'माझा हात उचलत नाही', 'मला हात उचलता येत नाही', "I can't lift my arm", "my arm won't lift", 'आई कांट लिफ्ट माय आर्म']) assert.equal(understand(p).kind, 'danger', p);
+  for (const p of ['हाथ ऊपर उठाओ', 'हात वर उचला', 'lift your arms', 'मेरा हाथ दुख रहा है', 'my arm is sore']) assert.notEqual(understand(p).kind, 'danger', p);
+});
