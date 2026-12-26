@@ -52,13 +52,13 @@ test('only five people can listen at once', async (t) => {
   let n = 0;
   const { open } = await setUp(t, { visitor: () => `visitor ${n++}` });
   await Promise.all(Array.from({ length: 5 }, () => once(open(), 'open')));
-  assert.equal(await refusal(open()), 429);
+  assert.equal(await refusal(open()), 403);
 });
 
 test('one person cannot take all the places', async (t) => {
   const { open } = await setUp(t);
   await Promise.all([once(open(), 'open'), once(open(), 'open')]);
-  assert.equal(await refusal(open()), 429);
+  assert.equal(await refusal(open()), 403);
 });
 
 test('a place is free again soon after hanging up, even if the network closes slowly', async (t) => {
@@ -88,7 +88,7 @@ test('a visitor who used up the day is stopped and refused, others are not', asy
   const again = open(); // reconnecting carries on with the same budget
   await talk(again, 1);
   assert.equal((await once(again, 'close'))[0], 4000);
-  assert.equal(await refusal(open()), 429);
+  assert.equal(await refusal(open()), 403);
   who = 'b';
   await once(open(), 'open');
 });
@@ -100,7 +100,7 @@ test('everyone together has a daily limit too', async (t) => {
   const second = open(); // 5 each for connecting, so only the sound reaches the limit
   await talk(second, 1);
   assert.equal((await once(second, 'close'))[0], 4000);
-  assert.equal(await refusal(open()), 429);
+  assert.equal(await refusal(open()), 403);
 });
 
 test('rude visitors and unreadable replies do not crash the server', async (t) => {

@@ -57,7 +57,8 @@ export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM
     if (!key) return refuse('503 Service Unavailable');
     const who = visitor(req);
     const open = [...wss.clients];
-    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || !left(who)) return refuse('429 Too Many Requests');
+    // Not 429: after one of those, Render itself refuses new listeners for about 10 seconds
+    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || !left(who)) return refuse('403 Forbidden');
     wss.handleUpgrade(req, socket, head, (browser) => {
       browser.who = who;
       spend(who, OPENING_SECONDS * BYTES_PER_SECOND);
