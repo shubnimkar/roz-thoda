@@ -188,8 +188,8 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   [data-screen=where] .actions { grid-template-columns: 1fr 1fr; }
   #list .chips label { padding: 6px 12px; min-height: 44px; } main[data-screen=ask] h1 { font-size: 28px; }
 }
-/* Sideways and on a laptop: the coach on the left, everything else on the right */
-@media (orientation: landscape) {
+/* A phone or small tablet held sideways: the coach on the left, everything else on the right */
+@media (orientation: landscape) and (width < 900px), (orientation: landscape) and (height < 460px) {
   [data-screen=where] .actions { grid-template-columns: 1fr 1fr; }
   main:not(.no-figure) { --wide: 240px; display: grid; grid-template: auto auto 1fr auto / 1fr 1fr; background: linear-gradient(90deg, var(--field) 50%, var(--bg) 50%) var(--field); }
   main:not(.no-figure) > * { grid-column: 2; }
@@ -203,7 +203,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   main.sunny > #list { grid-row: 1 / 4; align-self: end; } main[data-screen=done] > #list { align-self: center; }
   .sunny h1 { font-size: clamp(30px, 5vw, 64px); } :is(:lang(hi), :lang(mr)) .sunny h1 { font-size: clamp(28px, 4.6vw, 56px); }
 }
-@media (orientation: landscape) {
+@media (orientation: landscape) and (width < 900px), (orientation: landscape) and (height < 460px) {
   main.sunny[data-screen=home] { grid-template: auto auto minmax(0, 1fr) auto / 1fr 1fr; }
   main.sunny[data-screen=home] > :is(header, .words, #stage) { grid-column: 1; } main.sunny[data-screen=home] > :is(#list, .foot) { grid-column: 2; }
   main.sunny[data-screen=home] > #stage { grid-row: 3 / -1; padding: 0; }
@@ -211,10 +211,10 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   .sunny[data-screen=home] #list :is(ul button, .last) { background: var(--soft); }
   main[data-screen=home]:not(.sunny) > #stage { height: calc(100dvh - 54px); }
 }
-@media (orientation: landscape) and (min-height: 700px) {
+@media (orientation: landscape) and (min-height: 700px) and (width < 900px) {
   [data-screen=moving] h1 { font-size: 40px; } #count { font-size: 180px; } [data-screen=moving] #note, #of { font-size: 24px; }
 }
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (width < 900px) and (max-height: 520px), (orientation: landscape) and (height < 460px) {
   .words { padding-block: 10px 6px; } h1, [data-screen=eased] h1 { font-size: 24px; } [data-screen=moving] h1 { font-size: 24px; }
   main:is([data-screen=ask], [data-screen=plan], [data-screen=help]) h1 { font-size: 28px; }
   #note, [data-screen=moving] #note, #of, [data-screen=plan] #note { font-size: 17px; line-height: 1.2; } .sunny #note { font-size: 17px; }
@@ -225,7 +225,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   .sunny #stage { min-height: 120px; } .last { display: none; } .sunny .actions .talk { padding-block: 10px; } .talk svg { width: 56px; padding: 13px; } .sunny .talk strong { font-size: 26px; }
   #list .coaches label { flex-direction: row; } #list .coaches svg { height: 96px; width: 44px; }
 }
-@media (orientation: landscape) and (max-height: 520px), (min-width: 900px) and (orientation: landscape) {
+@media (orientation: landscape) and (width < 900px) and (max-height: 520px), (orientation: landscape) and (height < 460px) {
   /* Words and buttons on the left, choices on the right, so that no button covers a choice */
   main:is(.no-figure, [data-screen=check]) { --wide: min(400px, 40vw); display: grid; grid-template: auto 1fr auto / 1fr 1fr; background: var(--field); }
   main[data-screen=check] { --field: var(--bg); }
@@ -240,11 +240,62 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   main.no-figure[data-screen=health]:has(#list > *) > #list { grid-row: 2; }
   main.no-figure[data-screen=health]:has(#list > *) > .foot { grid-row: 3; grid-column: 2; position: static; }
 }
-@media (min-width: 900px) and (min-height: 521px) {
-  body { font-size: 20px; } main.no-figure > .words h1 { font-size: 52px; } #list ol svg { height: 140px; } #list ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
-  main.no-figure:has(#list > *) > :is(.words, #list) { padding-top: 48px; }
+/* A laptop: the coach always on the left, and one column on the right that is read from top to bottom */
+@media (min-width: 900px) and (min-height: 460px) {
+  body { font-size: 20px; }
+  main, main[data-screen=plan], main.sunny[data-screen=home] { --wide: 300px; display: grid; grid-template: auto 1fr auto auto auto 1fr / 5fr 6fr; background: var(--bg); }
+  main > *, .sunny[data-screen=home] > :is(header, .words, .foot) { grid-column: 2; }
+  main > #stage, .no-figure #stage, main.sunny[data-screen=home] > #stage { display: flex; position: fixed; inset: 0 auto 0 0; width: calc(500% / 11); height: auto; padding: 0 24px; background: var(--soft); }
+  main:is(.sunny, .sunny[data-screen=home], [data-screen=loading]) > #stage { background: var(--work); }
+  .sunny > :is(header, .words, #list), main.sunny[data-screen=home] > #list { color-scheme: light dark; color: var(--ink); } .sunny #me { background: var(--soft); }
+  main > header { grid-row: 1; padding-block: 20px 0; }
+  main > .words, main.sunny > .words { grid-row: 3; order: 0; padding-block: 24px 16px; color: var(--ink); }
+  main > #list, main.sunny > #list { grid-row: 4; padding-block: 8px 16px; }
+  main > .foot { grid-row: 5; margin: 0; padding-bottom: 12px; }
+  main:is([data-screen=help], [data-screen=blocked], [data-screen=doctor], [data-screen=broken], [data-screen=forget], [data-screen=loading]) .words { margin-block: 0; }
+
+  h1, main:is([data-screen=ask], [data-screen=plan], [data-screen=paused], [data-screen=eased]) h1 { font-size: 48px; font-stretch: 85%; }
+  .sunny h1, :is(:lang(hi), :lang(mr)) .sunny h1 { font-size: 68px; font-stretch: 80%; } :is(:lang(hi), :lang(mr)) .sunny h1 { font-size: 58px; }
+  main[data-screen=check] h1, main[data-screen=followup] h1 { font-size: 40px; }
+  #list .chips.sore { margin-top: 12px; }
+  #voice { margin-inline: var(--gut); padding-inline: 20px; border-radius: 16px; }
+  .actions { padding-block: 12px; gap: 10px; }
+
+  main.sunny[data-screen=home] > #list { padding: 8px var(--gut) 24px; gap: 20px; }
+  .sunny[data-screen=home] #list ul { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 10px; }
+  .sunny[data-screen=home] #list :is(ul button, .last) { background: var(--soft); color: var(--ink); } .sunny[data-screen=home] #list ul button { min-height: 48px; padding: 8px 18px; font-size: 20px; }
+  .last { order: 1; padding: 14px 18px; } #list .last ol { display: flex; gap: 14px; } #list .last ol li { width: 64px; background: none; }
+
+  [data-screen=moving] .words, [data-screen=paused] .words, [data-screen=eased] .words { min-height: 260px; } [data-screen=paused] .words, [data-screen=eased] .words { display: grid; align-content: center; }
+  [data-screen=moving] .words { gap: 28px; } [data-screen=moving] h1 { font-size: 44px; } #count { font-size: 200px; } [data-screen=moving] #note, #of { font-size: 24px; }
+  [data-screen=where] .actions { grid-template-columns: 1fr 1fr; }
+  #list ol { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } #list ol svg { height: 100px; } #list .last ol svg { height: 72px; }
+  [data-screen=plan] #list ol { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+  #list .coaches label { flex-direction: row; gap: 16px; padding: 12px 20px; } #list .coaches svg { width: 64px; height: 110px; }
+
+  main[data-screen=profile] > .foot { position: sticky; bottom: 0; } html:has([data-screen=profile]) { scroll-padding-bottom: 110px; }
+  /* Between the moves the coach sits in the middle, without the room that a move needs */
+  main:is(.no-figure:not([data-screen=where]), [data-screen=check], [data-screen=followup], [data-screen=dizzy], [data-screen=rest], [data-screen=home]:not(.sunny)) #figure { scale: 1.3; translate: 22% -14%; } main:is(.no-figure:not([data-screen=where]), [data-screen=check], [data-screen=followup], [data-screen=dizzy], [data-screen=rest], [data-screen=home]:not(.sunny)) .floor { display: none; } #stage { overflow: hidden; }
+
+  /* Nothing beside it: help must be the only thing to see */
+  main[data-screen=help] { --wide: 340px; grid-template-columns: 0 1fr; background: var(--field); } main[data-screen=help] > #stage { display: none; } main[data-screen=help] > .words { color: #fff; } [data-screen=help] h1 { font-size: 60px; }
 }
-@media (min-width: 600px) and (min-height: 521px) { .sunny .actions .talk { margin: 0 0 4px; padding: 18px 20px; border-radius: 16px; } #list .last ol svg { height: 80px; } }
+/* A short laptop window: the same column, tighter */
+@media (min-width: 900px) and (min-height: 460px) and (max-height: 640px) {
+  body { font-size: 17px; } main > header { padding-top: 8px; min-height: 48px; }
+  main > .words, main.sunny > .words { padding-block: 8px; } main > #list, main.sunny > #list { padding-block: 4px 6px; }
+  h1, main:is([data-screen=ask], [data-screen=plan], [data-screen=paused], [data-screen=eased], [data-screen=check], [data-screen=followup]) h1 { font-size: 32px; }
+  .sunny h1, :is(:lang(hi), :lang(mr)) .sunny h1 { font-size: 42px; } #note, [data-screen=plan] #note, .sunny #note { font-size: 17px; }
+  .actions { padding-block: 6px; gap: 8px; } .actions button, .actions button.quiet { min-height: 46px; font-size: 18px; } #voice { min-height: 46px; padding-block: 6px; }
+  main.sunny[data-screen=home] > #list { padding-block: 4px 10px; gap: 10px; } .sunny[data-screen=home] #list ul button { min-height: 44px; font-size: 18px; }
+  .sunny .actions .talk { padding-block: 10px; } .talk svg { width: 56px; padding: 13px; } .sunny .talk strong { font-size: 26px; }
+  .last { padding: 8px 14px; gap: 2px; } #list .last ol svg { height: 48px; } #list ol svg { height: 72px; } #list ul { padding-block: 6px; margin-block: 0 4px; } #list q { font-size: 20px; }
+  #list .chips label { padding-block: 6px; min-height: 44px; } #list .chips.sore { margin-top: 4px; } #list .coaches svg { height: 72px; }
+  main:is([data-screen=moving], [data-screen=paused], [data-screen=eased]) .words { min-height: 170px; } #count { font-size: 140px; } [data-screen=moving] h1 { font-size: 34px; } [data-screen=moving] #note, #of { font-size: 20px; }
+  [data-screen=help] h1 { font-size: 44px; }
+}
+@media (min-width: 600px) and (min-height: 521px), (min-width: 900px) and (min-height: 460px) { .sunny .actions .talk { margin: 0 0 4px; padding: 18px 20px; border-radius: 16px; } }
+@media (min-width: 600px) and (width < 900px) and (min-height: 521px) { #list .last ol svg { height: 80px; } }
 @media (max-width: 340px) { #list .chips label { font-size: 16px; padding-inline: 9px; } #list .chips { gap: 6px; } header { padding-inline: 12px; } .lang button { padding-inline: 6px; } }
 /* High contrast takes the colours away, so edges say what is chosen */
 @media (forced-colors: active) {

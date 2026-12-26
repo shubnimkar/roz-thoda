@@ -183,12 +183,12 @@ function show(name) {
   document.documentElement.lang = lang;
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   $('figure').dataset.coach = coach;
-  if (figure) {
-    $('figure').setAttribute('viewBox', box);
-    $('figure').innerHTML = draw(figure, coach);
-  }
   main.classList.toggle('sunny', sunny);
   main.classList.toggle('no-figure', ['profile', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
+  if (figure || (main.classList.contains('no-figure') && name !== 'where')) { // a laptop shows the coach there too, and keeps the move beside "Where does it hurt?"
+    $('figure').setAttribute('viewBox', box);
+    $('figure').innerHTML = draw(figure ?? SITTING, coach);
+  }
   put($('title'), title);
   put($('note'), note);
   for (const meta of document.querySelectorAll('meta[name=theme-color]')) meta.content = getComputedStyle(main).getPropertyValue('background-color');
@@ -413,6 +413,8 @@ $('list').onchange = ({ target: { name, value } }) => {
   }
   if (name === 'coach') {
     coach = store.coach = value;
+    $('figure').dataset.coach = coach; // on a laptop the coach stands beside this choice
+    $('figure').innerHTML = draw(SITTING, coach);
     if (!limits.quiet) speakLines(['begin']); // hear the voice
   }
 };
