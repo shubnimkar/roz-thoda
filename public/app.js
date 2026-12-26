@@ -791,6 +791,7 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
   for (const source of sources) source.stop();
   play(ctx, clips, moves, { ...from(moves, segment, t, current), opening });
   session.begun = bar;
+  session.opening = opening;
   const next = moves.slice(1).map(heading).join(', ');
   const text = [say(opening), next && `${TEXT[lang].upNext} ${next}`].filter(Boolean).join('\n');
   session.news = { until: ctx.currentTime + 7, words: theirs, text };
@@ -893,7 +894,7 @@ function tick() {
 
   const spoken = timeline.events.findLast((e) => e.t >= segment.start && e.t <= Math.max(0, t) && !/^n\d$/.test(e.key) && e.key !== segment.id)?.key;
   put($('title'), segment.type === 'move' ? heading(segment.id) : say(spoken));
-  put($('note'), silent ? TEXT[lang].noSound : segment.type === 'move' && spoken && !news?.text.startsWith(say(spoken)) ? say(spoken) : '');
+  put($('note'), silent ? TEXT[lang].noSound : segment.type !== 'move' || !spoken ? '' : say(spoken === session.opening ? MOVES[segment.id].cue : spoken)); // what changed is in the strip, so here they see how to do the move
 
   const { of, turn } = TEXT[lang];
   main.classList.toggle('counting', !!count);
