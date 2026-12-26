@@ -2,7 +2,7 @@ services:
   - type: web
     name: roz-thoda
     runtime: node
-    plan: free
+    plan: 0.5c-512mb
     region: singapore
     buildCommand: npm ci
     startCommand: npm start
