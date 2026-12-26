@@ -52,26 +52,23 @@ test('only five people can listen at once', async (t) => {
   let n = 0;
   const { open } = await setUp(t, { visitor: () => `visitor ${n++}` });
   await Promise.all(Array.from({ length: 5 }, () => once(open(), 'open')));
-  assert.equal(await refusal(open()), 403);
+  assert.equal(await refusal(open()), 429);
 });
 
 test('one person cannot take all the places', async (t) => {
   const { open } = await setUp(t);
   await Promise.all([once(open(), 'open'), once(open(), 'open')]);
-  assert.equal(await refusal(open()), 403);
+  assert.equal(await refusal(open()), 429);
 });
 
-test('a place is free again soon after hanging up, even if the network closes slowly', async (t) => {
-  const { sarvam, port, open } = await setUp(t);
-  const slow = [0, 1].map(() => connect({ port, host: '127.0.0.1', allowHalfOpen: true })); // never closes its own side, like Render's proxy
-  t.after(() => slow.forEach((s) => s.destroy()));
-  for (const s of slow) {
-    s.write(`GET /listen?lang=mr HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: http://127.0.0.1:${port}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
-    await once(s, 'data');
-    s.write(Buffer.from([0x88, 0x80, 0, 0, 0, 0])); // an empty "goodbye"
-  }
-  await new Promise((r) => setTimeout(r, 1000));
-  assert.equal(sarvam.clients.size, 0); // the lines to Sarvam are closed too
+test('saying bye frees the place at once, without waiting for the hang-up', async (t) => {
+  const { sarvam, open } = await setUp(t);
+  const [first, second] = [open(), open()];
+  await Promise.all([once(first, 'open'), once(second, 'open')]);
+  assert.equal(await refusal(open()), 429);
+  while (sarvam.clients.size < 2) await new Promise((r) => setTimeout(r, 5));
+  first.send('bye');
+  await once(first, 'close');
   await once(open(), 'open');
 });
 
@@ -88,7 +85,7 @@ test('a visitor who used up the day is stopped and refused, others are not', asy
   const again = open(); // reconnecting carries on with the same budget
   await talk(again, 1);
   assert.equal((await once(again, 'close'))[0], 4000);
-  assert.equal(await refusal(open()), 403);
+  assert.equal(await refusal(open()), 429);
   who = 'b';
   await once(open(), 'open');
 });
@@ -100,7 +97,7 @@ test('everyone together has a daily limit too', async (t) => {
   const second = open(); // 5 each for connecting, so only the sound reaches the limit
   await talk(second, 1);
   assert.equal((await once(second, 'close'))[0], 4000);
-  assert.equal(await refusal(open()), 403);
+  assert.equal(await refusal(open()), 429);
 });
 
 test('rude visitors and unreadable replies do not crash the server', async (t) => {

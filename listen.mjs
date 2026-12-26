@@ -7,7 +7,6 @@ const MAX_AT_ONCE_EACH = 2; // 2, because a reconnect can overlap a connection t
 // Seconds of audio per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
 const DAILY = { each: 45 * 60, total: 10 * 60 * 60 };
 const OPENING_SECONDS = 5; // charged for connecting, so opening and closing again and again is not free
-const CLOSE_MS = 500; // Render's proxy keeps a finished connection for about 10 s, and it must not hold a place
 const PING_MS = 20000; // a locked phone or lost network must not hold a place
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 
@@ -36,7 +35,7 @@ export function visitorOf(req, onRender = process.env.RENDER) {
 }
 
 export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, pingMs = PING_MS } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16000, closeTimeout: CLOSE_MS });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
   let day = '';
   let total = 0; // bytes today
   const each = new Map(); // visitor to bytes today, kept in memory only and never logged
@@ -57,8 +56,7 @@ export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM
     if (!key) return refuse('503 Service Unavailable');
     const who = visitor(req);
     const open = [...wss.clients];
-    // Not 429: after one of those, Render itself refuses new listeners for about 10 seconds
-    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || !left(who)) return refuse('403 Forbidden');
+    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || !left(who)) return refuse('429 Too Many Requests');
     wss.handleUpgrade(req, socket, head, (browser) => {
       browser.who = who;
       spend(who, OPENING_SECONDS * BYTES_PER_SECOND);
@@ -82,7 +80,8 @@ function connect(browser, url, key, pingMs, spend) {
   }, pingMs);
 
   browser.on('message', (audio, isBinary) => {
-    if (!isBinary || browser.readyState !== WebSocket.OPEN) return; // sound sent after we hang up must not use up the day
+    if (!isBinary) return browser.terminate(); // "bye" from public/mic.js: Render tells us about a normal hang-up about 10 s late, and until then it holds a place
+    if (browser.readyState !== WebSocket.OPEN) return; // sound sent after we hang up must not use up the day
     bytes += audio.length;
     if (!spend(audio.length) || bytes > MAX_SECONDS * BYTES_PER_SECOND) return tooLong();
     if (sarvam.readyState === WebSocket.OPEN) sarvam.send(audio);

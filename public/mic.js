@@ -51,6 +51,13 @@ export function stopMic() {
   mic = null;
   for (const track of stream.getTracks()) track.stop();
   ctx.close();
+  sayBye(socket);
   socket?.close();
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
 }
+
+// Frees our place at once, see listen.mjs
+function sayBye(socket) {
+  if (socket?.readyState === WebSocket.OPEN) socket.send('bye');
+}
+addEventListener('pagehide', () => sayBye(mic?.socket)); // reloading or leaving. If the page comes back, onclose reconnects
