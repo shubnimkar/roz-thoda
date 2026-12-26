@@ -3,15 +3,19 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.9"
+    "node": ">=22.9 <23"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
     "test": "node --test --test-timeout=10000",
     "check": "node scripts/make-voices.mjs check",
-    "voices": "node --env-file=.env scripts/make-voices.mjs all"
+    "voices": "node --env-file=.env scripts/make-voices.mjs all",
+    "browser": "node checks/run.mjs"
   },
   "dependencies": {
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

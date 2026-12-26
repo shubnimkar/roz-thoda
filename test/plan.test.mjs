@@ -135,6 +135,7 @@ test('bad answers from the model give 502, and what people say is never logged',
 test('a slow model is given up on', async (t) => {
   const { post } = await setUp(t, { sarvam: () => {}, timeoutMs: 50 });
   assert.equal((await post({ text: 'hi' })).status, 502);
+  assert.equal((await post({ text: 'मेरे पास 5 मिनट हैं और मैं खड़ी नहीं हो सकती' })).status, 502, 'half an answer would offer standing moves');
 });
 
 test('daily limits for one visitor and for everyone', async (t) => {
@@ -248,4 +249,10 @@ test('at most four spellings for one answer, and each quote once', async (t) => 
   const got = await inEnglish(quotes, { key: 'k', spellingUrl: `http://127.0.0.1:${server.address().port}/` });
   assert.equal(asked, 4);
   assert.equal(Object.keys(got).length, 5); // the repeated one counts for both
+});
+
+test('minutes that are not the time they have', () => {
+  const minutes = (text) => toLimits(text, EMPTY).limits.minutes;
+  assert.deepEqual(['I walked 20 minutes yesterday', 'मीटिंग 5 मिनट पहले खत्म हुई'].map(minutes), [null, null]);
+  assert.deepEqual(['not even 5 minutes', 'मेरे पास 2 मिनट भी नहीं हैं', '5-7 मिनट', '5 to 7 minutes', 'I have 5 minutes'].map(minutes), [3, 1, 5, 5, 5]);
 });

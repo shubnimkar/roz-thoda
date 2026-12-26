@@ -5,14 +5,14 @@
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
 **Try it:** https://roz-thoda.onrender.com. 
-It sleeps when nobody uses it, so the first visit can take about a minute. Allow the microphone to talk to it, or tap instead.
+Allow the microphone to talk to it, or tap instead.
 
 ![Four screens: the question "What's in the way today?", a five-minute plan built from "five minutes" and "office clothes", the coach counting a seated march, and the session getting lighter after someone says "थक गया", I'm tired](docs/app.png)
 
 ## What it does
 
 - **Starts from your day.** Say what's in the way, and it builds a short session from 8 moves. It tells you why it chose them.
-- **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session at once, then tells you what changed.
+- **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session within a few seconds, then tells you what changed.
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Fixed, tested rules decide this, never a model. See [SAFETY.md](SAFETY.md).
 - **Remembers a little.** The main screen says what is resting, and shows your last moves where there is room. Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
 - **Shows you what it knows.** One profile page holds your coach, pace, language, whether you do seated moves only, and what it remembers. You can make it forget everything.
@@ -22,34 +22,35 @@ It sleeps when nobody uses it, so the first visit can take about a minute. Allow
 
 ## Setup
 
-You need Node 22.9 or newer and a Sarvam API key.
+You need Node 22 (22.9 or later) and a Sarvam API key.
 
 1. Run `npm install`.
 2. Create a file named `.env` containing `SARVAM_API_KEY=your-key`. Git ignores it. Without a key the app cannot listen, but every choice can be tapped.
 3. Run `npm start` and open http://localhost:3000.
 
-To put it online, [render.yaml](render.yaml) holds the settings for a free [Render](https://render.com) service. Render asks for `SARVAM_API_KEY` when you create it.
+To put it online, [render.yaml](render.yaml) holds the settings for a paid [Render](https://render.com) service. With `plan: free` it works too, but sleeps when nobody uses it. Render asks for `SARVAM_API_KEY` when you create it.
 
-`npm test` runs the tests. `npm run check` checks the coach's lines, and `npm run voices` records any that are missing. After changing a recording, run `node --env-file=.env scripts/make-echo.mjs` (needs ffmpeg), so the app still knows its own voice.
+`npm test` runs the tests. `npm run browser` goes through the real app in Chrome, with a pretend microphone and no key, in about two minutes. GitHub runs both on every push. `npm run check` checks the coach's lines, and `npm run voices` records any that are missing. After changing a recording, run `node --env-file=.env scripts/make-echo.mjs` (needs ffmpeg), so the app still knows its own voice.
 
 ## How it picks a session
 
 1. Sarvam Saaras turns your answer into text.
 2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
-3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain words are matched by our own code, whatever the model says. The model may add a sore place our code missed, but can never remove one.
+3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain words are matched by our own code, whatever the model says. The model may add a sore place when our code knows the body part but missed the pain, and can never remove one.
 4. It only shows reasons that are true for this session. Your own words are shown beside it. English is heard in Hindi letters, so Sarvam's transliteration puts it back into English spelling.
 5. Sarvam Bulbul is the coach's voice in all three languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 
-What it remembers stays in your browser: the date, your last moves and the day you did them, what was sore, the result of the health check, whether today is a rest day, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until tomorrow.
+What it remembers stays in your browser: the date, your last moves and the day you did them, what was sore, what was in the way last time (such as office clothes), your health answers and their date, whether you are resting and until when, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until that is over.
 
 ## How listening works
 
 - The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
-- To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. One session can listen for 15 minutes, and 10 people can be heard at once. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again every day and whenever the server restarts.
+- To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. Once half of that is used, a visitor who has had 20 minutes cannot start again, but nobody is cut off in a session. Working out answers is limited too: 200 a day for each visitor and 1000 in all. One session can listen for 15 minutes, and 10 people can be heard at once. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again at midnight in India and whenever the server restarts.
 - Saaras listens in Marathi mode for Marathi, and in Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
 - [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
-- During a session, anything our word lists do not know goes to Sarvam 105B, which points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says, as Saaras hears it, and those are ignored.
+- If the mic is lost during a session, the coach pauses and the screen says why, because "stop" would not be heard. It keeps trying to reconnect.
+- During a session, sentences our word lists do not know go to Sarvam 105B, unless they are a single word or only words the coach uses. It points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says in a session, as Saaras hears it, and those are ignored.
 
 Roz Thoda is general fitness guidance, not medical advice.

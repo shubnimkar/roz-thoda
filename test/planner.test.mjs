@@ -115,3 +115,10 @@ test('time is only a reason when it changed the session', () => {
   assert.deepEqual(plan({ soreLeg: true, minutes: 10 }).reasons, ['soreLeg']);
   assert.deepEqual(plan({ minutes: 5, clothes: true }).reasons, ['minutes', 'clothes']);
 });
+
+test('with a minute or two nobody has to stand up', () => {
+  for (const minutes of [1, 2]) for (const last of [[], ['neck_turn', 'seated_march', 'body_twist', 'ankle_stretch']]) {
+    const { moves } = makePlan({ ...NO_LIMITS, minutes }, { last });
+    assert.ok(moves.length && moves.every((id) => MOVES[id].at === 'seat'), moves.join());
+  }
+});

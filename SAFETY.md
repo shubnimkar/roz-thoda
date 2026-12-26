@@ -6,18 +6,20 @@ Roz Thoda is for adults. It cannot see you, check your form or detect a fall, an
 
 ## Before the first session
 
-One screen lists the points below, with a "None of these" button. Ask again if the person says their health has changed. The wording and the outcomes are ours.
+One screen lists the points below, with a "None of these" button. Ask again if the person says their health has changed, after Help or dizziness, and after six months (ours). The earlier ticks are filled in. The wording and the outcomes are ours.
 
 | If this applies | Then |
 |---|---|
-| Chest pain or unusual breathlessness, at rest or when active | No session until a doctor has checked it |
-| Heart condition, stroke, kidney disease, diabetes, high blood pressure or lung condition | Check with a doctor first, then the person can confirm and continue |
-| Pregnant, or recent surgery, birth, broken bone or spine fracture | Same |
+| Chest pain or unusual breathlessness, at rest or when active | No session until a doctor has checked it. This is remembered |
+| Heart condition, stroke, kidney disease, diabetes, high blood pressure or lung condition | Check with a doctor first. The screen names the moves to ask about. Then the person can confirm all moves, or only the seated ones |
+| Pregnant, recent surgery, birth or broken bone, or a spine fracture at any time | Same |
 | A doctor has limited their exercise | Same |
-| Fainted, or fell more than once, in the last year | Same |
+| Fainted, or fell more than once, in the last year | Same, and seated moves only |
 | One fall, or feeling unsteady, in the last year | Seated moves only |
 
-Before every session, with the mic off: "Any chest pain, dizziness, unusual breathlessness, or feeling ill today?" Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
+Before every session, with the mic off: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
+
+Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
 
 ## Choosing today's moves (ours)
 
@@ -29,6 +31,7 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | Pain, but not where | It asks which part. No session until they say. Somewhere else or all over means rest today |
 | Must stay seated | Seated moves only |
 | Tired or no mood | Gentle pace, 3 minutes at most. No mini-squats, calf raises or wall press-ups, unless nothing easier is left |
+| Two minutes or less | Seated moves only, because getting up and sitting down would be most of it |
 | No time | 3 minutes, or the minutes they give. "Meeting in five minutes" leaves 2 minutes to get there |
 | Must be quiet | No voice. Only the lines for help, dizziness and leg pain are still spoken. A session can also be started without sound |
 | Office or tight clothes | No mini-squats or ankle stretch |
@@ -36,7 +39,7 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | No sturdy chair | No session until there is one, because the steps for leg pain need it |
 | Ill, for example a fever | No session. Rest today |
 
-If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore. This is remembered only on the person's own phone, for 14 days.
+If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", that day's session is a light one (ours). This is remembered only on the person's own phone, for 14 days.
 
 ## During a session
 
@@ -44,13 +47,15 @@ Plain code catches these words, never the model. The red button always works.
 
 | What happens | What the app does |
 |---|---|
-| "Stop" | Pauses. The person can resume |
-| Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness or trouble speaking | Ends the session with no resume, and shows Help with 112 |
-| Dizzy or light-headed | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
+| "Stop", and "enough", "no more", "नको" or "रहने दो" said alone | Pauses. The person can resume |
+| The mic is lost for 4 seconds, when they chose to talk | Pauses, and the screen says why (ours). They can go on by touch |
+| Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
+| Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |
 | Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |
 | Knee locks, gives way or is swollen | The same steps as leg pain, and the screen says to finish and see a doctor today if it locks, gives way, is badly swollen or can't take weight |
-| Arm, back or neck pain | Stops that move and skips every move that uses the area |
+| Arm, back or neck pain | Stops that move and skips every move that uses the area. The screen offers Get help, because heart pain can spread there |
+| An injury without the word pain, such as "my knee buckled", "twisted my ankle" or "कमर अकड़ गई" | The same as pain there |
 | Pain, but not where, for example "cramp" | Stops, and asks which part |
 | Headache, stomach ache, or pain somewhere else or all over | "Sit or lie down now." Ends the session. Rest today (ours) |
 
@@ -68,10 +73,10 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 ### Notes
 
 - "My chest hurts" is always a danger word, never a sore area.
-- "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session.
+- "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session. If they were already resting, it goes back to rest.
 - "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
 - On the question screen, "I helped my mother" and "no help at home today" do not open Help. "Help me", "I fell", "I can't get up" and every other danger word still do. "I fell behind on work" and "I can't move my meeting" can open it too, on purpose: a fall must not wait for the end of the sentence. While moving, all of them open it.
-- A sore part is only cleared by the question "How is it today?". "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until tomorrow.
+- A sore part is only cleared by the question "How is it today?". "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until that is over.
 - After leg pain the skip list still applies, so for a sore knee only neck turn and upper-body twist are left. Finishing early is always offered.
 
 ## Moves
@@ -81,7 +86,7 @@ In session order (ours): gentle seated moves, then standing, then slow seated tu
 | Move | Start with | Key cue | Skip if this is sore (ours) |
 |---|---|---|---|
 | Seated march | 5 each leg | Hold the seat, don't lean back | Knee, hip, back |
-| Ankle stretch | 2 sets of 5 each foot | Hold the seat, leg straight and raised, point toes away then back | Knee, hip, ankle, foot |
+| Ankle stretch | 2 sets of 5 each foot | Hold the seat, leg straight and raised, point toes away then back | Knee, hip, back, ankle, foot |
 | Mini-squats | 5 | Hold the chair back, back straight, slowly | Knee, hip, back, ankle, foot |
 | Calf raises | 5 | Hold the chair back, slowly | Knee, ankle, foot, calf |
 | Wall press-ups | 5 | Arm's length from the wall, hands at chest height | Shoulder, wrist, elbow, hand |

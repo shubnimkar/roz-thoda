@@ -15,7 +15,7 @@ const SETTLE = 1.5; // seconds to come out of the pose of a move with settle
 // effort: left out when tired. loose: needs clothes you can move in. settle: a pose to come out of at the end, such as a raised leg
 export const MOVES = {
   seated_march: { at: 'seat', cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
-  ankle_stretch: { at: 'seat', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'ankle', 'foot'] },
+  ankle_stretch: { at: 'seat', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
   mini_squats: { at: 'chair', cue: 'hold_chair', reps: 5, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
   calf_raises: { at: 'chair', cue: 'calf_cue', reps: 5, effort: true, skip: ['knee', 'ankle', 'foot', 'calf'] },
   wall_press_ups: { at: 'wall', cue: 'wall_cue', reps: 5, effort: true, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },

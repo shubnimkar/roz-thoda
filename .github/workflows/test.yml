@@ -1,0 +1,21 @@
+# Every push: the rules, the coach's lines, and the real app in Chrome
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run browser # Chrome is already on this machine
+        env:
+          WIDTH: 1
