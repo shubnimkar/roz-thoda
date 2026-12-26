@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { countLine, fitting, lighten } from '../public/change.js';
+import { MOVES, buildTimeline } from '../public/coach.js';
+import { isEcho, understand, wants } from '../public/words.js';
+
+const read = (file) => JSON.parse(readFileSync(new URL(`../public/${file}`, import.meta.url)));
+const total = (moves, pace) => buildTimeline(moves, () => 3, { pace }).total;
+const REST = ['mini_squats', 'wall_press_ups', 'side_bend', 'neck_turn'];
+const change = (asked, rest = REST, pace = 'regular') => lighten(rest, asked, { pace, total });
+
+test('tired: slower, and the hard moves go', () => {
+  const { moves, pace, opening } = change({ tired: true });
+  assert.ok(moves.length && moves.every((id) => !MOVES[id].effort), moves.join());
+  assert.deepEqual([pace, opening], ['gentle', 'lighter']);
+  assert.equal(change({ tired: true }, ['neck_turn'], 'gentle').opening, 'take_time'); // already as light as it gets
+  assert.deepEqual(change({ tired: true }, ['mini_squats']).moves, []); // nothing easy left: we finish
+});
+
+test('minutes: it ends in time, with as many moves as fit', () => {
+  for (const minutes of [1, 2, 3, 5]) {
+    const { moves, pace, opening } = change({ minutes });
+    if (moves.length) assert.ok(total(moves, pace) <= minutes * 60, `${minutes}: ${moves}`);
+    assert.equal(opening, 'in_time');
+  }
+  assert.deepEqual(change({ minutes: 10 }).moves, REST);
+  assert.deepEqual(fitting(['a', 'b', 'c'], 2, (some) => some.length), ['a', 'b']); // the earlier ones
+  assert.deepEqual(fitting(['a'], 0, () => 1), []);
+});
+
+test('seated, no wall and quiet', () => {
+  assert.deepEqual(change({ seated: true }).moves, ['neck_turn']);
+  assert.ok(!change({ noWall: true }).moves.includes('wall_press_ups'));
+  assert.equal(change({ noWall: true }, ['neck_turn']), null); // changes nothing, so nothing is said
+  assert.deepEqual([change({ quiet: true }).quiet, change({ quiet: true }).moves], [true, REST]);
+  assert.equal(change({ soreLeg: true, noChair: true }), null); // pain is never decided here
+});
+
+test('a change never adds a move', () => {
+  for (const asked of [{ tired: true }, { minutes: 2 }, { seated: true }, { quiet: true }, { clothes: true, tired: true, minutes: 4 }]) assert.ok(change(asked).moves.every((id) => REST.includes(id)));
+});
+
+test('how many left has a line for every number', () => {
+  const lines = read('lines.json');
+  for (let n = 0; n < 8; n++) assert.ok(lines[countLine(n)], n);
+});
+
+test('what people ask for in the middle of a session', () => {
+  const all = { tired: ['थक गया', 'आई एम टायर्ड', 'थकलो', "I'm tired", 'दिस इज टू हार्ड', 'बहुत मुश्किल है ये', 'खूप कठीण आहे'], quiet: ['बच्चा सो गया', 'द बेबी इज़ स्लीपिंग', 'बाळ झोपलं'], skip: ['नेक्स्ट', 'next', 'अगला', 'पुढचा', 'इसे छोड़ दो'], count: ['how many left', 'हाउ मेनी लेफ्ट', 'और कितना', 'किती राहिले'], seated: ['आई नीड टू सिट', 'can we do it sitting', 'सीटेड प्लीज़', "I can't stand", 'कांट स्टैंड', 'मुझे बैठना है', 'खड़ा नहीं रह सकता', 'मला बसायचं आहे', 'उभं राहता येत नाही'], undo: ['go back', 'गो बैक', 'पहले जैसा कर दो', 'आधीसारखं करा'] };
+  for (const [want, phrases] of Object.entries(all)) for (const p of phrases) { assert.equal(wants(p), want, p); assert.ok([null, 'seated'].includes(understand(p).kind), p); }
+  for (const p of ['', 'मैं थका नहीं हूँ', "I'm not tired", 'खाना बन गया', 'he told me that the next meeting is on friday morning']) assert.equal(wants(p), null, p);
+});
+
+test('the coach never answers its own voice, whole or cut off', () => {
+  const lines = read('lines.json');
+  const known = read('echo.json');
+  for (const [key, line] of Object.entries(lines)) {
+    if (line.micOff) continue;
+    for (const lang of ['en', 'hi', 'mr']) {
+      const words = line[lang].split(' ');
+      for (let a = 0; a < words.length; a++) for (let b = a + 1; b <= words.length; b++) if (key !== 'why_tired') assert.equal(wants(words.slice(a, b).join(' ')), null, `${key} ${lang}`);
+    }
+  }
+  const sets = Object.fromEntries(Object.entries(known).map(([lang, words]) => [lang, new Set(words)]));
+  for (const p of ['होल्ड द चेयर', 'शोल्डर्स डाउन']) assert.ok(isEcho(p, sets.en), p); // real Saaras output
+  // and what people say still gets through
+  for (const [lang, phrases] of Object.entries({ en: ['टू मिनट्स लेफ्ट', 'फाइव मिनट्स', 'बॉस इज कॉलिंग'], hi: ['पाँच मिनट हैं', 'दीवार नहीं है'], mr: ['पाच मिनिटं आहेत', 'भिंत नाही'] })) for (const p of phrases) assert.ok(!isEcho(p, sets[lang]), p);
+});

@@ -16,7 +16,7 @@ const VOICES = {
 // The mic is open while lines play, so the coach must never say anything the app would act on.
 // Lines marked micOff are the exception: the app must close the mic before playing them.
 // "Okay, slower" may trigger slower: by then we are already slow, and that does nothing.
-const ACTS = ['danger', 'dizzy', 'pain', 'stop', 'slower'];
+const ACTS = ['danger', 'dizzy', 'sick', 'pain', 'stop', 'slower'];
 
 for (const [key, line] of Object.entries(lines)) {
   for (const lang of Object.keys(LANGS)) {

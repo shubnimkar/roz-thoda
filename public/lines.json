@@ -14,7 +14,7 @@
   "sit_or_lie": { "en": "Sit or lie down now.", "hi": "अभी बैठ जाइए, या लेट जाइए।", "mr": "आत्ता बसा, किंवा आडवे व्हा." },
   "knee_unload": { "en": "Okay. Hold the chair. Take the weight off that leg.", "hi": "ठीक है। कुर्सी पकड़िए। उस पैर पर वज़न मत डालिए।", "mr": "ठीक आहे. खुर्ची धरा. त्या पायावर भार देऊ नका." },
   "knee_sit": { "en": "When you feel steady, come round and sit down slowly.", "hi": "जब ठीक लगे, घूमकर आइए और धीरे से बैठिए।", "mr": "स्थिर वाटलं की, खुर्चीच्या पुढे या आणि सावकाश बसा." },
-  "skip_move": { "en": "Okay. We'll skip that one.", "hi": "ठीक है। इसे छोड़ देते हैं।", "mr": "ठीक आहे. हे सोडून देऊया." },
+  "skip_move": { "en": "Okay. We'll leave that one.", "hi": "ठीक है। इसे छोड़ देते हैं।", "mr": "ठीक आहे. हे सोडून देऊया." },
   "finish_early": { "en": "We can finish here. That counts too.", "hi": "यहीं ख़त्म कर सकते हैं। इतना भी काफ़ी है।", "mr": "इथेच संपवूया. एवढंही पुरेसं आहे." },
   "march_cue": { "en": "Hold the seat. Don't lean back.", "hi": "सीट पकड़कर बैठिए। पीछे मत झुकिए।", "mr": "खुर्चीची बैठक धरा. मागे झुकू नका." },
   "neck_cue": { "en": "Shoulders down. Turn your head slowly.", "hi": "कंधे ढीले रखिए। सिर धीरे-धीरे घुमाइए।", "mr": "खांदे सैल ठेवा. मान सावकाश वळवा." },
@@ -62,5 +62,18 @@
   "yesterday_back": { "en": "Yesterday we rested your back. How is it today?", "hi": "कल हमने आपकी पीठ को आराम दिया था। आज कैसी है?", "mr": "काल आपण तुमच्या पाठीला आराम दिला होता. आज कशी आहे?" },
   "last_back": { "en": "Last time we rested your back. How is it today?", "hi": "पिछली बार हमने आपकी पीठ को आराम दिया था। आज कैसी है?", "mr": "मागच्या वेळी आपण तुमच्या पाठीला आराम दिला होता. आज कशी आहे?" },
   "yesterday_neck": { "en": "Yesterday we rested your neck. How is it today?", "hi": "कल हमने आपकी गर्दन को आराम दिया था। आज कैसी है?", "mr": "काल आपण तुमच्या मानेला आराम दिला होता. आज कशी आहे?" },
-  "last_neck": { "en": "Last time we rested your neck. How is it today?", "hi": "पिछली बार हमने आपकी गर्दन को आराम दिया था। आज कैसी है?", "mr": "मागच्या वेळी आपण तुमच्या मानेला आराम दिला होता. आज कशी आहे?" }
+  "last_neck": { "en": "Last time we rested your neck. How is it today?", "hi": "पिछली बार हमने आपकी गर्दन को आराम दिया था। आज कैसी है?", "mr": "मागच्या वेळी आपण तुमच्या मानेला आराम दिला होता. आज कशी आहे?" },
+  "retry": { "en": "I didn't get that. Say it another way.", "hi": "बात समझ नहीं आई। दूसरे शब्दों में कहिए।", "mr": "नीट समजलं नाही. वेगळ्या शब्दांत सांगा.", "micOff": true },
+  "example": { "en": "You can say, I only have five minutes. Or, I'm tired.", "hi": "आप कह सकते हैं, सिर्फ़ पाँच मिनट हैं। या, आज थकान है।", "mr": "तुम्ही म्हणू शकता, फक्त पाच मिनिटं आहेत. किंवा, आज थकवा आहे.", "micOff": true },
+  "which_part": { "en": "Which part of the body?", "hi": "शरीर के किस हिस्से में?", "mr": "शरीराच्या कोणत्या भागात?" },
+  "lighter": { "en": "Okay, lighter from here.", "hi": "ठीक है, अब से हल्का करेंगे।", "mr": "ठीक आहे, आता हलकं करूया." },
+  "in_time": { "en": "Okay, we'll finish in time.", "hi": "ठीक है, समय पर ख़त्म कर लेंगे।", "mr": "ठीक आहे, वेळेत संपवूया." },
+  "all_seated": { "en": "Okay, the rest is seated.", "hi": "ठीक है, बाक़ी सब बैठकर होगा।", "mr": "ठीक आहे, बाकी सगळं बसून होईल." },
+  "as_before": { "en": "Okay, back to how it was.", "hi": "ठीक है, पहले जैसा कर देते हैं।", "mr": "ठीक आहे, आधीसारखं करूया." },
+  "last_move": { "en": "This is the last move.", "hi": "यह आख़िरी कसरत है।", "mr": "हा शेवटचा व्यायाम आहे." },
+  "more_1": { "en": "One more after this.", "hi": "इसके बाद एक और।", "mr": "यानंतर अजून एक." },
+  "more_2": { "en": "Two more after this.", "hi": "इसके बाद दो और।", "mr": "यानंतर अजून दोन." },
+  "more_3": { "en": "Three more after this.", "hi": "इसके बाद तीन और।", "mr": "यानंतर अजून तीन." },
+  "more_4": { "en": "Four more after this.", "hi": "इसके बाद चार और।", "mr": "यानंतर अजून चार." },
+  "more_many": { "en": "A few more after this.", "hi": "इसके बाद कुछ और हैं।", "mr": "यानंतर अजून काही आहेत." }
 }

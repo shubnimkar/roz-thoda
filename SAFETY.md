@@ -47,12 +47,29 @@ Plain code catches these words, never the model. The red button always works.
 | "Stop" | Pauses. The person can resume |
 | Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness or trouble speaking | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
+| Feeling sick or vomiting | The same as dizzy (ours) |
 | Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |
 | Knee locks, gives way or is swollen | The same steps as leg pain, and the screen says to finish and see a doctor today if it locks, gives way, is badly swollen or can't take weight |
-| Any other pain | Stops that move and skips every move that uses the area |
+| Arm, back or neck pain | Stops that move and skips every move that uses the area |
+| Pain, but not where, for example "cramp" | Stops, and asks which part |
+| Headache, stomach ache, or pain somewhere else or all over | "Sit or lie down now." Ends the session. Rest today (ours) |
+
+### Changing the session in the middle (ours)
+
+A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need to sit", "next", "how many left?" or "go back". Common phrases are matched by plain code. Anything else goes to Sarvam 105B, which only points at the person's words, as it does before a session.
+
+- Pain, danger and stop are checked first, by plain code. What the model says about sore places is ignored here.
+- A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area.
+- Without a chair the session ends until there is one, because the steps for leg pain need it.
+- An arm or leg that has "fallen asleep" stops the move like pain there. "Numb" opens Help.
+- If the model says the person is ill, the session ends and we rest today.
+- If nothing suitable is left, the session ends.
+
+### Notes
 
 - "My chest hurts" is always a danger word, never a sore area.
-- "Heard wrong" on the Help screen goes back to the safety question, never straight to the session.
+- "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session.
+- "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
 - After leg pain the skip list still applies, so for a sore knee only neck turn and upper-body twist are left. Finishing early is always offered.
 
 ## Moves

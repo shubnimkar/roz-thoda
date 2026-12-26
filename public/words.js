@@ -11,9 +11,11 @@ const DANGER = matcher('सांस*, श्वास*, धाप*, दम ल�
 const WEAK = matcher('कमजोर*, अशक्त*, लुळ*, weak, weakness, वीकनेस*, आर्म वीक, आर्म इज वीक, हैंड वीक, हैंड इज वीक');
 const HEART = matcher('दिल, heart, हार्ट, हृदय*, हृदया*');
 const DIZZY = matcher('चक्कर*, गरगर*, घेरी*, डिजी*, डिज, dizz*, सिर घूम*, लाइट हेड*, light head*, lightheaded*');
-const PAIN = matcher('दर्द*, वेदना*, त्रास*, मुरगळ*, लचक*, ठणक*, दुख*, हर्ट*, hurt*, पेन, pain*, सोर, sore*, ache*, aching, मोच*, चोट*, तकलीफ*, खिंच*, नी हर*, नी हट*, माइनी ह*');
-// Only with a body part: a door can lock too
-const TROUBLE = matcher('सूज*, सुज*, swell*, swollen, स्वेल*, स्वोल*, lock*, लॉक*, अटक*, अडकल*, gave way, give way, gives way, giving way, गेव वे, जवाब दे*');
+const PAIN = matcher('दर्द*, वेदना*, त्रास*, मुरगळ*, लचक*, ठणक*, दुख*, हर्ट*, hurt*, पेन, pain*, सोर, sore*, ache*, aching, मोच*, चोट*, तकलीफ*, खिंच*, headache*, हेडेक*, हेडएक*, हैडेक*, cramp*, क्रैम्प*, क्रॅम्प*, ऐंठ*, पेटक*, सिरदर्द*, सरदर्द*, डोकेदुखी*, पोटदुखी*, अंगदुखी*, पाठदुखी*, कंबरदुखी*, stomachache*, नी हर*, नी हट*, माइनी ह*');
+// Feeling sick while moving ends the session, like dizziness. Before a session the model decides, because it may be about someone else
+const SICK = matcher('feel sick, feeling sick, am sick(?! of), m sick(?! of), फील सिक, फीलिंग सिक, एम सिक(?! ऑफ), nause*, नॉशिया*, नॉज़िया*, नॉजिया*, vomit*, वॉमिट*, throw up, थ्रो अप, उल्टियां, उल्टी(?! तरफ| दिशा| गिनती| ओर| साइड), उलटी(?! तरफ| दिशा| गिनती| ओर| बाजू), जी मिचल*, जी मचल*, मतली*, मितली*, मळमळ*');
+// Only with a body part: a door can lock too, and a baby can be asleep
+const TROUBLE = matcher('सूज*, सुज*, swell*, swollen, स्वेल*, स्वोल*, lock*, लॉक*, अटक*, अडकल*, gave way, give way, asleep, अस्लीप, सो गया, सो गई, सो गए, सो गयी, झोपला, झोपली, झोपलं, मुंग्या*, झनझन*, tingl*, टिंगल*, gives way, giving way, गेव वे, जवाब दे*');
 const STOP = matcher('थांब*, थंब*, बंद कर*, रुक*, रोक*, रूक*, ठहर*, स्टॉप*, स्टाप*, stop*, पॉज*, pause*, वेट, wait, बस करो, बस कीजिए');
 // Not धीरे-धीरे, सावकाश or slowly, which the coach says all the time
 const SLOWER = matcher('स्लोअर*, स्लो, slow, slower, टू फास्ट, too fast, और धीरे(?! से), थोडा धीरे, जरा धीरे, थोडे धीरे, धीरे करो, धीरे चलो, बहुत तेज, हळू*, हलू, अजून सावकाश, जरा सावकाश, खूप फास्ट, फार फास्ट');
@@ -43,6 +45,7 @@ export function understand(heard) {
   const pain = hurting(text);
   const kind = CHEST.test(text) || DANGER.test(text) || (pain && HEART.test(text)) || (WEAK.test(text) && PLACES.arm.test(text)) ? 'danger'
     : DIZZY.test(text) ? 'dizzy'
+    : SICK.test(text) ? 'sick'
     : pain ? 'pain'
     : STOP.test(text) || text === 'बस' || text === 'पुरे' ? 'stop' // only alone: the coach says पुरेसं आहे, half heard as पुरे
     : SLOWER.test(text) ? 'slower'
@@ -54,7 +57,7 @@ export function understand(heard) {
 
 // On the ask screen people also talk about helping a child or a cold day (थंडी पडली), so there these words
 // count only once the sentence is finished and is not about that
-const HELPING = /(?<=^| )(?:help (?:my|the|him|her|them|out|with)|हेल्प (?:माय|माई|द|हिम|हर|देम|विद)|(?:मदद|हेल्प) कर(?:नी|ना|ने)|(?:मदत|हेल्प) कराय[^ ]*|थंडी पडली)(?= |$)/g;
+const HELPING = /(?<=^| )(?:help (?:my|the|him|her|them|out|with)|हेल्प (?:माय|माई|द|हिम|हर|देम|विद)|(?:मदद|हेल्प) कर(?:नी|ना|ने)|(?:मदत|हेल्प) कराय[^ ]*|थंडी पडली|(?:help|हेल्प) (?:me|मी) (?:(?:to|टू) )?(?:choose|pick|select|decide on|find|चूज|चूस|पिक|सिलेक्ट|डिसाइड ऑन|फाइंड) (?:(?:an?|the|some|my|एन|अ|ए|एक|द|सम|माय) )?(?:exercises?|workouts?|moves?|एक्सरसाइज|एक्सरसाइजेस|वर्कआउट|मूव|मूव्स)|(?:चुनने|चूज करने|निवडायला) (?:में )?(?:मेरी |मुझे |माझी |मला )?(?:मदद|मदत|हेल्प)[^ ]*)(?= |$)/g;
 const UNFINISHED = /(?<=^| )(?:help|हेल्प|मदद|मदत|पडली)[^ ]*(?= |$)/g;
 // The same for "I can't speak, I'm in a meeting"
 const SPEECH = /(?<=^| )(?:बोल नहीं पा[^ ]*|बोला नहीं जा[^ ]*|बोलता येत नाही|can t speak|cannot speak|कांट स्पीक)(?= |$)/g;
@@ -94,6 +97,10 @@ export const isNothing = (heard) => NOTHING.test(plain(heard));
 const EVERYWHERE = matcher('सब जगह, हर जगह, पूरा शरीर, पूरे शरीर*, पूरा बदन, everywhere, एवरीव्हेयर, एवरीवेयर, एव्रीव्हेअर, whole body, होल बॉडी, सगळीकडे, सगळं अंग, अंगभर, सर्वांग*');
 export const isEverywhere = (heard) => EVERYWHERE.test(plain(heard));
 
+// Sore places that no move rests, such as the head: then we rest today
+const ELSEWHERE = matcher('head, headache*, हेड, हेडेक*, हेडएक*, हैडेक*, सिर, सर में, सर दर्द*, सर दुख*, सिरदर्द*, सरदर्द*, डोकेदुखी*, पोटदुखी*, अंगदुखी*, डोकं, डोके, डोक्या*, stomach*, tummy, belly, स्टमक*, पेट, पेट में, पोट, पोटात, face, फेस, चेहर*, jaw, जॉ, जबड*, tooth*, teeth, दांत*, दात, दातात, eye*, आंख*, डोळ*, ear, ears, कान*, elsewhere, somewhere else, एल्सव्हेयर, समव्हेयर एल्स, कहीं और, दुसरीकडे');
+export const isElsewhere = (heard) => ELSEWHERE.test(plain(heard)) || isEverywhere(heard);
+
 const FEVER = matcher('बुखार*, fever*, फीवर*, फिवर*, ताप, तापाने');
 const STILL = /(?:नहीं|नही|नाही) उतर[^ ]*|उतर[^ ]* (?:नहीं|नही|नाही)/g; // the fever has not gone down
 // Someone else, or not any more: for a fever that is left to the model
@@ -122,3 +129,34 @@ const GOING = matcher('meeting*, मीटिंग*, call*, कॉल*, leave, 
 export const mustLeave = (heard) => { const text = plain(heard); return (GOING.test(text) && text.match(BY_THEN)?.[0]) || null; };
 
 export const aboutSitting = (heard) => /(?<=^| )(?:sit|sat|seat|stand|get up|on my feet|wheel|desk|बैठ|खड|बसून|बसले|बसलो|बसाय|बसाव|उभ|उठ|सिट|सीट|स्टैंड|स्टँड|स्टॅंड|स्टॅण्ड|स्टैण्ड|स्टेण्ड|गेट अप|व्हील|वील|डेस्क)/.test(plain(heard));
+
+// What people ask for while moving, when a few plain words are enough. Anything longer goes to the server.
+// None of these may match a line of the coach, see test/words.test.mjs
+const NEGATIVE = matcher('not, no, don t, नॉट, नो, डोंट, नहीं, नही, नाही, नको, मत');
+const WANTS = {
+  undo: matcher('go back, गो बैक, गो बॅक, undo, अनडू, वापस करो, वापस कर दो, वापस कीजिए, पहले जैसा करो, पहले जैसा कर दो, आधीसारखं करा, आधीसारखे करा'),
+  count: matcher('how many, how much longer, how much more, how much left, हाउ मेनी, हाऊ मेनी, हाउ मच लॉन्गर, हाउ मच मोर, कितना बाकी, कितने बाकी, कितनी बाकी, कितना बचा, कितने बचे, कितनी बची, और कितना, और कितने, और कितनी, किती राहिल*, किती बाकी, अजून किती'),
+  skip: matcher('next, नेक्स्ट, skip*, स्किप*, अगला, अगली, छोडो, छोड दो, पुढचा, पुढचं, पुढचे, सोडून द्या, सोडून दे'),
+  tired: matcher('too hard, too difficult, टू हार्ड, टू डिफिकल्ट, बहुत मुश्किल, कठीण आहे, खूप कठीण, tired, exhausted, टायर्ड, टायर्ड्स, एग्जॉस्टेड, थक गया, थक गई, थक गए, थक गयी, थक रहा, थक रही, थकान, थकल*, थकवा, दमले, दमलो, दमलोय, दमलेय'),
+  quiet: matcher('asleep, sleeping, स्लीपिंग, अस्लीप, सो गया, सो गई, सो गयी, सो रहा, सो रही, झोपल*, झोपली, झोपतंय, quiet, क्वाइट, क्वायट, mute, म्यूट, शांत, चुपचाप'),
+};
+// Checked first, because "can't stand" has a no in it. The coach says "sit down" and "seated" too, so not those alone
+const SIT = matcher('need to sit, want to sit, have to sit, let me sit, can i sit, do it sitting, do it seated, do it sitting down, sitting please, seated please, can t stand, cannot stand, नीड टू सिट, वॉन्ट टू सिट, वांट टू सिट, हैव टू सिट, लेट मी सिट, कैन आई सिट, डू इट सिटिंग, डू इट सीटेड, सिटिंग प्लीज, सीटेड प्लीज, कांट स्टैंड, कान्ट स्टैंड, कैनॉट स्टैंड, बैठना है, बैठकर करना है, बैठकर करवाओ, बैठकर वाला*, खडा नहीं, खडी नहीं, खडे नहीं, बसायचं, बसायच, बसून करायचं, उभं राहता येत नाही, उभे राहता येत नाही, उभं राहवत नाही');
+export function wants(heard) {
+  const text = plain(heard);
+  if (SIT.test(text)) return 'seated';
+  if (text.split(' ').length > 6 || NEGATIVE.test(text)) return null;
+  return Object.keys(WANTS).find((key) => WANTS[key].test(text)) ?? null;
+}
+
+// The coach's own voice, back through the mic: nothing but words the coach says. known comes from echo.json
+// "Start", and nothing that says something else, such as "the meeting is starting" or the coach's own "let's begin"
+const WITH_GO = matcher('फिर से, फिर, अब, पुन्हा, परत, आता, करो, करा, कर, करें, करते हैं, करूं, करूया, करू, करना, करायचं, कीजिए, चलते हैं, please, प्लीज, प्लीज़, again, अगेन, now, नाउ, okay, ok, ओके, ठीक है, ठीक आहे, let s, lets, लेट्स, go, गो, coach, कोच, हां, हो, yes, यस, आगे, ना, the, द, workout, session, कसरत, व्यायाम, जी, i, m, am, आई, एम, ready, रेडी, तैयार, तयार, मैं, मी, हूं, है, आहे, मुझे, मला, to, टू');
+export const isGo = (heard) => {
+  const text = plain(heard);
+  if (!RESUME.test(text) || NOT_NOW.test(text) || /^चलिए शुरू करते/.test(text)) return false;
+  const go = /(?<=^| )(?:सुरू|सुरु|चला|शुरू|चलो|चलिए|रिज्यूम|resume|कंटिन्यू|continue|स्टार्ट|start)(?= |$)/g;
+  return !text.replace(go, ' ').replace(new RegExp(WITH_GO.source, 'g'), ' ').trim();
+};
+
+export const isEcho = (heard, known) => plain(heard).split(' ').every((word) => known.has(word));

@@ -4,7 +4,7 @@
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Status:** early build. Say what's in the way today, and it builds a short session from 8 moves and tells you why it chose them. It remembers what was sore last time and asks how it is. Sessions run in three languages, with a choice of two coaches and two paces, or with no voice at all. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts, and every spoken command also has a button. It has not been tested on a phone yet, and the Marathi has not been checked by a fluent speaker yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
+**Status:** early build. Say what's in the way today, and it builds a short session from 8 moves and tells you why it chose them. It remembers what was sore last time and asks how it is. Sessions run in three languages, with a choice of two coaches and two paces, or with no voice at all. It listens while it coaches: say "stop", "रुको", "जरा हळू", "my knee hurts" or "चक्कर आ रहा है" and it reacts. Life can get in the way halfway too: say "थक गया", "two minutes left" or "the baby is asleep", and it changes the rest of the session at once and tells you what changed. The Hindi and Marathi have not been checked by a fluent speaker yet. See [PLAN.md](PLAN.md) and [SAFETY.md](SAFETY.md).
 
 ## Setup
 
@@ -22,7 +22,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a free [Rend
 
 1. Sarvam Saaras turns your answer into text.
 2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
-3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain is always caught by our own code, not the model.
+3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain words are matched by our own code, whatever the model says. The model may add a sore place our code missed, but can never remove one.
 4. It only shows reasons that are true for this session. Your own words are shown beside it. English is heard in Hindi letters, so Sarvam's transliteration puts it back into English spelling.
 5. Sarvam Bulbul is the coach's voice in all three languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
 
@@ -33,8 +33,9 @@ What it remembers stays in your browser: the date, your last moves, what was sor
 ## How listening works
 
 - The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
-- To protect the Sarvam credits, each visitor gets 45 minutes of listening a day and everyone together gets 10 hours. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again every day and whenever the server restarts.
+- To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again every day and whenever the server restarts.
 - Saaras listens in Marathi mode for Marathi, and in Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
-- [public/words.js](public/words.js) matches the words while you are still speaking. No AI model makes a safety decision.
+- [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
+- During a session, anything our word lists do not know goes to Sarvam 105B, which points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says, as Saaras hears it, and those are ignored.
 
 Roz Thoda is general fitness guidance, not medical advice.

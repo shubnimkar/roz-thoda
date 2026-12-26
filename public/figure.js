@@ -166,7 +166,7 @@ function front({ turn = 0, twist, hands = 0, breath = 0, working }, woman) {
   const sign = Math.sign(turn || twist);
   const away = Math.abs(turn || twist || 0);
   const arrow = away > 0.05
-    ? `<path class="arrow" opacity="${away.toFixed(2)}" transform="translate(${x} 0) scale(${sign} 1)" d="${twisting ? 'M44 76Q66 84 62 108M52 100L62 110L72 101' : 'M14 2Q34 6 40 28M31 22L40 31L48 21'}"/>` : '';
+    ? `<path class="arrow" opacity="${away.toFixed(2)}" transform="translate(${x} 0) scale(${sign} 1)" d="${twisting ? 'M-26 180Q0 194 26 180M12 177L27 179L20 192' : 'M-24 6Q0 -12 24 4M10 5L25 5L20 -9'}"/>` : '';
   return ground(x, 50)
     + '<path class="chair" d="M96 216V100M164 216V100"/><rect class="pad" x="92" y="94" width="76" height="52" rx="8"/><rect class="pad" x="92" y="172" width="76" height="10" rx="5"/>'
     + torso + half(-1) + half(1)

@@ -159,16 +159,29 @@ function walkAt({ from, to, saidAt, end }, t) {
   };
 }
 
+const ROUND = 124; // from in front of the chair to behind it, in the drawing
+// Up from the seat and round to the back of the chair, or back round and down
+function roundChair({ type, saidAt, end }, t) {
+  const into = t - saidAt;
+  const up = type === 'stand';
+  const [a, b] = up ? [4, end - saidAt - 2] : [1.5, end - saidAt - 4]; // walking from a to b
+  const walked = ease((into - a) / (b - a));
+  if (up ? into >= b + 0.8 : into <= a - 0.8) return { sit: 0, chair: 'front', grip: up ? ease((into - b - 0.8) / 0.8) : 1 - ease(into / 0.7) };
+  return {
+    sit: up ? 1 - ease((into - 1) / 2.5) : ease((into - b - 0.5) / 2.5),
+    chair: 'behind',
+    chairX: ROUND * (up ? walked : 1 - walked),
+    face: up ? 1 - 2 * ease((into - a + 0.6) / 0.8) + 2 * ease((into - b) / 0.8) : 1,
+    step: ((ROUND * walked) / (SPEED * STEP)) % 1, // the feet keep up with the chair
+    stride: ease((into - a) / 0.6) * ease((b - into) / 0.6),
+  };
+}
+
 // The body at time t, in the form figure.js draws
 export function bodyAt(segment, t) {
   const { type, id, pace, cueAt, repsEnd } = segment;
   if (type === 'walk') return walkAt(segment, t);
-  if (type === 'stand') return { sit: 1 - ease((t - segment.saidAt - 1) / 2.5), chair: 'behind' };
-  if (type === 'sit') {
-    const into = t - segment.saidAt;
-    if (into < CHANGE / 2) return { sit: 0, chair: 'front' };
-    return { sit: ease((into - CHANGE / 2 - 1) / 2.5), chair: 'behind' };
-  }
+  if (type === 'stand' || type === 'sit') return roundChair(segment, t);
   if (type === 'done') return { seat: { front: true, turn: 0 }, chair: { bend: 0 }, wall: { wallX: 0, atWall: 1 } }[segment.at];
 
   // Into the starting pose during the cue, and out of it at the end

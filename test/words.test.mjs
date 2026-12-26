@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { feeling, inTheWay, isEverywhere, isKnee, isNothing, places, understand } from '../public/words.js';
+import { feeling, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, understand } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -121,4 +121,33 @@ test('not speaking because of a meeting is not a stroke', () => {
   assert.equal(inTheWay('मैं बोल नहीं पा रही', false).kind, null);
   for (const p of ['मैं बोल नहीं पा रही', "I can't speak", 'चेहरा टेढ़ा है, मीटिंग में हूँ']) assert.equal(inTheWay(p).kind, 'danger', p);
   assert.equal(understand('मैं बोल नहीं पा रही, मीटिंग में हूँ').kind, 'danger');
+});
+
+test('headache, cramp and feeling sick are not missed', () => {
+  expect('pain', null, ['headache', 'I have a headache', 'आई हैव अ हेडेक', 'सिर में दर्द है', 'डोकं दुखतंय', 'cramp', 'पेट में दर्द है']);
+  expect('pain', 'leg', ['cramp in my leg', 'पैर में ऐंठन है', 'पायात पेटका आला']);
+  expect('sick', null, ['I feel sick', 'आई फील सिक', 'उल्टी जैसा लग रहा है', 'मळमळतंय', 'जी मिचला रहा है']);
+  for (const p of ['सिर में दर्द है', 'headache', 'सिर', 'डोकं दुखतंय', 'सब जगह', 'somewhere else', 'पोटात दुखतंय']) assert.equal(isElsewhere(p), true, p);
+  for (const p of ['घुटना', 'माझा हात', 'my back', 'forehead band', 'दर्द है']) assert.equal(isElsewhere(p), false, p);
+});
+
+test('asking for help to choose is not an emergency, needing help is', () => {
+  for (const p of ['Help me choose an exercise', 'हेल्प मी चूज़ एन एक्सरसाइज़', 'help me find an exercise', 'कसरत चुनने में मेरी मदद करो', 'व्यायाम निवडायला मदत करा']) assert.equal(inTheWay(p).kind, null, p);
+  for (const p of ['help me', 'help me get up', 'help me find a doctor', 'मेरी मदद करो', 'help me choose, I have chest pain', 'no chest pain']) assert.equal(inTheWay(p).kind, 'danger', p); // the last: "No, chest pain" sounds the same
+  assert.equal(understand('Help me choose an exercise').kind, 'danger'); // while moving we stay too careful
+});
+
+test('found in review: words that were missed or taken wrongly', () => {
+  for (const p of ['help me pick myself up', 'help me to pick me up', 'help me choose']) assert.equal(inTheWay(p).kind, 'danger', p);
+  for (const p of ['पैर सो गया', 'मेरा हाथ सो गया', 'my arm is asleep', 'माय लेग फेल अस्लीप', 'माझा हात झोपला']) assert.equal(understand(p).kind, 'pain', p);
+  for (const p of ['सर दर्द है', 'सिरदर्द हो रहा है', 'सर में दर्द है', 'डोकेदुखी आहे', 'पोटदुखी']) assert.ok(hasPain(p) && isElsewhere(p), p);
+  assert.equal(isElsewhere('दर्द हो रहा है, सर'), false);
+  for (const p of ['उल्टी तरफ', 'उल्टी गिनती', 'I am sick of this', 'आई एम सिक ऑफ दिस']) assert.equal(understand(p).kind, null, p);
+  expect('sick', null, ['उल्टी आ रही है', 'उलटी होतेय', 'I am sick']);
+  assert.equal(understand('I feel sick and dizzy').kind, 'dizzy');
+});
+
+test('only a clear "start" goes on', () => {
+  for (const p of ['चलो', 'चला', 'start', 'स्टार्ट', 'शुरू करो', 'फिर से शुरू करो', 'पुन्हा सुरू करा', 'चलो शुरू करते हैं', 'ओके कंटिन्यू', "let's start", 'Resume']) assert.equal(isGo(p), true, p);
+  for (const p of ['द मीटिंग इज़ स्टार्टिंग', 'मीटिंग शुरू होने वाली है', 'अभी शुरू मत करो', 'चला, सुरुवात करूया, सावकाश।', 'चलिए, शुरू करते हैं आराम से।', 'गाडी सुरू झाली', '']) assert.equal(isGo(p), false, p);
 });

@@ -12,7 +12,7 @@ const MAX_BYTES = 4000; // 300 letters, each written as \u0915, still fit
 const MAX_AT_ONCE = 10;
 const MAX_SPELLED = 4; // quotes per answer, each is one more request
 // Requests per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
-const DAILY = { each: 60, total: 1000 };
+const DAILY = { each: 200, total: 1000 };
 
 const SHORT = 3; // minutes, when they are short on time but gave no number. The same as the button
 const GET_THERE = 2; // minutes left over when they must be somewhere

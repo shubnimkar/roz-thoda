@@ -48,25 +48,26 @@ test('other websites, other paths and a missing key are refused', async (t) => {
   assert.equal(await refusal(noKey.open()), 503);
 });
 
-test('only five people can listen at once', async (t) => {
+test('only ten people can listen at once', async (t) => {
   let n = 0;
   const { open } = await setUp(t, { visitor: () => `visitor ${n++}` });
-  await Promise.all(Array.from({ length: 5 }, () => once(open(), 'open')));
+  await Promise.all(Array.from({ length: 10 }, () => once(open(), 'open')));
   assert.equal(await refusal(open()), 429);
 });
 
 test('one person cannot take all the places', async (t) => {
   const { open } = await setUp(t);
-  await Promise.all([once(open(), 'open'), once(open(), 'open')]);
+  await Promise.all(Array.from({ length: 6 }, () => once(open(), 'open')));
   assert.equal(await refusal(open()), 429);
 });
 
 test('saying bye frees the place at once, without waiting for the hang-up', async (t) => {
   const { sarvam, open } = await setUp(t);
-  const [first, second] = [open(), open()];
-  await Promise.all([once(first, 'open'), once(second, 'open')]);
+  const all = Array.from({ length: 6 }, () => open());
+  const [first] = all;
+  await Promise.all(all.map((socket) => once(socket, 'open')));
   assert.equal(await refusal(open()), 429);
-  while (sarvam.clients.size < 2) await new Promise((r) => setTimeout(r, 5));
+  while (sarvam.clients.size < 6) await new Promise((r) => setTimeout(r, 5));
   first.send('bye');
   await once(first, 'close');
   await once(open(), 'open');

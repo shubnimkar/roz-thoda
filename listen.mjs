@@ -2,10 +2,10 @@
 import { WebSocket, WebSocketServer } from 'ws';
 
 const MAX_SECONDS = 15 * 60; // of audio in one session, Sarvam bills by audio length
-const MAX_AT_ONCE = 5;
-const MAX_AT_ONCE_EACH = 2; // 2, because a reconnect can overlap a connection that is still closing
+const MAX_AT_ONCE = 10; // more hits Sarvam's own limit: 6 to 10 worked, 20 did not
+const MAX_AT_ONCE_EACH = 6; // one Wi-Fi counts as one visitor, and a reconnect can overlap a connection that is still closing
 // Seconds of audio per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
-const DAILY = { each: 45 * 60, total: 10 * 60 * 60 };
+const DAILY = { each: 2 * 60 * 60, total: 10 * 60 * 60 };
 const OPENING_SECONDS = 5; // charged for connecting, so opening and closing again and again is not free
 const PING_MS = 20000; // a locked phone or lost network must not hold a place
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
