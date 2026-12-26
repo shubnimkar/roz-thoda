@@ -49,7 +49,7 @@ Plain code catches these words, never the model. The red button always works.
 |---|---|
 | "Stop", and "enough", "no more", "नको" or "रहने दो" said alone | Pauses. The person can resume |
 | The mic is lost for 4 seconds, when they chose to talk | Pauses, and the screen says why (ours). They can go on by touch |
-| Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
+| Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |
 | Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |

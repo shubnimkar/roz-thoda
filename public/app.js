@@ -580,6 +580,7 @@ function watchDeaf() {
     navigator.vibrate?.(400);
     pause();
     put($('note'), TEXT[lang].deaf);
+    if (document.hidden) hideMic();
   }, 4000);
 }
 let deafTold = false;
@@ -857,10 +858,19 @@ function heard(text, final) {
   heardNow = '';
 }
 
+// "Three four enough". English arrives as थ्री फोर इनफ, which only echo.json knows
+function enoughAfterCoach(text) {
+  if (isEnough(withoutCoach(text))) return true;
+  const words = plain(text).split(' ');
+  const known = echo?.[lang];
+  const own = known ? words.findIndex((word) => !known.has(word)) : -1;
+  return own > 0 && isEnough(words.slice(own).join(' '));
+}
+
 function act(text, final) {
   const screen = main.dataset.screen;
   let { kind, place } = screen === 'ask' ? inTheWay(text, final) : understand(text, final);
-  if (!kind && final && session && isEnough(withoutCoach(text))) kind = 'stop'; // "three four enough"
+  if (!kind && final && session && enoughAfterCoach(text)) kind = 'stop';
   if (!HEARS.includes(screen) || !micOpen) return;
   // After Resume in the middle of a sentence, a second "stop" in it counts, the first one no longer does
   const later = oldWords && RANK[understand(text.trim().split(/\s+/).slice(oldWords).join(' '), final).kind];

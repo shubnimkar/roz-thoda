@@ -211,9 +211,13 @@ flow('a mic lost on the plan still pauses the moves', {}, async (p) => {
   await toAsk(p); await p.press(0); await p.until('plan'); await p.on2(); await p.evaluate(() => { window.deaf = true; window.ws.onclose({ code: 4000 }); }); await p.waitForTimeout(5000);
   await p.press(0); await p.until('moving'); await p.until('paused', 8000); eq('why', /can't hear you now/.test(await note(p)), true);
 });
-flow('enough, over the counting', {}, async (p) => { await go(p); await p.waitForFunction(() => /[1-9]/.test(document.querySelector('main').textContent)); await p.hear('okay enough'); await p.until('paused', 1500); });
+for (const words of ['okay enough', 'two three enough', 'टू थ्री इनफ']) flow(`enough, over the counting: ${words}`, {}, async (p) => { await go(p); await p.waitForFunction(() => /[1-9]/.test(document.querySelector('main').textContent)); await p.hear(words); await p.until('paused', 1500); });
 flow('a call while the page is hidden closes the mic too', {}, async (p) => {
   await go(p); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await p.evaluate(() => window.sounds[0].suspend()); await p.until('paused'); eq('closed', await p.evaluate(() => window.micLive), 0);
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); }); await p.on2(); eq('open again', await p.evaluate(() => window.micLive), 1);
+});
+flow('a mic lost while the page is hidden is closed', {}, async (p) => {
+  await go(p); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); window.deaf = true; window.ws.onclose({ code: 1006 }); });
+  await p.until('paused', 8000); eq('closed', await p.evaluate(() => window.micLive), 0);
 });
