@@ -4,7 +4,8 @@
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
-**Try it:** https://roz-thoda.onrender.com. It sleeps when nobody uses it, so the first visit can take about a minute. Allow the microphone to talk to it, or tap instead.
+**Try it:** https://roz-thoda.onrender.com. 
+It sleeps when nobody uses it, so the first visit can take about a minute. Allow the microphone to talk to it, or tap instead.
 
 ![Four screens: the question "What's in the way today?", a five-minute plan built from "five minutes" and "office clothes", the coach counting a seated march, and the session getting lighter after someone says "थक गया", I'm tired](docs/app.png)
 
