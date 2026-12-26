@@ -7,6 +7,7 @@ const MAX_AT_ONCE_EACH = 2; // 2, because a reconnect can overlap a connection t
 // Seconds of audio per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
 const DAILY = { each: 45 * 60, total: 10 * 60 * 60 };
 const OPENING_SECONDS = 5; // charged for connecting, so opening and closing again and again is not free
+const CLOSE_MS = 500; // Render's proxy keeps a finished connection for about 10 s, and it must not hold a place
 const PING_MS = 20000; // a locked phone or lost network must not hold a place
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 
@@ -35,7 +36,7 @@ export function visitorOf(req, onRender = process.env.RENDER) {
 }
 
 export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, pingMs = PING_MS } = {}) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 16000, closeTimeout: CLOSE_MS });
   let day = '';
   let total = 0; // bytes today
   const each = new Map(); // visitor to bytes today, kept in memory only and never logged

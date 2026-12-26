@@ -61,6 +61,20 @@ test('one person cannot take all the places', async (t) => {
   assert.equal(await refusal(open()), 429);
 });
 
+test('a place is free again soon after hanging up, even if the network closes slowly', async (t) => {
+  const { sarvam, port, open } = await setUp(t);
+  const slow = [0, 1].map(() => connect({ port, host: '127.0.0.1', allowHalfOpen: true })); // never closes its own side, like Render's proxy
+  t.after(() => slow.forEach((s) => s.destroy()));
+  for (const s of slow) {
+    s.write(`GET /listen?lang=mr HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nOrigin: http://127.0.0.1:${port}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`);
+    await once(s, 'data');
+    s.write(Buffer.from([0x88, 0x80, 0, 0, 0, 0])); // an empty "goodbye"
+  }
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.equal(sarvam.clients.size, 0); // the lines to Sarvam are closed too
+  await once(open(), 'open');
+});
+
 const SOUND = Buffer.alloc(3200); // a tenth of a second
 const talk = async (socket, seconds) => { await once(socket, 'open'); for (let i = 0; i < seconds * 10; i++) socket.send(SOUND); };
 
