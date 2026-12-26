@@ -1,6 +1,6 @@
 // Serves the app, the listening connection and today's plan.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addListening } from './listen.mjs';
@@ -27,9 +27,15 @@ const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = join(ROOT, normalize(path.endsWith('/') ? `${path}index.html` : path));
     if (!file.startsWith(ROOT)) throw new Error('outside public');
-    const body = await readFile(file);
+    // A second visit asks if the file changed, and gets a short "no" instead of the whole file
+    const { size, mtimeMs } = await stat(file);
+    const tag = `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
+    res.setHeader('ETag', tag);
     // The coach's voice is most of the download. For a day only, because a line can be recorded again
     if (file.startsWith(join(ROOT, 'voice'))) res.setHeader('Cache-Control', 'max-age=86400');
+    else res.setHeader('Cache-Control', 'no-cache');
+    if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) return res.writeHead(304).end();
+    const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
   } catch {
     res.writeHead(404).end('Not found');

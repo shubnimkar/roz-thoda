@@ -31,7 +31,10 @@ function choose(limits, { seatedOnly = false, sore = [], last = [], pace: given 
   }).filter((id) => !(limits.noWall && MOVES[id].at === 'wall') && !(limits.clothes && MOVES[id].loose));
 
   const easy = possible.filter((id) => !MOVES[id].effort);
-  const allowed = limits.tired && easy.length ? easy : possible;
+  const calm = limits.tired && easy.length ? easy : possible;
+  // With a minute or two, getting up and sitting down again would be most of it
+  const seated = calm.filter((id) => MOVES[id].at === 'seat');
+  const allowed = limits.minutes && limits.minutes <= 2 && seated.length ? seated : calm;
 
   let best = SESSIONS[0];
   let most = -1;

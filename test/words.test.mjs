@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { feeling, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, understand } from '../public/words.js';
+import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, understand, wants } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -170,4 +170,83 @@ test('only a clear "start" goes on', () => {
 test('pain as Indian English says it, and as Saaras writes it', () => {
   expect('pain', 'back', ['ओच, माय बैक।', 'औच, माय बैक।', 'Ouch, my back']);
   expect('pain', 'leg', ['माय नी इज़ पेनिन।', 'माय नी इज़ पेनइंग।', 'My knee is paining']);
+});
+
+// The phrases below were missed or taken wrongly before. Most are typed, not yet heard by Saaras
+test('about to fall or faint', () => {
+  for (const p of ['I am falling', "I'm falling", 'आई एम फॉलिंग', "I'm about to fall", 'I lost my balance', 'आई लॉस्ट माय बैलेंस', 'I slipped', 'गिर रही हूँ', 'मैं गिर जाऊँगी', 'गिरने वाली हूँ', 'फिसल गई', 'संतुलन बिगड़ रहा है', 'लड़खड़ा रही हूँ', 'मी पडणार', 'मी घसरले', 'माझा तोल जातोय', 'I feel giddy', 'the room is spinning', 'सब घूम रहा है', 'डोकं फिरतंय', 'आँखों के सामने अंधेरा छा रहा है', 'डोळ्यांसमोर अंधारी येतेय', 'I feel shaky', 'हाथ पैर काँप रहे हैं', 'घबराहट हो रही है', "I can't see"]) assert.equal(understand(p).kind, 'dizzy', p);
+  for (const p of ['the market is falling', "I'm falling asleep", 'I am falling behind', 'पाऊस पडतोय', "I can't see the screen", 'अब घूमकर बैठो', 'spinning class']) assert.equal(understand(p).kind, null, p);
+});
+
+test('breath, heart, stroke and calls for help open Help', () => {
+  for (const p of ['मेरा दम फूल रहा है', 'हाँफ रही हूँ', 'I am gasping', 'I am blacking out', "I'm going to pass out", 'my heart is racing', 'माय हार्ट इज़ रेसिंग', 'दिल बहुत तेज़ धड़क रहा है', 'palpitations', 'cold sweat', 'ठंडा पसीना आ रहा है', 'my vision is blurred', 'धुंधला दिख रहा है', 'अंधुक दिसतंय', 'my speech is slurred', 'ज़बान लड़खड़ा रही है', 'emergency', 'इमरजेंसी', 'bachao', 'ॲम्ब्युलन्स बोलवा', 'डॉक्टर को बुलाओ']) assert.equal(understand(p).kind, 'danger', p);
+  for (const p of ['office emergency today', 'emergency meeting', 'ऑफिस इमरजेंसी है']) assert.equal(inTheWay(p).kind, null, p);
+  for (const p of ['racing against time', 'आज दिल नहीं कर रहा', 'the doctor said yes']) assert.equal(understand(p).kind, null, p);
+});
+
+test('an injury without the word pain', () => {
+  expect('pain', 'leg', ['my knee buckled', 'my knee is wobbly', 'I twisted my ankle', 'पैर लड़खड़ा गया', 'पायात गोळा आला', 'my leg is weak']);
+  expect('pain', 'back', ['कमर अकड़ गई', 'माझी पाठ आखडली', 'my back is stiff', 'कमरदर्द है', 'backache', 'पाठीत उसण भरली']);
+  expect('pain', 'arm', ['my hand hurts', 'माय हैंड हर्ट्स', 'I sprained my wrist', 'कंधे में जलन', 'उंगली में दर्द']);
+  expect('pain', null, ['नस चढ़ गई', 'I pulled a muscle']);
+  assert.deepEqual([places('हैंड'), places('नीस'), places('रीढ़')], [['arm'], ['leg'], ['back']]);
+  assert.ok(isKnee('माय नीस हर्ट'));
+});
+
+test('ordinary words are not pain', () => {
+  for (const p of ['कमरे में बच्चा सो गया', 'The baby is asleep in my arms', 'बच्चा मेरे हाथ में सो गया', 'मैं दुखी हूँ', 'the job is stiff', 'जार का ढक्कन अटक गया']) assert.equal(understand(p).kind, null, p);
+  for (const p of ['कमरेला दुखतंय', 'कमरेत दुखतंय', 'पीठ दुखी', 'पैर सो गया']) assert.equal(understand(p).kind, 'pain', p);
+  assert.ok(isNothing('मुझे कोई तकलीफ़ नहीं है'));
+});
+
+test('enough, said alone, is stop', () => {
+  expect('stop', null, ['enough', "That's enough", 'No more', 'hold on', 'one minute', 'एक मिनट', '1 मिनट', "I can't do this", 'अब नहीं', 'रहने दो', 'नको', 'मला जमत नाही', 'मुझसे नहीं होगा']);
+  for (const p of ['not enough time', 'एक मिनट बचा है', 'साखर नको आहे मला', 'पीछे मत', 'पुरेसं आहे']) assert.notEqual(understand(p).kind, 'stop', p);
+});
+
+test('half a sentence is not yet "enough"', () => {
+  for (const p of ['one minute', 'एक मिनट', 'no more', 'अब नहीं']) assert.equal(understand(p, false).kind, null, p);
+  for (const p of ['stop', 'बस', 'रुको']) assert.equal(understand(p, false).kind, 'stop', p);
+});
+
+test('"I fell ill" is ill, not a fall', () => {
+  for (const p of ['मी आजारी पडलो', 'मी आजारी पडले']) { assert.equal(inTheWay(p).kind, null, p); assert.equal(inTheWay(p, false).kind, null, p); assert.ok(hasFever(p), p); }
+  assert.ok(!hasFever('आई आजारी आहे')); // mother is ill
+  assert.equal(inTheWay('मी आजारी आहे आणि पडलो').kind, 'danger');
+});
+
+test('good news about another part says nothing about the knee', () => {
+  assert.equal(feeling('my back is fine', 'leg'), 'sore');
+  assert.equal(feeling('पीठ ठीक है', 'leg'), 'sore');
+  for (const p of ['my knee is fine', 'fine', 'मैं ठीक हूँ', 'much better, thank you']) assert.equal(feeling(p, 'leg'), 'better', p);
+});
+
+test('finish, rest and next, but not from the TV', () => {
+  const all = { finish: ["I'm done", 'finish here', 'ख़त्म करो', 'time is up', 'इतना काफ़ी है', 'संपवा'], rest: ['पानी पीना है', 'I need a break', 'पाणी प्यायचं आहे'], count: ["What's next?", 'अगला क्या है', 'व्हाट्स नेक्स्ट', 'पुढे काय'], skip: ['next move please', 'skip this one', 'अगला करो', 'go to the next one', 'पुढचा व्यायाम'] };
+  for (const [want, phrases] of Object.entries(all)) for (const p of phrases) assert.equal(wants(p), want, p);
+  for (const p of ['अगला समाचार', 'खाना छोड़ दो', 'नेक्स्ट वीक वी विल गो', 'वापस करो मेरा फ़ोन']) assert.equal(wants(p), null, p);
+  for (const p of ['too slow', 'टू स्लो']) assert.notEqual(understand(p).kind, 'slower', p);
+});
+
+test('"ready" and "let\'s go" start too, a bare yes does not', () => {
+  for (const p of ['ready', "I'm ready", "Let's go", 'लेट्स गो', 'तैयार हूँ', 'मैं तैयार हूँ', 'तयार आहे']) assert.equal(isGo(p), true, p);
+  for (const p of ['yes', 'okay', 'are you ready', 'खाना तैयार है', "let's go home"]) assert.equal(isGo(p), false, p);
+});
+
+test('what the second review found', () => {
+  const all = (kind, list) => { for (const p of list) assert.equal(understand(p).kind, kind, p); };
+  all('pain', ['my arm fell asleep holding the baby', 'मेरा हाथ सो गया बच्चे को उठाकर', 'माझा हात झोपला मुलाला घेऊन', 'मेरा पैर सो गया बच्चा रो रहा है']);
+  all('stop', ['okay enough', 'enough now', 'please enough', 'बस हो गया', 'अब बस', 'नको नको', 'enough enough']);
+  all(null, ['फोन हाथ से फिसल गया', 'बारिश गिरने वाली है', 'बाहर अंधेरा छा गया', 'खोली अंधारी आहे', 'मी पडून आहे', 'मी पडद्यामागे आहे', 'shaky internet', 'the internet is shaky', 'मुझे मीटिंग की घबराहट है', "I'm falling sick", 'I slipped my shoes off',
+    'मेरा बेटा कॉलेज से पास आउट हुआ', 'डॉक्टर बुला रहे हैं', 'I have to call a doctor at five', 'there is an emergency at work', 'the screen is blurry', 'ब्लैक आउट हो गया लाइट नहीं है']);
+  all('dizzy', ['सर घूम रहा है', 'भोवळ आली', 'everything went black', 'I feel unsteady', 'my legs are shaking', 'I feel shaky', 'मुझे घबराहट हो रही है', 'डोळ्यांसमोर अंधारी येतेय', 'आँखों के सामने अंधेरा छा रहा है', 'मैं गिरने वाली हूँ', 'मेरा पैर फिसल गया', 'मी पडतेय', 'मी आता पडेन', 'I slipped on the floor', 'I slipped my foot', 'मैं फर्श पर फिसल गई', 'बाथरूम में फिसल गई', 'मैं सीढ़ी से फिसल गया', 'मैं अभी गिरने वाली हूँ']);
+  all('danger', ['अॅम्ब्युलन्स बोलवा', 'एम्बुलन्स', "I can't feel my arm", 'call a doctor at once', 'please call a doctor at home', 'my heart is beating very fast', 'my vision is blurry', 'call a doctor', 'डॉक्टर बुलाओ', 'emergency', 'I am going to pass out']);
+  for (const p of ['skip squats', 'skip mini squats', 'स्क्वैट्स छोड़ दो', 'move on to the next one', 'अगला बताइए']) assert.equal(wants(p), 'skip', p);
+  for (const p of ['undo that', 'go back to the last one']) assert.equal(wants(p), 'undo', p);
+  assert.deepEqual(['enough', 'बस', 'नको', 'one minute', 'एक मिनट', ''].map(isEnough), [true, true, true, false, false, false]);
+});
+
+test('an arm that will not lift can be a stroke', () => {
+  for (const p of ['हाथ नहीं उठ रहा', 'मेरा हाथ ऊपर नहीं उठ रहा है', 'मेरा हाथ उठ नहीं रहा', 'माझा हात उचलत नाही', 'मला हात उचलता येत नाही', "I can't lift my arm", "my arm won't lift", 'आई कांट लिफ्ट माय आर्म']) assert.equal(understand(p).kind, 'danger', p);
+  for (const p of ['हाथ ऊपर उठाओ', 'हात वर उचला', 'lift your arms', 'मेरा हाथ दुख रहा है', 'my arm is sore']) assert.notEqual(understand(p).kind, 'danger', p);
 });

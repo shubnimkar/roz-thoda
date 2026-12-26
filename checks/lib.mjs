@@ -1,0 +1,109 @@
+// Helpers for the browser checks: the real app in Chrome, with a pretend microphone, server answers and sound.
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+const here = new AsyncLocalStorage(); // which check is running, because many run at once
+const flows = [];
+export const flow = (name, options, steps) => { flows.push({ name, options, steps }); };
+const note_ = (line, bad = false) => { const now = here.getStore(); now.log.push(line); if (bad) now.bad++; else now.ok++; };
+export function eq(what, got, want) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  note_(ok ? `  ok   ${what}` : `  BAD  ${what} got ${JSON.stringify(got)} want ${JSON.stringify(want)}`, !ok);
+}
+export const tell = (...words) => here.getStore().log.push(`       ${words.map((w) => (typeof w === 'string' ? w : JSON.stringify(w))).join(' ')}`);
+export const day = (n) => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 0)}-${String(d.getDate()).padStart(2, 0)}`; };
+export const last = (p) => p.evaluate(() => JSON.parse(localStorage.last ?? 'null'));
+export const resting = (p) => p.evaluate(() => !!localStorage.rest);
+export const played = (p) => p.evaluate(() => window.played);
+export const toAsk = async (p) => { await p.enter(); await p.until('ask'); await p.on2(); };
+export const L = (limits, quotes = {}) => ({ limits, quotes });
+export const labels = (p) => p.locator('#actions button').allTextContents();
+export const note = (p) => p.locator('#note').textContent();
+
+// Runs every check whose name matches `only`, `width` at a time per browser. Gives the results
+export async function runAll(browsers, width, only) {
+  const todo = flows.filter(({ name }) => only.test(name)).sort((a, b) => /^slow:/.test(b.name) - /^slow:/.test(a.name)); // long ones first
+  const results = [];
+  const work = async (browser) => {
+    for (let one = todo.shift(); one; one = todo.shift()) {
+      const { name, options, steps } = one;
+      const begun = Date.now();
+      const result = { name, log: [], ok: 0, bad: 0 };
+      results.push(result);
+      await here.run(result, async () => {
+        const p = await open(browser, options);
+        try { await steps(p); } catch (e) { note_(`  BAD  ${e.message.split('\n')[0]} on ${await p.screen()}: ${await p.ear()}`, true); }
+        const problems = p.problems.filter((x) => !(options.noisy && /Failed to load/.test(x)));
+        if (problems.length) note_(`  BAD  problems ${problems.join(' | ')}`, true);
+        await p.context().close();
+        result.seconds = (Date.now() - begun) / 1000;
+      });
+    }
+  };
+  await Promise.all(browsers.flatMap((browser) => Array.from({ length: width }, () => work(browser))));
+  return results;
+}
+
+// opts: lang, last, size, dark, plan: (text)=>{status,json,delay}, mic: 'ok'|'deny'|'slow', health
+export async function open(browser, o = {}) {
+  const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata' });
+  const p = await ctx.newPage();
+  p.problems = []; p.asked = [];
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.problems.push(m.text()); });
+  p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
+  await p.addInitScript((o) => {
+    window.played = []; window.scheduled = 0; window.micLive = 0;
+    if (o.speed) { // a long session in less time: the sound clock runs faster
+      const clock = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get;
+      Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return clock.call(this) * o.speed; } });
+    }
+    window.sounds = []; window.suspends = 0;
+    const Real = window.AudioContext; window.AudioContext = class extends Real { constructor(...a) { super(...a); window.sounds.push(this); } suspend() { window.suspends++; return super.suspend(); } };
+    const real = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...r) { return to instanceof AudioDestinationNode ? to : real.call(this, to, ...r); };
+    const st = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.scheduled++; return st.apply(this, a); };
+    HTMLMediaElement.prototype.play = function () {
+      const key = this.src.split('/').pop().replace('.mp3', '');
+      window.played.push(key); clearTimeout(this._t);
+      if ((o.missing ?? []).includes(key)) return Promise.reject(new Error('missing'));
+      this._t = setTimeout(() => this.onended?.(), key === o.long ? 1500 : o.clip ?? 400); return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () { clearTimeout(this._t); };
+    if (!sessionStorage.seeded) {
+      sessionStorage.seeded = 1;
+      Object.assign(localStorage, { coach: o.coach ?? 'aparna', pace: 'regular', lang: o.lang ?? 'en', health: JSON.stringify(o.health ?? { ticked: [], status: 'ok', on: new Date().toLocaleDateString('en-CA') }) });
+      if (o.last) localStorage.last = typeof o.last === 'string' ? o.last : JSON.stringify(o.last);
+    }
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.micAsked = (window.micAsked ?? 0) + 1;
+      if (o.mic === 'deny') throw new DOMException('no', 'NotAllowedError');
+      if (o.mic === 'slow') await new Promise((r) => { window.grant = r; });
+      const c = new AudioContext(); const out = c.createMediaStreamDestination(); window.micLive++;
+      const t = out.stream.getTracks()[0]; const stop = t.stop.bind(t); t.stop = () => { window.micLive--; stop(); };
+      return out.stream;
+    };
+    class WS { static OPEN = 1; constructor(u) { this.url = u; this.readyState = 1; window.ws = this; window.wsPlayed = window.played.length; setTimeout(() => { if (!window.deaf) this.onmessage?.({ data: '{"ready":true}' }); }, 50); } send() {} close() { this.readyState = 3; if (window.ws === this) window.ws = null; } }
+    window.WebSocket = WS;
+    window.hear = (text, final = true) => { if (!window.ws) return false; window.ws.onmessage({ data: JSON.stringify({ text, final }) }); return true; };
+  }, { ...o, plan: undefined });
+  await p.route('**/plan', async (r) => {
+    const { text } = r.request().postDataJSON(); p.asked.push(text);
+    const a = o.plan?.(text) ?? { limits: {}, quotes: {} };
+    if (a.delay) await new Promise((x) => setTimeout(x, a.delay));
+    await r.fulfill({ status: a.status ?? 200, json: { limits: a.limits, quotes: a.quotes } }).catch(() => {});
+  });
+  p.screen = () => p.evaluate(() => document.querySelector('main')?.dataset.screen);
+  p.until = (name, timeout = 9000) => p.waitForFunction((n) => document.querySelector('main')?.dataset.screen === n, name, { timeout });
+  p.press = async (n = 0) => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#actions button').nth(n).click(); };
+  p.on2 = () => p.waitForFunction(() => document.querySelector('#ear').className === 'on', null, { timeout: 9000 });
+  p.hear = (t, f) => p.evaluate(([t, f]) => window.hear(t, f), [t, f ?? true]);
+  p.title = () => p.locator('#title').textContent();
+  p.ear = () => p.locator('#ear').textContent();
+  p.snap = async (n) => { await p.waitForTimeout(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
+  await p.goto(process.env.SITE); await p.waitForFunction(() => document.querySelector('#title').textContent);
+  // to the ask screen (or followup), mic or not
+  p.enter = async (mic = true) => { await p.press(mic ? 0 : 1); await p.until('check'); await p.press(0); };
+  p.profile = async () => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#me').click(); await p.until('profile'); await p.waitForFunction(() => !document.querySelector('main').inert); };
+  p.health = async () => { await p.profile(); await p.locator('.panel button').first().click(); await p.until('health'); };
+  return p;
+}

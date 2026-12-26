@@ -1,6 +1,6 @@
 // Turns what a person says is in the way today into limits for the planner. The API key never leaves this server.
 // The model only points at the person's own words. Plain code checks those words are really there, and decides pain.
-import { visitorOf } from './listen.mjs';
+import { dayInIndia, visitorOf } from './listen.mjs';
 import { NO_LIMITS } from './public/planner.js';
 import { aboutSitting, feeling, hasFever, hasPain, inTheWay, mustLeave, noTime, places, plain, usesWheelchair } from './public/words.js';
 
@@ -14,6 +14,7 @@ const MAX_SPELLED = 4; // quotes per answer, each is one more request
 // Requests per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
 const DAILY = { each: 200, total: 1000 };
 
+const A_MINUTE = 20; // requests of one visitor. Sarvam allows 60 for all of us
 const SHORT = 3; // minutes, when they are short on time but gave no number. The same as the button
 const GET_THERE = 2; // minutes left over when they must be somewhere
 
@@ -87,12 +88,17 @@ export function toLimits(spoken, answer) {
   const set = (key, value, quote) => { limits[key] = value; quotes[key] = quote; };
   for (const key of Object.keys(properties)) if (!(key in answer)) throw new Error('incomplete answer');
 
-  const counted = text.match(/(?<![\d.])([1-9]\d?) ?(?:min|मिन)[\p{L}\p{M}]*/iu); // "5 मिनट" needs no model
+  const about = plain(text);
+  // "I walked 20 minutes yesterday" and "it ended 5 minutes ago" are not the time they have
+  const past = /(?<=^| )(?:yesterday|ago|walked|slept|येस्टरडे|अगो|वॉक्ड|स्लेप्ट|पहले|चला था|चली थी|सोया|सोई|काल|चाललो|चालले|झोपलो|झोपले|पूर्वी)(?= |$)/.test(about);
+  const range = text.match(/(?<![\d.])([1-9]\d?) ?(?:-|–|to|से|ते) ?\d{1,2} ?(?:min|मिन)/iu); // "5-7 minutes": the shorter one
+  const notEven = /not even|नॉट इवन|भी नहीं|सुद्धा नाही|पण नाही/.test(about) && !/बात नहीं/.test(about);
+  const counted = !past && text.match(/(?<![\d.])([1-9]\d?) ?(?:min|मिन)[\p{L}\p{M}]*/iu); // "5 मिनट" needs no model
   const time = said(text, answer.minutes_words);
   const leaving = mustLeave(text);
   const minutes = (n) => Math.max(1, Math.min(10, n - (leaving ? GET_THERE : 0)));
   const inTime = leaving && said(text, leaving); // "in 5 minutes" explains a 3-minute session, "5 minutes" does not
-  if (counted) set('minutes', minutes(Number(counted[1])), inTime || counted[0]);
+  if (counted) set('minutes', minutes(notEven ? Math.min(SHORT, Number(counted[1]) - 1) : Number((range ?? counted)[1])), inTime || (range ? said(text, plain(range[0])) : null) || counted[0]);
   else if (time && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', minutes(answer.minutes), inTime || time);
   else if (noTime(text)) set('minutes', SHORT, said(text, noTime(text)));
   const keys = Object.keys(FIELDS).filter((k) => k in NO_LIMITS);
@@ -166,6 +172,8 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
   let total = 0;
   let open = 0;
   const each = new Map(); // visitor to requests today, kept in memory only and never logged
+  let minute = 0;
+  const lately = new Map(); // visitor to requests this minute
 
   return async (req, res) => {
     const refuse = (status) => res.writeHead(status, { Connection: 'close' }).end();
@@ -184,13 +192,18 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     if (typeof text !== 'string' || !plain(text)) return refuse(400);
     if (text.length > MAX_TEXT) return refuse(413);
 
-    const today = new Date().toDateString();
+    const today = dayInIndia();
     if (day !== today) { day = today; total = 0; each.clear(); }
     const who = visitor(req);
     const used = each.get(who) ?? 0;
-    if (open >= atOnce || total >= daily.total || used >= daily.each) return refuse(429);
+    const now = Math.floor(Date.now() / 60000);
+    if (minute !== now) { minute = now; lately.clear(); }
+    const recent = lately.get(who) ?? 0;
+    if (recent >= A_MINUTE || open >= atOnce || total >= daily.total || used >= daily.each) return refuse(429);
     total++;
     each.set(who, used + 1);
+    lately.set(who, recent + 1);
+    if (total === daily.total / 2 || total === daily.total) console.error(`plan: ${total} requests today, of ${daily.total}`);
     open++;
     try {
       const answer = await limitsFrom(text, { key, ...upstream });
@@ -199,7 +212,7 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     } catch (e) {
       // Only our own message: a JSON error's message can contain what the person said
       console.error('plan:', /^status \d+$/.test(e.message) ? e.message : e.name);
-      refuse(502);
+      refuse(502); // never only what plain code found: that would drop a limit such as "I can't stand"
     } finally {
       open--;
     }

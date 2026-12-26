@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { WebSocket, WebSocketServer } from 'ws';
-import { addListening, visitorOf } from '../listen.mjs';
+import { addListening, dayInIndia, visitorOf } from '../listen.mjs';
 
 async function setUp(t, options = {}) {
   const sarvam = new WebSocketServer({ port: 0, host: '127.0.0.1' });
@@ -93,9 +93,9 @@ test('a visitor who used up the day is stopped and refused, others are not', asy
 
 test('everyone together has a daily limit too', async (t) => {
   let n = 0;
-  const { open } = await setUp(t, { visitor: () => `visitor ${n++}`, daily: { each: 100, total: 11 } });
+  const { open } = await setUp(t, { visitor: () => `visitor ${n++}`, daily: { each: 100, total: 1 } });
   await once(open(), 'open');
-  const second = open(); // 5 each for connecting, so only the sound reaches the limit
+  const second = open(); // connecting costs the others nothing, so only the sound reaches the limit
   await talk(second, 1);
   assert.equal((await once(second, 'close'))[0], 4000);
   assert.equal(await refusal(open()), 429);
@@ -139,7 +139,9 @@ test('a phone that answers keeps its place', async (t) => {
   const { open } = await setUp(t, { pingMs: 30 });
   const browser = open();
   await once(browser, 'open');
+  const sound = setInterval(() => browser.send(SOUND.subarray(0, 960)), 10);
   await new Promise((r) => setTimeout(r, 300));
+  clearInterval(sound);
   assert.equal(browser.readyState, WebSocket.OPEN);
 });
 
@@ -160,4 +162,48 @@ test('the address header counts only on Render, and IPv6 counts by block', () =>
   assert.equal(visitorOf(req('2401:4900:1:2:aaaa:b:c:d')), visitorOf(req('2401:4900:1:2::5')));
   assert.equal(visitorOf(req('2401:4900:1::5')), visitorOf(req('2401:4900:1:0:a:b:c:d')));
   assert.notEqual(visitorOf(req('2401:4900:1:2::5')), visitorOf(req('2401:4900:1:3::5')));
+});
+
+test('holding a place without sending sound does not work', async (t) => {
+  const { open } = await setUp(t, { pingMs: 50 });
+  const browser = open();
+  await once(browser, 'open');
+  await once(browser, 'close');
+});
+
+test('sound faster than anyone can speak is cut off', async (t) => {
+  const { open } = await setUp(t);
+  const browser = open();
+  await talk(browser, 4);
+  assert.equal((await once(browser, 'close'))[0], 4000);
+});
+
+test('no more than 20 connections a minute for one visitor', async (t) => {
+  const { open } = await setUp(t);
+  const minute = () => Math.floor(Date.now() / 60000);
+  const begun = minute();
+  for (let i = 0; i < 20; i++) { const socket = open(); await once(socket, 'open'); socket.send('bye'); await once(socket, 'close'); }
+  if (minute() === begun) assert.equal(await refusal(open()), 429);
+});
+
+test('the app is told that we are still there', async (t) => {
+  const { open } = await setUp(t, { hereMs: 20 });
+  assert.equal(String((await once(open(), 'message'))[0]), '{"here":20}');
+});
+
+test('the day starts at midnight in India', () => {
+  assert.equal(dayInIndia(new Date('2026-12-26T18:29:00Z')), '2026-12-26');
+  assert.equal(dayInIndia(new Date('2026-12-26T18:31:00Z')), '2026-12-27');
+});
+
+test('half of the day used: a heavy visitor cannot start again, but is not cut off', async (t) => {
+  const { open } = await setUp(t, { daily: { each: 12, total: 2 } });
+  const browser = open();
+  let closed = false;
+  browser.on('close', () => { closed = true; });
+  await once(browser, 'open');
+  for (let i = 0; i < 12; i++) browser.send(Buffer.alloc(3200)); // 1.2 seconds
+  await new Promise((r) => { setTimeout(r, 200); });
+  assert.equal(closed, false);
+  assert.equal(await refusal(open()), 429);
 });
