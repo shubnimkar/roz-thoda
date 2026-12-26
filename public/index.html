@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fbfcf8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b211c" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230f3d33'/><circle cx='16' cy='16' r='7' fill='%23ffb000'/></svg>">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600;700&family=Anek+Latin:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Anek+Latin:wdth,wght@75..125,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -22,15 +22,26 @@
       <button data-lang="mr" aria-pressed="false" lang="mr">मराठी</button>
     </div>
   </header>
-  <svg id="figure" viewBox="20 -16 220 246" aria-hidden="true"></svg>
+  <div id="stage" aria-hidden="true">
+    <ul id="prog"></ul>
+    <svg id="figure"></svg>
+  </div>
   <div class="words">
-    <div class="count" id="count"></div>
-    <h1 id="title" tabindex="-1"></h1>
-    <p id="note"></p>
+    <div id="count"></div>
+    <div>
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="of"></p>
+      <p id="note"></p>
+    </div>
   </div>
   <div id="list"></div>
-  <p id="ear" role="status"></p>
-  <div class="actions" id="actions"></div>
+  <div class="foot">
+    <div id="voice" hidden>
+      <i aria-hidden="true"><b></b><b></b><b></b><b></b></i>
+      <div><p id="heard"></p><p id="ear" role="status"></p></div>
+    </div>
+    <div class="actions" id="actions"></div>
+  </div>
 </main>
 </body>
 </html>

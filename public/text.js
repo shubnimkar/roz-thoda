@@ -1,5 +1,4 @@
 // Words on screen. Words the coach speaks are in lines.json.
-// shortcut: the Marathi here and in lines.json has not been read by a fluent speaker yet, do that before release.
 export const COACHES = {
   aparna: { en: 'Aparna', hi: 'अपर्णा', mr: 'अपर्णा' },
   shubh: { en: 'Shubh', hi: 'शुभ', mr: 'शुभ' },
@@ -7,7 +6,9 @@ export const COACHES = {
 
 export const TEXT = {
   en: {
-    idea: "Most fitness apps ask your goal. This one asks what's in the way.",
+    says: '“No time”, “Office clothes”, “My knee is sore”',
+    loading: 'Getting ready…', broken: 'Roz Thoda did not load.', brokenNote: 'Check your internet, then try again.', tryAgain: 'Try again',
+    did: '# moves', didOne: '1 move', rested: 'Rested:', restedNote: 'When you come back another day, we ask how it is before choosing your moves.',
     remembered: 'Remembered only on this phone.', better: 'Better', stillSore: 'Still sore',
     askNote: 'Say it in your own words, or tap.', askTap: 'Tap anything that fits.', anySore: 'Anything sore?',
     limits: { minutes: 'Short on time', tired: 'Tired or no mood', clothes: 'Office clothes', seated: 'Must stay seated', quiet: 'Must be quiet', noWall: 'No free wall', noChair: 'No chair', unwell: 'Feeling ill' },
@@ -51,7 +52,9 @@ export const TEXT = {
     turn: 'Turn', of: 'of', noSound: 'The voice did not load. Follow the figure.',
   },
   hi: {
-    idea: 'बाक़ी फ़िटनेस ऐप आपका लक्ष्य पूछते हैं। यह पूछता है कि आज मुश्किल क्या है।',
+    says: '“समय नहीं है”, “ऑफ़िस के कपड़े हैं”, “घुटने में दर्द है”',
+    loading: 'तैयारी हो रही है…', broken: 'रोज़ थोड़ा खुल नहीं पाया।', brokenNote: 'इंटरनेट देख लीजिए, फिर दोबारा कोशिश कीजिए।', tryAgain: 'फिर कोशिश करें',
+    did: '# कसरत', didOne: '1 कसरत', rested: 'आराम दिया:', restedNote: 'किसी और दिन आएँगे, तो कसरत चुनने से पहले हम पूछेंगे कि अब कैसा है।',
     remembered: 'यह बात सिर्फ़ इसी फ़ोन में याद रखी गई है।', better: 'अब ठीक है', stillSore: 'अभी भी दर्द है',
     askNote: 'अपने शब्दों में बताइए, या नीचे से चुनिए।', askTap: 'जो लागू हो, उसे चुनिए।', anySore: 'कहीं दर्द है?',
     limits: { minutes: 'समय कम है', tired: 'थकान है या मन नहीं', clothes: 'ऑफ़िस के कपड़े', seated: 'बैठे रहना है', quiet: 'आवाज़ नहीं चाहिए', noWall: 'दीवार ख़ाली नहीं', noChair: 'कुर्सी नहीं है', unwell: 'तबीयत ठीक नहीं' },
@@ -95,7 +98,9 @@ export const TEXT = {
     turn: 'बारी', of: '/', noSound: 'आवाज़ नहीं आई। आकृति देखकर कीजिए।',
   },
   mr: {
-    idea: 'बाकीची फिटनेस ॲप्स तुमचं ध्येय विचारतात. हे विचारतं, आज अडचण काय आहे.',
+    says: '“वेळ नाही”, “ऑफिसचे कपडे आहेत”, “गुडघा दुखतोय”',
+    loading: 'तयारी सुरू आहे…', broken: 'रोज थोडा उघडलं नाही.', brokenNote: 'इंटरनेट तपासा, मग पुन्हा प्रयत्न करा.', tryAgain: 'पुन्हा प्रयत्न करा',
+    did: '# व्यायाम', didOne: '1 व्यायाम', rested: 'आराम दिला:', restedNote: 'दुसऱ्या दिवशी याल, तेव्हा व्यायाम निवडण्याआधी आता कसं आहे ते विचारू.',
     remembered: 'हे फक्त याच फोनमध्ये लक्षात ठेवलं आहे.', better: 'आता बरं आहे', stillSore: 'अजून दुखतंय',
     askNote: 'तुमच्या शब्दांत सांगा, किंवा खालून निवडा.', askTap: 'जे लागू असेल ते निवडा.', anySore: 'कुठे दुखतंय का?',
     limits: { minutes: 'वेळ कमी आहे', tired: 'थकवा, मूड नाही', clothes: 'ऑफिसचे कपडे', seated: 'बसूनच राहायचं आहे', quiet: 'आवाज नको', noWall: 'भिंत मोकळी नाही', noChair: 'खुर्ची नाही', unwell: 'बरं वाटत नाही' },

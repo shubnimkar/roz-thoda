@@ -23,6 +23,8 @@ test('the real server gives the app, its protections and /plan, and nothing outs
   assert.equal(home.status, 200);
   assert.match(home.headers.get('content-security-policy'), /default-src 'self'/);
   assert.match(home.headers.get('permissions-policy'), /microphone=\(self\)/);
+  assert.equal((await fetch(`${url}/voice/aparna/en/begin.mp3`)).headers.get('cache-control'), 'max-age=86400');
+  assert.equal((await fetch(`${url}/lines.json`)).headers.get('cache-control'), null);
   assert.equal((await fetch(`${url}/..%2fpackage.json`)).status, 404);
   const plan = (origin) => fetch(`${url}/plan`, { method: 'POST', headers: { origin }, body: '{"text":"tired"}' });
   assert.equal((await plan(url)).status, 503); // reached, but there is no key here
