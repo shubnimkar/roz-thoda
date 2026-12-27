@@ -37,6 +37,7 @@ load('echo.json').then((words) => { echo = words && Object.fromEntries(Object.en
 const lines = await load('lines.json');
 // A broken value counts as none
 for (const [key, known] of [['lang', TEXT], ['coach', COACHES], ['pace', PACES]]) if (!Object.hasOwn(known, store[key] ?? '')) delete store[key];
+if (!store.room) store.room = ' '.repeat(500);
 let lang = store.lang ?? ['hi', 'mr'].find((l) => navigator.language.startsWith(l)) ?? 'en';
 let coach = store.coach ?? 'aparna';
 let pace = store.pace ?? 'regular'; // "slower" changes it for one session only
@@ -199,6 +200,7 @@ function show(name) {
     name = resting() ? 'home' : { ok: 'check', again: 'health' }[health.status] ?? health.status;
   }
   shown++;
+  if (['help', 'blocked'].includes(main.dataset.screen)) put($('step'), ''); // what call112 said
   micAway = false; // it was closed for the screen before
   loading = false;
   whereAsked = null;
@@ -479,7 +481,18 @@ const startPlan = () => {
   pace = plan.pace;
   start(plan.moves);
 };
-const call112 = () => { location.href = 'tel:112'; };
+const call112 = () => {
+  location.href = 'tel:112';
+  put($('step'), ''); // so that a second failed call is read out too
+  const mine = shown;
+  // Some devices do nothing at all. Behind the phone's own question this text does no harm
+  setTimeout(() => {
+    if (mine !== shown || document.hidden) return;
+    const { noCall } = TEXT[lang];
+    put($('note'), noCall); // instead of the longer note, so that the button stays in view on the smallest screens
+    put($('step'), noCall);
+  }, 1500);
+};
 
 const ticked = () => [...$('list').querySelectorAll(':checked')].map((box) => box.value);
 $('list').onchange = ({ target: { name, value } }) => {

@@ -2,6 +2,7 @@
 const BYTES_PER_SECOND = 32000;
 const MAX_LATE = 1.5; // seconds of sound that may wait to be sent
 const MAX_BEHIND = 3; // seconds of sound that may be on the way to the server
+const MUTED_AFTER = 5; // seconds without the smallest sound since the mic opened. shortcut: a mic muted later is only noticed if the phone says so
 const SILENT_MS = 6000; // without a word from the server the connection is lost
 let mic = null;
 
@@ -10,7 +11,7 @@ export async function startMic(lang, onText, onState) {
   if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   const ctx = new AudioContext(); // its own clock, so we still hear while the session is paused
-  const me = { stream, ctx, socket: null, retry: 0, timer: null, late: false, behind: false, sent: 0, again: null };
+  const me = { stream, ctx, socket: null, retry: 0, timer: null, late: false, behind: false, sent: 0, sound: false, pieces: 0, again: null };
   mic = me;
   try {
     await ctx.audioWorklet.addModule('mic-worklet.js');
@@ -19,6 +20,8 @@ export async function startMic(lang, onText, onState) {
     ctx.createMediaStreamSource(stream).connect(node);
     // Sound that waits here would make "stop" arrive late. Better to say we cannot hear than to act on old words
     node.port.onmessage = ({ data }) => {
+      if (data === 'sound') { me.sound = true; if (ready) tell(); return; } // before that it is still connecting, not broken
+      if (!me.sound && ++me.pieces === MUTED_AFTER * 10 && ready) tell();
       const { socket } = me;
       if (socket?.readyState !== WebSocket.OPEN) return;
       const wasLate = me.late;
@@ -38,7 +41,7 @@ export async function startMic(lang, onText, onState) {
 
   // Phones may keep this clock stopped, and then we hear nothing: say so
   let ready = false;
-  const tell = () => { if (mic === me) onState(ready && !me.late && !me.behind && !track.muted && ctx.state === 'running'); };
+  const tell = () => { if (mic === me) onState(ready && !me.late && !me.behind && (me.sound || me.pieces < MUTED_AFTER * 10) && !track.muted && ctx.state === 'running'); };
   ctx.onstatechange = () => { if (ready) tell(); };
   ctx.resume().catch(() => {});
 

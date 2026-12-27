@@ -28,6 +28,8 @@ People who chose to talk can also answer aloud (ours). Plain code decides, never
 
 Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
 
+If a tap on "Call 112" does not open the phone, the screen says to dial it on any phone, or to ask someone near.
+
 ## Choosing today's moves (ours)
 
 The person says or taps what is in the way. Sarvam 105B only points at the words that mean something, such as "office clothes". Our code checks that those words were really said, then picks the moves. The model never picks a move.
@@ -55,7 +57,7 @@ Plain code catches these words, never the model. The red button always works.
 | What happens | What the app does |
 |---|---|
 | "Stop", and "enough", "no more", "नको" or "रहने दो" said alone | Pauses. The person can resume |
-| The mic is lost for 4 seconds, when they chose to talk. A server that freezes with the connection open is noticed after up to 6 seconds, so the pause comes within about 10 | Pauses, and the coach and the screen say why (ours). Short losses in a row are added up. Resume then goes on without the mic |
+| The mic is lost for 4 seconds, when they chose to talk. A server that freezes with the connection open is noticed after up to 6 seconds, so the pause comes within about 10. A mic that gives no sound at all from the start, such as a muted headset, counts as lost after 5 seconds | Pauses, and the coach and the screen say why (ours). Short losses in a row are added up. Resume then goes on without the mic |
 | Chest pain, a heart attack, trouble breathing, choking, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |

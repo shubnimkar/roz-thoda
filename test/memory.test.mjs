@@ -86,3 +86,21 @@ test('only the sore places from before "forget everything" are gone tomorrow', (
 test("a sore place is still asked about when the phone's date went back", () => {
   assert.deepEqual(recall(knee(at(2026, 5, 3)), at(2026, 5, 2)), { when: 'earlier', moves: [], moved: null, sore: [{ place: 'leg', part: 'knee' }, { place: 'neck', part: 'neck' }] });
 });
+
+test('full storage gives up the pace before a rest day', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const kept = new Map([['pace', 'regular-regular-regular'], ['health', 'ok']]);
+  const size = () => [...kept].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (k) => kept.get(k) ?? null,
+    removeItem: (k) => kept.delete(k),
+    setItem: (k, v) => { if (size() + k.length + v.length > 40) throw new Error('full'); kept.set(k, v); },
+  } });
+  store.rest = 'until tomorrow';
+  assert.deepEqual([...kept], [['health', 'ok'], ['rest', 'until tomorrow']]);
+  assert.equal(store.pace, 'regular-regular-regular'); // until the app is closed
+  store.way = 'x'.repeat(50); // not important: nothing else goes for it
+  assert.equal(kept.size, 2);
+  delete store.way; delete store.pace; delete store.rest;
+  if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
+});
