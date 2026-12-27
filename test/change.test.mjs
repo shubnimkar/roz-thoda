@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countLine, fitting, lighten } from '../public/change.js';
+import { countLine, fitting, lighten, leftFrom, nearTo, putBack, startAt } from '../public/change.js';
 import { MOVES, buildTimeline } from '../public/coach.js';
 import { isEcho, understand, wants } from '../public/words.js';
 
@@ -67,4 +67,48 @@ test('the coach never answers its own voice, whole or cut off', () => {
   for (const p of ['होल्ड द चेयर', 'शोल्डर्स डाउन']) assert.ok(isEcho(p, sets.en), p); // real Saaras output
   // and what people say still gets through
   for (const [lang, phrases] of Object.entries({ en: ['टू मिनट्स लेफ्ट', 'फाइव मिनट्स', 'बॉस इज कॉलिंग'], hi: ['पाँच मिनट हैं', 'दीवार नहीं है'], mr: ['पाच मिनिटं आहेत', 'भिंत नाही'] })) for (const p of phrases) assert.ok(!isEcho(p, sets[lang]), p);
+});
+
+test('go back: a skipped move returns where it costs no extra sitting down and standing up', () => {
+  const was = ['ankle_stretch', 'mini_squats', 'calf_raises', 'wall_press_ups', 'neck_turn'];
+  // Standing at the chair already: the seated one waits for the next seated one
+  assert.deepEqual(putBack(was, 'mini_squats', { at: 'chair', begun: false }), ['mini_squats', 'calf_raises', 'wall_press_ups', 'ankle_stretch', 'neck_turn']);
+  assert.deepEqual(putBack(was, 'mini_squats', { at: 'chair', begun: true }), ['mini_squats', 'calf_raises', 'wall_press_ups', 'ankle_stretch', 'neck_turn']);
+  assert.deepEqual(putBack(was.slice(0, 3), 'mini_squats', { at: 'chair', begun: true }), ['mini_squats', 'calf_raises', 'ankle_stretch']); // or for the end
+  assert.deepEqual(putBack(was, 'mini_squats', { at: 'seat', begun: false }), was); // still seated: as if nothing was skipped
+  assert.deepEqual(putBack(['seated_march', 'ankle_stretch', 'mini_squats'], 'ankle_stretch', { at: 'seat', begun: true }), ['ankle_stretch', 'seated_march', 'mini_squats']); // the count goes on
+  assert.deepEqual(putBack(was, 'ankle_stretch', { at: 'seat', begun: true }), was); // taken out further on: the usual order
+});
+
+test('go back never moves people about more than putting everything after the current move', () => {
+  const ids = Object.keys(MOVES);
+  const changes = (moves, at) => moves.reduce((n, id, i) => n + (MOVES[id].at !== (i ? MOVES[moves[i - 1]].at : at)), 0);
+  for (let bits = 1; bits < 2 ** ids.length; bits++) {
+    const was = ids.filter((_, i) => bits & (1 << i));
+    for (const current of was) for (const at of ['seat', 'chair', 'wall']) for (const begun of MOVES[current].at === at ? [true, false] : [false]) {
+      const moves = putBack(was, current, { at, begun });
+      assert.deepEqual([...moves].sort(), [...was].sort());
+      if (begun) assert.equal(moves[0], current);
+      assert.ok(changes(moves, at) <= changes([current, ...was.filter((id) => id !== current)], at), `${was} at ${current}, ${at}: ${moves}`);
+    }
+  }
+});
+
+test('on the way somewhere, the next move always says how to get there', () => {
+  const line = (id, at) => buildTimeline([id], () => 3, { at, opening: null }).events[0].key;
+  const by = { seat: 'neck_turn', chair: 'mini_squats', wall: 'wall_press_ups' };
+  for (const from of Object.keys(by)) for (const to of Object.keys(by)) if (from !== to) {
+    const change = buildTimeline([by[to]], () => 3, { at: from }).segments[0];
+    for (const t of [change.saidAt + 0.1, (change.saidAt + change.end) / 2, change.end - 0.1]) for (const near of [null, 'seat', 'chair', 'wall']) for (const id of Object.values(by)) assert.notEqual(line(id, startAt(id, { ...change, near }, t)), id, `${from} to ${to}, then ${id}`);
+    // Not told to go yet, so still there
+    assert.equal(startAt(by[from], change, change.saidAt - 0.1), from);
+    assert.notEqual(line(by[from], startAt(by[from], { ...change, near: 'chair' }, change.saidAt - 0.1)), by[from]); // unless they were already on the way
+    assert.equal(nearTo(change, change.saidAt - 0.1), from);
+    assert.equal(leftFrom(change, change.saidAt - 0.1), null);
+    assert.equal(leftFrom({ ...change, near: 'wall' }, change.saidAt - 0.1), 'wall');
+    assert.equal(leftFrom(change, change.saidAt + 0.1), from === 'seat' ? 'chair' : from);
+    assert.equal(nearTo({ ...change, near: 'chair' }, change.saidAt - 0.1), 'chair'); // the steps for a sore leg are for where they really are
+    assert.equal(nearTo({ ...change, near: 'chair' }, change.saidAt + 0.1), 'chair');
+    assert.equal(nearTo({ ...change, near: 'chair' }, change.end - 0.1), to === 'seat' ? 'chair' : to);
+  }
 });

@@ -1,5 +1,5 @@
 // Changing a session while it runs. Plain rules: a change only makes it easier, shorter or quieter.
-import { MOVES } from './coach.js';
+import { MOVES, placeOf } from './coach.js';
 
 const TIRED_SECONDS = 180; // the same as before a session
 
@@ -26,6 +26,32 @@ export function lighten(rest, asked, { pace, total }) {
   if (same && !asked.quiet && !asked.minutes && !asked.seated && !asked.tired) return null;
   const opening = asked.quiet ? 'why_quiet' : asked.minutes ? 'in_time' : asked.seated ? 'all_seated' : !asked.tired ? 'skip_move' : same ? 'take_time' : 'lighter';
   return { moves, pace: newPace, quiet: !!asked.quiet, opening };
+}
+
+// near, on the first segment of a changed session: where they were when the change cut off their way somewhere
+const waits = (segment, t) => t < segment.saidAt; // not told to go yet
+// Where the person is, for the next line. Once told to go somewhere we cannot see how far they are, so they count as there
+export const whereNow = (segment, t) => (!segment.to ? placeOf(segment, t) : !segment.near && waits(segment, t) ? segment.from : segment.to);
+// Where to begin the way to this move. If they are going there already, the way is said again: they may not have stood up yet
+export const startAt = (id, segment, t) => (segment.to && MOVES[id]?.at === segment.to ? segment.from : whereNow(segment, t));
+// Where they most likely are, for what to hold on to when a leg hurts
+export const nearTo = (segment, t) => (waits(segment, t) ? segment.near ?? segment.from : placeOf({ ...segment, from: segment.near ?? segment.from }, t));
+// near for the session after a change at this moment
+export const leftFrom = (segment, t) => (!segment.to || (!segment.near && waits(segment, t)) ? null : nearTo(segment, t));
+
+// "Go back": the moves from before the last change, with current first once it has begun. at: where the person is now.
+// A move from before current comes back where it adds the fewest changes of place, so nobody sits down only to stand up again
+export function putBack(was, current, { at, begun }) {
+  const from = was.indexOf(current);
+  const changes = (moves) => moves.filter((id, i) => MOVES[id].at !== (i ? MOVES[moves[i - 1]].at : at)).length;
+  return was.slice(0, from).reduceRight((moves, id) => {
+    let best = null;
+    for (let i = begun ? 1 : 0; i <= moves.length; i++) {
+      const some = [...moves.slice(0, i), id, ...moves.slice(i)];
+      if (!best || changes(some) < changes(best)) best = some;
+    }
+    return best;
+  }, was.slice(from));
 }
 
 // What to say for "how many left?"

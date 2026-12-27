@@ -36,8 +36,9 @@ flow('nothing / everything hurts / knee', { plan: () => L({}) }, async (p) => {
   await p.hear('गर्दन दुख रही है'); await p.waitForFunction(() => document.querySelector('#title').textContent.startsWith('Rest is fine')); await p.snap('x-rest');
   eq('no session, mic closed', [await p.evaluate(() => window.micLive), await p.ear()], [0, '']);
   await p.press(1); await p.until('ask'); eq('kept', await p.locator(':checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreNeck']);
-  await p.locator('.chips label', { hasText: 'Leg' }).click(); await p.locator('.chips label', { hasText: 'Neck' }).click(); eq('label', await p.locator('#actions button').first().textContent(), 'Nothing today, just start');
-  await p.on2(); await p.hear('कुछ नहीं'); await p.until('plan'); await p.snap('x-plan-full'); eq('no reasons', await p.locator('#list ul').count(), 0);
+  for (const place of ['Leg', 'Neck']) { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('.chips label', { hasText: place }).click(); await p.until('followup'); await p.press(0); await p.until('ask'); } // said aloud, so "better" is asked for
+  eq('label', await p.locator('#actions button').first().textContent(), 'Nothing today, just start');
+  await p.on2(); await p.hear('कुछ नहीं'); await p.until('plan'); await p.snap('x-plan-full'); eq('only light because it just got better', await p.locator('#list ul li').allTextContents(), ['Gentle and short today.']);
 });
 flow('no mic, chips, no chair, ill', { mic: 'deny' }, async (p) => {
   await p.enter(false); await p.until('ask'); await p.snap('x-nomic'); eq('never asked', await p.evaluate(() => window.micAsked ?? 0), 0);
