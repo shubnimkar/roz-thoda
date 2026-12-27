@@ -115,6 +115,16 @@ flow('46 a resting part can be unticked by saying it is better', { last: { day: 
   await free(); await tap('Leg or knee'); await p.until('followup'); await p.press(0); await p.until('ask'); eq('better goes, the rest stays', [await on(), (await last(p)).sore], [['noChair', 'soreBack'], [{ place: 'back', part: 'back' }]]);
   await free(); await tap('No chair'); await tap('Neck'); await tap('Neck'); eq('others just toggle', await on(), ['soreBack']); await p.reload(); await p.waitForTimeout(600); await p.enter(false); await p.until('ask'); eq('after a reload', await on(), ['soreBack']);
 });
+for (const [name, lang, nexts, cue, words, sore] of [ // neck turn is the fifth move, and ankle stretch the second when seated
+  ['a knee', 'en', 4, 'Turn your head', 'शोल्डर्स डाउन टर्न योर हेड स्लोली माय नी हर्ट्स', { place: 'leg', part: 'knee' }],
+  ['a neck', 'en', 4, 'Turn your head', 'शोल्डर्स डाउन टर्न योर हेड स्लोली माय नेक हर्ट्स', { place: 'neck', part: 'neck' }],
+  ['a knee in Marathi', 'mr', 4, 'खांदे सैल', 'खांदे सैल ठेवा मान सावकाश वळवा माझा गुडघा दुखतोय', { place: 'leg', part: 'knee' }],
+  ['a neck, not the leg to lift', 'en', 1, 'Lift one leg', 'होल्ड द सीट लिफ्ट वन लेग पॉइंट योर टोज अवे देन बैक माय नेक हर्ट्स', { place: 'neck', part: 'neck' }],
+]) flow(`47 ${name}, said over the coach's own line`, { lang, health: { ticked: [], status: 'ok', on: day(0), seated: nexts === 1 } }, async (p) => {
+  await go(p); for (let i = 0; i < nexts; i++) { await p.hear('next'); await p.waitForTimeout(500); }
+  await p.waitForFunction((cue) => document.querySelector('#note').textContent.includes(cue), cue, { timeout: 40000 }); await p.waitForTimeout(5500); // after "next" it is on the screen a little before it is said
+  await p.hear(words, false); await p.until('paused'); await p.waitForTimeout(1500); await p.hear(words); await p.waitForTimeout(500); eq('stopped, only theirs', [await p.screen(), (await last(p)).sore], ['eased', [sore]]);
+});
 flow('15 lines.json does not load', { noisy: true }, async (p) => {
   await p.route('**/lines.json', (r) => r.abort()); await p.reload(); await p.until('broken'); eq('message', [await p.title(), await labels(p)], ['Roz Thoda did not load.', ['Try again']]);
   await p.locator('.lang button', { hasText: 'हिन्दी' }).click(); await p.waitForTimeout(600); eq('in Hindi', await labels(p), ['फिर कोशिश करें']);
