@@ -74,7 +74,7 @@ Plain code catches these words, never the model. The red button always works.
 A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need to sit", "next", "how many left?" or "go back". They can also ask "am I doing it right?", "why this move?", "how do I do it?", "say that again" and "what's next?". The answers are recorded lines, and nothing about the session changes. The coach cannot see, so it never says "yes, that is right". Common phrases are matched by plain code. Anything else goes to Sarvam 105B, which only points at the person's words, as it does before a session.
 
 - Pain, danger and stop are checked first, by plain code. What the model says about sore places is ignored here.
-- A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area.
+- A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area. A skipped move comes back where it adds the least sitting down and standing up (ours).
 - Without a chair the session ends until there is one, because the steps for leg pain need it.
 - "Slower" makes a paused session slower but does not start it: it may be about the TV. Only "start" and the like go on.
 - An arm or leg that has "fallen asleep" stops the move like pain there. "Numb" opens Help.
@@ -89,7 +89,7 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 - "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session. If they were already resting, it goes back to rest.
 - "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
 - On the question screen, "I helped my mother" and "no help at home today" do not open Help. "Help me", "I fell", "I can't get up" and every other danger word still do. "I fell behind on work" and "I can't move my meeting" can open it too, on purpose: a fall must not wait for the end of the sentence. While moving, all of them open it.
-- A sore part is only cleared by the question "How is it today?". "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until that is over.
+- A sore part is only cleared by the question "How is it today?", also one they said aloud a moment ago (ours). One they only ticked by hand can be unticked at once. "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until that is over.
 - After leg pain the skip list still applies, so for a sore knee only neck turn and upper-body twist are left. Finishing early is always offered.
 
 ## Moves

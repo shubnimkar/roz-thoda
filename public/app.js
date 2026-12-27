@@ -1,5 +1,5 @@
-import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, placeOf } from './coach.js';
-import { countLine, lighten } from './change.js';
+import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt } from './coach.js';
+import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, parse, recall, record, store } from './memory.js';
 import { startMic, stopMic, wakeMic } from './mic.js';
@@ -67,7 +67,7 @@ let tickAt = 0; // the sound clock when they were last added up
 let audio = null; // the sound clock before and between sessions, made in a tap
 let voice = null; // the coach's lines for sessions, from loadVoice
 let session = null; // { ctx, t0, timeline, silent, moves, clips, sources }
-let left = null; // after pain: { moves, at, place, unload }
+let left = null; // after pain: { moves, at, unload, near, way }
 let before = null; // the session before the last change, for "go back": { moves, pace, quiet }
 let shownAt = 0;
 let run = 0; // counts sessions, so that a late answer cannot change the next one
@@ -79,6 +79,7 @@ const heading = (key) => say(key).replace(/[.।]$/, '');
 const SORE_LIMIT = { leg: 'soreLeg', arm: 'soreArm', back: 'soreBack', neck: 'soreNeck' };
 const addSore = (found) => { sore = [...new Set([...sore, ...found])]; };
 let reported = new Set(); // sore places they told us about since the safety question, not only remembered ones
+let byHand = new Set(); // those they only ticked, so a tap may take them back
 const nowSore = (found) => { addSore(found); for (const place of found) reported.add(place); };
 // Remembered places count as limits here, so the plan can say that it rests them
 const easing = () => store.eased === dayOf(new Date()); // a sore place got better today: a light session first, also after a reload
@@ -383,6 +384,7 @@ function chip(key) {
 function stillResting(place) {
   showChoices();
   if (whereAsked !== null || urgent()) return; // first they must say what hurts
+  if (unread) return planOrThink(); // and nothing they just said may be lost
   questions = [last.sore.find((s) => s.place === place) ?? { place, part: place === 'leg' && knee ? 'knee' : place }];
   show('followup');
 }
@@ -474,7 +476,7 @@ async function speakLines(keys) {
   return true;
 }
 
-const goOn = () => !newDay() && (limits.noChair ? show('plan') : start(left.moves, { at: left.unload ? 'seat' : left.at, opening: null }));
+const goOn = () => !newDay() && (limits.noChair ? show('plan') : start(left.moves, { ...(left.unload ? { at: 'seat' } : { at: left.way(left.moves[0]), near: left.near }), opening: null }));
 const startPlan = () => {
   if (newDay()) return;
   store.way = JSON.stringify({ day: dayOf(new Date()), ...Object.fromEntries(AGAIN.filter((key) => limits[key]).map((key) => [key, limits[key]])) });
@@ -500,12 +502,12 @@ $('list').onchange = ({ target: { name, value } }) => {
   if (name === 'health') $('actions').firstChild.textContent = ticked().length ? TEXT[lang].next : TEXT[lang].none;
   if (name === 'pace') pace = store.pace = value;
   if (name === 'lang') setLang(value);
-  const unticked = name === 'limit' && sore.find((place) => SORE_LIMIT[place] === value);
-  if (unticked) stillResting(unticked);
+  const place = name === 'limit' && Object.keys(SORE_LIMIT).find((p) => SORE_LIMIT[p] === value);
+  if (place && (sore.includes(place) || (limits[value] && !byHand.has(place)))) stillResting(place); // what they said aloud is not unticked by a slip of the finger
   else if (name === 'limit') {
     limits[value] = !choice(value) && (value === 'minutes' ? 3 : true);
     if (!limits[value]) { limits[value] = NO_LIMITS[value]; delete quotes[value]; }
-    const place = Object.keys(SORE_LIMIT).find((p) => SORE_LIMIT[p] === value);
+    if (place) byHand[limits[value] ? 'add' : 'delete'](place);
     if (place && limits[value]) reported.add(place);
     if (place && !limits[value] && parse(store.last)) store.last = better(store.last, place); // or the next save would bring it back
     if (main.dataset.screen === 'plan') show('plan');
@@ -758,6 +760,7 @@ function begin(withMic) {
   deafTold = false;
   deafFor = 0;
   reported = new Set();
+  byHand = new Set();
   wantsMic = withMic;
   limits = { ...NO_LIMITS, quiet: limits.quiet, ...picked }; // they may have started without sound
   // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
@@ -790,7 +793,7 @@ function answer(isBetter) {
     limits[SORE_LIMIT[place]] = false;
     if (place === 'leg') knee = false;
     store.eased = dayOf(new Date());
-    store.last = better(store.last, place);
+    if (parse(store.last)) store.last = better(store.last, place);
   }
   askNext();
 }
@@ -882,7 +885,7 @@ function askOnceMore() {
 function noteSore(text) {
   if (!hasPain(text) && whereAsked === null) return [];
   const found = places(text);
-  for (const place of found) { limits[SORE_LIMIT[place]] = true; reported.add(place); }
+  for (const place of found) { limits[SORE_LIMIT[place]] = true; reported.add(place); byHand.delete(place); }
   if (found.includes('leg') && isKnee(text)) knee = true;
   return found;
 }
@@ -944,6 +947,7 @@ async function think(text, tapped = 0, noPain = false) {
   const found = Object.keys(NO_LIMITS).filter((key) => answer?.limits?.[key]);
   for (const key of found) {
     limits[key] = answer.limits[key];
+    byHand.delete(Object.keys(SORE_LIMIT).find((p) => SORE_LIMIT[p] === key));
     quotes[key] = answer.quotes?.[key];
   }
   if (found.includes('soreLeg') && isKnee(text)) knee = true;
@@ -1136,9 +1140,11 @@ function ease(asked, words) {
 
 function goBack(words) {
   if (!before) return;
-  const { rest: [current], done } = now();
-  const missing = before.moves.filter((id) => id !== current && !over.has(id) && !done.includes(id));
-  const moves = allowedMoves([...(current ? [current] : []), ...missing], { seatedOnly: health.seatedOnly, sore });
+  const { rest: [current], done, segment, t } = now();
+  if (!current) return;
+  const was = before.moves.filter((id) => id === current || (!over.has(id) && !done.includes(id)));
+  const begun = segment.type === 'move' && carryOn(segment, t).done != null;
+  const moves = putBack(allowedMoves(was, { seatedOnly: health.seatedOnly, sore }), current, { at: whereNow(segment, t), begun });
   const { pace: oldPace, quiet } = before;
   limits.seated = before.seated;
   before = null;
@@ -1210,6 +1216,7 @@ function speakAt(ctx, buffer, when) {
 let ending = null;
 function play(ctx, clips, moves, options) {
   const timeline = timelineFor(moves, clips, { ...options, pace });
+  timeline.segments[0].near = options?.near;
   const sources = [];
   const t0 = ctx.currentTime + 0.3;
   for (const { t, key } of timeline.events) {
@@ -1235,9 +1242,7 @@ function now() {
   return { t, segment, current, rest: moves.slice(at), done: moves.slice(0, at) };
 }
 
-// On the way to a place where the next move is too, the way there is said again: they may not have stood up yet
-const from = (moves, segment, t, current) => (moves[0] === current ? carryOn(segment, t)
-  : { at: segment.to && MOVES[moves[0]]?.at === segment.to ? segment.from : placeOf(segment, t) });
+const from = (moves, segment, t, current) => (moves[0] === current ? carryOn(segment, t) : { at: startAt(moves[0], segment, t) });
 
 // Same clock and same count, new moves or timing from here on. opening says what changed, words are what they said
 function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, words = '', canUndo = false) {
@@ -1248,7 +1253,7 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
   const theirs = quotable(withoutCoach(words)); // before the coach's next lines replace these
   const bar = moves[0] === current ? partDone(timeline.segments.find((s) => s.id === current), t) : 0;
   if (!moves.length) { // nothing left that suits them: a kind end
-    left = { moves: [], at: placeOf(segment, t), unload: false };
+    left = { moves: [], at: nearTo(segment, t), unload: false };
     return endSession('eased');
   }
   if (canUndo) before = { moves: rest, pace, quiet: limits.quiet, seated: limits.seated };
@@ -1256,7 +1261,7 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
   pace = newPace;
   limits.quiet = quiet;
   for (const source of sources) source.stop();
-  play(ctx, clips, moves, { ...from(moves, segment, t, current), opening });
+  play(ctx, clips, moves, { ...from(moves, segment, t, current), opening, near: leftFrom(segment, t) });
   session.begun = bar;
   session.opening = opening;
   const answered = Array.isArray(opening); // a question changes nothing, so what comes next is not news
@@ -1326,12 +1331,14 @@ function hurts(place) {
   const { ctx, t0, timeline, moves } = session;
   const t = ctx.currentTime - t0;
   const segment = segmentAt(timeline, t);
-  const at = placeOf(segment, t);
+  const at = nearTo(segment, t); // on the way they count as standing: the steps for a sore leg must come
   nowSore([place]);
   hurting.add(place);
   left = {
     moves: movesAfterPain(moves, moveAt(timeline, segment), { seatedOnly: health.seatedOnly, sore }),
     at, unload: sore.includes('leg') && at !== 'seat' && hurting.has('leg'),
+    near: leftFrom(segment, t),
+    way: (id) => startAt(id, segment, t), // they may have stopped halfway
   };
   endSession('eased');
 }
@@ -1342,7 +1349,7 @@ function alsoHurts(found, isTheKnee = false) {
   for (const place of found) hurting.add(place);
   if (isTheKnee) knee = true;
   const { moves, at } = left;
-  left = { moves: allowedMoves(moves, { seatedOnly: health.seatedOnly, sore }), at, unload: at !== 'seat' && sore.includes('leg') };
+  left = { ...left, moves: allowedMoves(moves, { seatedOnly: health.seatedOnly, sore }), at, unload: at !== 'seat' && sore.includes('leg') };
   saveLast();
   show('eased');
 }

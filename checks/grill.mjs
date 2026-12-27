@@ -142,3 +142,52 @@ flow('grill: a rest day is kept when the storage is full', {}, async (p) => {
   await p.evaluate(() => { let n = 4e6; while (n >= 1) { try { localStorage.junk = (localStorage.junk ?? '') + 'x'.repeat(n); } catch { n = Math.floor(n / 2); } } });
   await p.press(1); await p.until('check'); await p.locator('#actions button', { hasText: 'Only feeling ill' }).click(); await p.until('home'); await p.reload(); await p.waitForTimeout(700); eq('still resting', await resting(p), true);
 });
+// Two that were left as they were at first
+const upNext = async (p) => (await voice(p)).split('Next:')[1] ?? '';
+flow('grill: "next" and at once "go back": the skipped move is next, still seated', {}, async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await p.waitForTimeout(300); await p.hear('हाउ मेनी लेफ्ट'); await p.waitForTimeout(300); await p.hear('गो बैक'); await p.waitForTimeout(400); eq('back', /back to how it was/.test(await voice(p)), true); await p.waitForFunction(() => document.querySelector('#title').textContent === 'Seated march', null, { timeout: 5000 }); eq('squats come after it', /^\W*Mini-squats/.test(await upNext(p)), true);
+});
+flow('grill: "next", then "go back" while standing: no extra sitting down', {}, async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await p.waitForFunction(() => /Mini-squats/.test(document.querySelector('#title').textContent), null, { timeout: 25000 }); await p.hear('गो बैक'); await p.waitForTimeout(400);
+  const text = await upNext(p); eq('the seated one is not next', /^\W*Seated march/.test(text), false); eq('but it comes', /Seated march/.test(text), true); eq('goes on standing', await p.title(), 'Mini-squats');
+});
+flow('grill: a knee said aloud is only unticked by "better"', {}, async (p) => {
+  const on = () => p.locator('#list :checked').evaluateAll((x) => x.map((b) => b.value)), tap = async () => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('input[value=soreLeg]').click(); };
+  await toAsk(p); await p.hear('माय नी हर्ट्स'); await p.until('plan'); await p.waitForTimeout(1300); await p.press(1); await p.until('ask'); await tap(); await p.until('followup', 2000); eq('asks about the knee', /knee/.test(await p.title()), true);
+  await p.press(1); await p.until('ask'); eq('still sore stays', await on(), ['soreLeg']); await tap(); await p.until('followup', 2000); await p.press(0); await p.until('ask'); eq('better goes', [await on(), (await last(p)).sore], [[], []]);
+});
+flow('grill: "I need to sit", then "go back" on the way down: told to stand up before squats', {}, async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await p.waitForFunction(() => /Mini-squats/.test(document.querySelector('#title').textContent), null, { timeout: 25000 }); await p.hear('I need to sit'); await p.waitForTimeout(4000); await p.hear('गो बैक'); await p.waitForTimeout(400);
+  eq('back', /back to how it was/.test(await voice(p)), true); eq('squats are not first', /Mini-squats/.test(await upNext(p)), true);
+});
+flow('grill: more was said just before the knee is unticked', {}, async (p) => {
+  await toAsk(p); await p.waitForFunction(() => !document.querySelector('main').inert); await p.waitForTimeout(600); await p.hear('माय नी हर्ट्स'); await p.hear('माय नेक हर्ट्स', false); await p.locator('input[value=soreLeg]').click(); await p.until('plan', 3000); eq('both kept', (await last(p)).sore.map((s) => s.place).sort(), ['leg', 'neck']);
+});
+flow('grill: a sore arm only the model heard is asked about too', { plan: () => L({ soreArm: true }, { soreArm: 'tennis elbow' }) }, async (p) => {
+  const free = () => p.waitForFunction(() => !document.querySelector('main').inert), tap = async () => { await free(); await p.locator('input[value=soreArm]').click(); };
+  await toAsk(p); await tap(); await tap(); await p.hear('I have tennis elbow'); await p.until('plan'); await p.waitForTimeout(1300); await p.press(1); await p.until('ask'); await tap(); await p.until('followup', 2000);
+});
+const title = (p, re, timeout = 25000) => p.waitForFunction((re) => new RegExp(re).test(document.querySelector('#title').textContent), re, { timeout });
+flow('grill: shoulder pain just after "stand up": told to stand up again', {}, async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await title(p, 'Stand up', 9000); await p.waitForTimeout(600); await p.hear('माय शोल्डर हर्ट्स'); await p.until('eased'); await p.waitForTimeout(1400); await p.hear('स्टार्ट'); await p.until('moving'); await title(p, 'Stand up', 1500);
+});
+flow('grill: knee pain while still at the chair, after "walk to a wall" and "next"', {}, async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await title(p, 'Mini-squats'); await p.waitForTimeout(500);
+  for (let i = 0; i < 3 && !/wall/i.test(await p.title()); i++) { await p.hear('नेक्स्ट'); await title(p, 'wall|Calf', 9000); await p.waitForTimeout(300); }
+  await title(p, 'to a wall|the wall', 9000); await p.waitForTimeout(600); await p.hear('नेक्स्ट'); await p.waitForTimeout(400); await p.hear('माय नी हर्ट्स'); await p.until('eased'); eq('hold the chair, not a wall', /wall/i.test(await p.title()), false); eq('weight off', /weight off/.test(await p.title()), true);
+});
+const toWall = async (p) => {
+  await go(p); await p.hear('नेक्स्ट'); await title(p, 'Mini-squats'); await p.waitForTimeout(500);
+  for (let i = 0; i < 3 && !/wall/i.test(await p.title()); i++) { await p.hear('नेक्स्ट'); await title(p, 'wall|Calf', 9000); await p.waitForTimeout(300); }
+  await title(p, 'to a wall|the wall', 9000); await p.waitForTimeout(600);
+};
+flow('grill: a question on the way to the wall, then knee pain at the wall: lean on it', {}, async (p) => {
+  await toWall(p); await p.hear('हाउ मेनी लेफ्ट'); await title(p, 'Wall press-ups', 40000); await title(p, 'chair', 60000); await p.waitForTimeout(300); await p.hear('माय नी हर्ट्स'); await p.until('eased'); eq('lean on the wall', /wall/i.test(await p.title()), true);
+});
+flow('grill: shoulder pain on the way to the wall, Next, then a knee: still at the chair', {}, async (p) => {
+  await toWall(p); await p.hear('माय शोल्डर हर्ट्स'); await p.until('eased'); await p.waitForTimeout(1400); await p.hear('स्टार्ट'); await p.until('moving'); await p.waitForTimeout(700); await p.hear('माय नी हर्ट्स'); await p.until('eased'); eq('weight off', /weight off/.test(await p.title()), true); eq('hold the chair, not a wall', /wall/i.test(await p.title()), false);
+});
+flow('grill: every move skipped before standing up, then a knee: still seated', { last: { day: day(0), moves: [], sore: [{ place: 'neck', part: 'neck' }] } }, async (p) => {
+  await go(p); for (let i = 0; i < 9 && (await p.screen()) === 'moving'; i++) { await p.hear('नेक्स्ट'); await p.waitForTimeout(250); }
+  await p.until('eased', 2000); await p.waitForTimeout(1400); await p.hear('माय नी हर्ट्स'); await p.waitForTimeout(500); eq('no steps for standing', /weight off/.test(await p.title()), false);
+});
