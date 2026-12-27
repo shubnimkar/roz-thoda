@@ -32,7 +32,7 @@ async function setUp(t, { sarvam = (req, res) => res.end(reply({})), ...options 
 }
 
 test('the words go to the model with the key, and checked limits come back', async (t) => {
-  const { seen, post } = await setUp(t, { sarvam: (req, res) => res.end(reply({ tired: 'very tired', minutes_words: '5 minutes', minutes: 5 })) });
+  const { seen, post } = await setUp(t, { key: 'secret-key\n', sarvam: (req, res) => res.end(reply({ tired: 'very tired', minutes_words: '5 minutes', minutes: 5 })) });
   const res = await post({ text: 'I am very tired, I have 5 minutes' });
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { limits: { ...NO_LIMITS, tired: true, minutes: 5 }, quotes: { tired: 'very tired', minutes: '5 minutes' } });
@@ -255,4 +255,28 @@ test('minutes that are not the time they have', () => {
   const minutes = (text) => toLimits(text, EMPTY).limits.minutes;
   assert.deepEqual(['I walked 20 minutes yesterday', 'मीटिंग 5 मिनट पहले खत्म हुई'].map(minutes), [null, null]);
   assert.deepEqual(['not even 5 minutes', 'मेरे पास 2 मिनट भी नहीं हैं', '5-7 मिनट', '5 to 7 minutes', 'I have 5 minutes'].map(minutes), [3, 1, 5, 5, 5]);
+});
+
+test('four sore places in one sentence are all sore', () => {
+  const all = 'knee shoulder back and neck are not okay'; // no pain word, so only the model says it
+  assert.deepEqual(limitsOf(all, { soreLeg: all, soreArm: all, soreBack: all, soreNeck: all }), { soreLeg: true, soreArm: true, soreBack: true, soreNeck: true });
+});
+
+test('minutes that are corrected at once', () => {
+  for (const [text, n] of [['I have 10 minutes, no, make it 2', 2], ['10 minutes, sorry, 5 minutes', 5], ['10 मिनट, नहीं 3 मिनट', 3], ['10 minutes, no wall, 2 chairs', 10], ['5 minutes', 5], ['I have 5 minutes, no more than 10 minutes', 5], ['I have 5 minutes, no meeting for 30 minutes', 5], ['I have 5 minutes, sorry, not 10 minutes', 5], ['5 मिनट हैं, नहीं तो 10 मिनट', 5], ['I have 2 minutes, no wall, chair is 10', 2]]) assert.equal(limitsOf(text).minutes, n, text);
+  assert.equal(toLimits('10 minutes, no, make it 2', EMPTY).quotes.minutes, 'make it 2');
+});
+
+test('one visitor cannot hold every place at once', async (t) => {
+  let who = 'a';
+  const waiting = [];
+  const { post } = await setUp(t, { visitor: () => who, sarvam: (req, res) => waiting.push(res) });
+  const held = Array.from({ length: 4 }, () => post({ text: 'tired' }));
+  while (waiting.length < 4) await new Promise((r) => { setTimeout(r, 5); });
+  assert.equal((await post({ text: 'tired' })).status, 429);
+  who = 'b';
+  const other = post({ text: 'tired' });
+  while (waiting.length < 5) await new Promise((r) => { setTimeout(r, 5); });
+  for (const res of waiting) res.end(reply({}));
+  assert.deepEqual((await Promise.all([...held, other])).map((r) => r.status), [200, 200, 200, 200, 200]);
 });

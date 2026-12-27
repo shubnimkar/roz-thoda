@@ -8,7 +8,9 @@ const MAX_AT_ONCE_EACH = 6; // one Wi-Fi counts as one visitor, and a reconnect 
 const DAILY = { each: 2 * 60 * 60, total: 10 * 60 * 60 };
 const OPENING_SECONDS = 5; // charged to the visitor for connecting, so opening and closing again and again is not free
 const PING_MS = 20000; // a locked phone or lost network must not hold a place
-const HERE_MS = 4000; // tells the app we are still there, see public/mic.js
+const HERE_MS = 2000; // tells the app we are still there, see public/mic.js
+const BACK_MS = 60000; // a connection lost for less than this is the same session going on
+const MISSED = 2; // answers in a row that Sarvam may miss before we count it as frozen
 const OPENINGS_A_MINUTE = 20; // for each visitor. The app opens the mic again after each question
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 
@@ -39,12 +41,14 @@ export function visitorOf(req, onRender = process.env.RENDER) {
 // Limits start again at midnight in India, wherever the server is
 export const dayInIndia = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
-export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, pingMs = PING_MS, hereMs = HERE_MS } = {}) {
+export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, pingMs = PING_MS, hereMs = HERE_MS, backMs = BACK_MS } = {}) {
+  key = key?.trim(); // a line break in it would crash the server
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16000 });
   let day = '';
   let total = 0; // bytes today
   let minute = 0;
   const opened = new Map(); // visitor to connections this minute
+  const gone = new Map(); // visitor to when their last connection closed
   const each = new Map(); // visitor to bytes today, kept in memory only and never logged
 
   const most = daily.total * BYTES_PER_SECOND;
@@ -60,7 +64,7 @@ export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM
     socket.on('error', () => {}); // without this, a visitor who hangs up early crashes the server
     const refuse = (status) => { socket.once('finish', socket.destroy); socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`); };
     const today = dayInIndia();
-    if (day !== today) { day = today; total = 0; each.clear(); }
+    if (day !== today) { day = today; total = 0; each.clear(); gone.clear(); }
     let origin;
     try { origin = new URL(req.headers.origin).host; } catch { /* no origin: refused below */ }
     const mode = { '/listen?lang=mr': 'mr-IN', '/listen?lang=hi': 'hi-IN', '/listen?lang=en': 'hi-IN' }[req.url];
@@ -69,13 +73,15 @@ export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM
     if (!key) return refuse('503 Service Unavailable');
     const who = visitor(req);
     const open = [...wss.clients];
+    const back = open.some((b) => b.who === who) || Date.now() - (gone.get(who) ?? 0) < backMs; // a dead connection can look open for a while
     const now = Math.floor(Date.now() / 60000);
     if (minute !== now) { minute = now; opened.clear(); }
     const openings = opened.get(who) ?? 0;
-    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || openings >= OPENINGS_A_MINUTE || !left(who, total < most / 2 ? daily.each : daily.each / 6)) return refuse('429 Too Many Requests');
+    if (open.length >= MAX_AT_ONCE || open.filter((b) => b.who === who).length >= MAX_AT_ONCE_EACH || openings >= OPENINGS_A_MINUTE || !left(who, total < most / 2 || back ? daily.each : daily.each / 6)) return refuse('429 Too Many Requests');
     wss.handleUpgrade(req, socket, head, (browser) => {
       browser.who = who;
       opened.set(who, openings + 1);
+      browser.on('close', () => gone.set(who, Date.now()));
       spend(who, OPENING_SECONDS * BYTES_PER_SECOND, 0); // everyone's time is for sound only
       connect(browser, url(mode), key, { pingMs, hereMs }, (bytes) => { spend(who, bytes); return left(who); });
     });
@@ -99,7 +105,15 @@ function connect(browser, url, key, { pingMs, hereMs }, spend) {
     alive = false;
     browser.ping();
   }, pingMs);
-  const here = setInterval(() => browser.send(JSON.stringify({ here: hereMs })), hereMs);
+  // Sarvam can freeze with the connection still open. Only once it has answered a ping do we know that silence means that
+  let missed = -Infinity;
+  sarvam.on('pong', () => { missed = 0; });
+  const here = setInterval(() => {
+    if (missed >= MISSED || sarvam.bufferedAmount > 2 * BYTES_PER_SECOND) { sarvam.terminate(); return browser.close(); } // the app says so, and connects again
+    missed++;
+    if (sarvam.readyState === WebSocket.OPEN) sarvam.ping();
+    browser.send(JSON.stringify({ here: hereMs, got: bytes })); // got: so that the app sees when its sound is stuck on the way
+  }, hereMs);
 
   browser.on('message', (audio, isBinary) => {
     if (!isBinary) return browser.terminate(); // "bye" from public/mic.js: Render tells us about a normal hang-up about 10 s late, and until then it holds a place
@@ -114,7 +128,7 @@ function connect(browser, url, key, { pingMs, hereMs }, spend) {
     if (event.event === 'session.begin') browser.send('{"ready":true}');
     else if (event.event === 'transcript.partial' || event.event === 'transcript.final') {
       browser.send(JSON.stringify({ text: event.text, final: event.event === 'transcript.final' }));
-    } else if (event.event === 'error') console.error('Sarvam:', event.code, event.message); // never log what people say
+    } else if (event.event === 'error') console.error('Sarvam:', event.code); // never its message: that could contain what people say
   });
   for (const socket of [browser, sarvam]) {
     socket.on('error', (e) => console.error('listening:', e.message));

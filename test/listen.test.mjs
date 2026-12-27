@@ -188,7 +188,7 @@ test('no more than 20 connections a minute for one visitor', async (t) => {
 
 test('the app is told that we are still there', async (t) => {
   const { open } = await setUp(t, { hereMs: 20 });
-  assert.equal(String((await once(open(), 'message'))[0]), '{"here":20}');
+  assert.equal(String((await once(open(), 'message'))[0]), '{"here":20,"got":0}');
 });
 
 test('the day starts at midnight in India', () => {
@@ -197,7 +197,7 @@ test('the day starts at midnight in India', () => {
 });
 
 test('half of the day used: a heavy visitor cannot start again, but is not cut off', async (t) => {
-  const { open } = await setUp(t, { daily: { each: 12, total: 2 } });
+  const { open } = await setUp(t, { daily: { each: 12, total: 2 }, backMs: 20 });
   const browser = open();
   let closed = false;
   browser.on('close', () => { closed = true; });
@@ -205,5 +205,78 @@ test('half of the day used: a heavy visitor cannot start again, but is not cut o
   for (let i = 0; i < 12; i++) browser.send(Buffer.alloc(3200)); // 1.2 seconds
   await new Promise((r) => { setTimeout(r, 200); });
   assert.equal(closed, false);
-  assert.equal(await refusal(open()), 429);
+  await once(open(), 'open'); // the old connection may not have noticed yet that it is dead
+  browser.terminate();
+  await new Promise((r) => { setTimeout(r, 200); });
+
+});
+
+test('after half of the day, a lost connection comes back within a minute', async (t) => {
+  const { open } = await setUp(t, { daily: { each: 12, total: 2 } });
+  const browser = open();
+  await talk(browser, 1.2);
+  browser.close();
+  await once(browser, 'close');
+  await once(open(), 'open');
+});
+
+test('a Sarvam that stops answering is hung up on, one that never answers pings is not', async (t) => {
+  const { sarvam, open } = await setUp(t, { hereMs: 30 });
+  const browser = open();
+  const [upstream] = await once(sarvam, 'connection');
+  await once(upstream, 'ping');
+  await new Promise((r) => { setTimeout(r, 150); });
+  assert.equal(browser.readyState, WebSocket.OPEN);
+  upstream._socket.pause(); // frozen: the connection stays open
+  await once(browser, 'close');
+  const quiet = new WebSocketServer({ port: 0, host: '127.0.0.1', autoPong: false });
+  t.after(() => { for (const c of quiet.clients) c.terminate(); quiet.close(); });
+  await once(quiet, 'listening');
+  const other = await setUp(t, { hereMs: 30, url: () => `ws://127.0.0.1:${quiet.address().port}/` });
+  const second = other.open();
+  await once(second, 'open');
+  await new Promise((r) => { setTimeout(r, 300); });
+  assert.equal(second.readyState, WebSocket.OPEN);
+});
+
+test('the app hears how much of its sound arrived', async (t) => {
+  const { open } = await setUp(t, { hereMs: 50 });
+  const browser = open();
+  await once(browser, 'open');
+  browser.send(SOUND);
+  assert.deepEqual(JSON.parse(String((await once(browser, 'message'))[0])), { here: 50, got: 3200 });
+});
+
+test('a line break after the key does no harm, and what people say is never logged', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'error', (...words) => logged.push(words.join(' ')));
+  const { sarvam, open } = await setUp(t, { key: 'secret-key\n' });
+  const browser = open();
+  const [upstream, req] = await once(sarvam, 'connection');
+  assert.equal(req.headers['api-subscription-key'], 'secret-key');
+  upstream.send(JSON.stringify({ event: 'error', code: 'bad', message: 'they said my knee hurts' }));
+  upstream.send(JSON.stringify({ event: 'transcript.final', text: 'my knee hurts' }));
+  upstream.send('my knee hurts');
+  await once(browser, 'message');
+  await new Promise((r) => { setTimeout(r, 50); });
+  assert.ok(logged.some((line) => line.includes('bad')));
+  assert.ok(!logged.join().includes('knee'), logged.join());
+});
+
+test('the limits that protect the credits are what the README says', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [listen, plan] = await Promise.all(['listen', 'plan'].map((f) => readFile(new URL(`../${f}.mjs`, import.meta.url), 'utf8')));
+  for (const line of ['MAX_SECONDS = 15 * 60;', 'MAX_AT_ONCE = 10;', 'MAX_AT_ONCE_EACH = 6;', 'DAILY = { each: 2 * 60 * 60, total: 10 * 60 * 60 }', 'OPENINGS_A_MINUTE = 20;']) assert.ok(listen.includes(line), line);
+  for (const line of ['MAX_TEXT = 300;', 'MAX_AT_ONCE = 10;', 'MAX_AT_ONCE_EACH = 4;', 'DAILY = { each: 200, total: 1000 }', 'A_MINUTE = 20;']) assert.ok(plan.includes(line), line);
+});
+
+test('sound that Sarvam does not take is noticed too', async (t) => {
+  const { open } = await setUp(t, { hereMs: 100 });
+  const browser = open();
+  await once(browser, 'open');
+  const closed = once(browser, 'close');
+  const real = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'bufferedAmount');
+  t.after(() => Object.defineProperty(WebSocket.prototype, 'bufferedAmount', real));
+  Object.defineProperty(WebSocket.prototype, 'bufferedAmount', { configurable: true, get: () => 3 * 32000 });
+  await closed;
 });

@@ -33,12 +33,12 @@ const CHANGES = {
 
 // The repetitions still to do. One turn is a set of one, and sets alternate sides.
 // Sets come in pairs of the same size, so both sides get the same even if the pace changes in between.
-function repsLeft({ reps: full = 1, sets = 1, turns }, { fewer }, done) {
+function repsLeft({ reps: full = 1, sets = 1, turns }, { fewer }, done, size = full) {
   const first = Math.floor(done / full);
   const begun = done % full;
   if (turns) sets = Math.max(first + (first % 2), turns - 2 * fewer);
   const usual = turns ? 1 : full - fewer;
-  let of = first % 2 ? full : Math.max(begun, usual);
+  let of = first % 2 ? size : Math.max(begun, usual);
   const left = [];
   for (let set = first; set < sets; set++) {
     if (set > first && set % 2 === 0) of = usual;
@@ -49,7 +49,7 @@ function repsLeft({ reps: full = 1, sets = 1, turns }, { fewer }, done) {
 
 // length(key) gives the length of a recorded line in seconds. at is where the person is now.
 // opening is said first, one line or a list. done and said come from carryOn, when changing pace halfway through the first move.
-export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin', pace: paceName = 'regular', done = null, said = false } = {}) {
+export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin', pace: paceName = 'regular', done = null, said = false, of } = {}) {
   const pace = PACES[paceName];
   const events = [];
   const segments = [];
@@ -77,7 +77,7 @@ export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin',
       say(move.cue);
     }
     const repsAt = t;
-    const reps = repsLeft(move, pace, resumed ? done : 0);
+    const reps = repsLeft(move, pace, resumed ? done : 0, resumed ? of : undefined);
     const onSide = resumed && said ? Math.floor(done / (move.reps ?? 1)) : null; // the side they are already on
     for (const rep of reps) {
       rep.from = t;
@@ -93,7 +93,7 @@ export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin',
     }
     const repsEnd = t;
     if (move.settle) t += SETTLE;
-    segments.push({ type: 'move', id, start, cueAt, repsAt, repsEnd, end: t, pace, reps, ...(resumed && { done, said }) });
+    segments.push({ type: 'move', id, start, cueAt, repsAt, repsEnd, end: t, pace, reps, ...(resumed && { done, said, of }) });
   });
 
   const start = t;
@@ -126,11 +126,11 @@ const repAt = ({ reps }, t) => reps.find((rep) => t < rep.end);
 export function carryOn(segment, t) {
   if (segment.type !== 'move') return { at: segment.from ?? segment.at }; // not there yet: say it again
   const { at, reps = 1 } = MOVES[segment.id];
-  if (t < segment.repsAt) return { at, done: segment.done ?? null, said: segment.said }; // a second change while the coach still says the first one
+  if (t < segment.repsAt) return { at, done: segment.done ?? null, said: segment.said, of: segment.of }; // a second change while the coach still says the first one
   const rep = repAt(segment, t);
   if (!rep) return { at, done: segment.reps.length ? reps * (segment.reps.at(-1).set + 1) : segment.done };
   // "Other side" is only repeated if it was cut off: after that it would send them back
-  return { at, done: rep.set * reps + rep.n - 1, said: t > rep.from + 2 };
+  return { at, done: rep.set * reps + rep.n - 1, said: t > rep.from + 2, of: rep.of }; // of: the second foot does as many as the first did
 }
 
 const STEP = 1.8; // seconds for two steps

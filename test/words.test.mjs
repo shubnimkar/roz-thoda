@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, plain, safetyAnswer, understand, wants, withoutLine } from '../public/words.js';
+import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, plain, safetyAnswer, understand, wants, withoutLine, ownFever } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -311,4 +311,95 @@ test("what they said themselves is never taken for the coach's line", () => {
   for (const [key, lang, text] of same) assert.equal(withoutLine(text, key, lines[key][lang]), plain(text));
   const head = withoutLine('शोल्डर्स डाउन टर्न योर हेड स्लोली माय हेड हर्ट्स', 'neck_cue', lines.neck_cue.en);
   assert.equal(isElsewhere(head), true);
+});
+
+// From the grill of 27 December 2026. Typed by testers, not yet heard by Saaras
+const kinds = (kind, list, final = true) => { for (const p of list) assert.equal(understand(p, final).kind, kind, p); };
+test('a racing heart is danger, never "slower"', () => {
+  kinds('danger', ['दिल बहुत तेज़ चल रहा है', 'मेरी धड़कन बहुत तेज़ हो गई है', 'माय हार्ट इज़ गोइंग वेरी फास्ट', 'my heart is going very fast', 'हृदयाचे ठोके वाढले']);
+  kinds('slower', ['बहुत तेज़ है', 'too fast', 'टू फास्ट']);
+});
+
+test('heart attack, choking, numbness and sight', () => {
+  kinds('danger', ['दिल का दौरा पड़ रहा है', 'हार्टअटैक आ रहा है', 'हार्ट अटॅक आलाय', 'घुटन हो रही है', 'गुदमरतंय', 'आई एम चोकिंग', 'I am choking', 'पाय बधीर झाला', 'नज़र धुंधली हो रही है']);
+  kinds('pain', ['घुटना दुख रहा है']); // not घुटन
+});
+
+test('signs of a stroke do not depend on how "can\'t" is written', () => {
+  for (const cant of ['कांट', 'कान्ट', 'कॅन्ट', 'कॅंट', 'कैंट', 'कैन्ट', 'कैनॉट', 'कैन नॉट']) kinds('danger', [`आई ${cant} लिफ्ट माय आर्म`, `आई ${cant} स्पीक`, `आई ${cant} फील माय लेग्स`, `आई ${cant} गेट अप`, `आई ${cant} मूव`]);
+  kinds('danger', ['माय आर्म फील्स वीक', 'माय आर्म इज़ वेरी वीक', 'I have trouble speaking', 'ट्रबल स्पीकिंग', 'बोलने में दिक्कत हो रही है', "I can't speak", 'I cant speak']);
+  kinds('pain', ['माय लेग इज़ वीक']);
+  assert.equal(inTheWay('आई कैंट स्पीक, आई एम इन अ मीटिंग').kind, null);
+  assert.notEqual(understand('इस वीक मेरा हाथ').kind, 'danger');
+});
+
+test('more ways to say dizzy', () => kinds('dizzy', ['सिर चकरा रहा है', 'जी घबरा रहा है', 'कुछ दिखाई नहीं दे रहा', 'काही दिसत नाहीये', 'माझा पाय घसरला', 'मला डिझी वाटतंय', 'मुझे ज़ोर का चक्कर आया', 'ज़ोर का चक्कर']));
+
+test('injuries, and the part that hurts', () => {
+  expect('pain', 'leg', ['आई ट्विस्टेड माय अंकल', 'माय अंकल हर्ट्स', 'माय कैफ हर्ट्स', 'पैर मुड़ गया', 'घुटना मुड़ गया', 'माय नी गेव आउट', 'my knee gave out', 'माय नी इज़ गिविंग वे', 'पैर में झटका लगा', 'पायाला लागलं', 'घुटना दुःख रहा है', 'गुडघा दुःखतोय', 'घुटनो में दर्द']);
+  expect('pain', 'back', ['पाठीत चमक भरली']);
+  expect('pain', null, ['क्रैंप', 'क्रॅंप', 'दर्\u200dद']);
+  assert.ok(isKnee('घुटनो में दर्द'));
+  assert.deepEqual(places('अंकल आए हैं'), []);
+});
+
+test('more ways to stop', () => {
+  kinds('stop', ['मुझसे नहीं हो रहा है', 'मला जमत नाहीये', 'बस कर दो', 'बस करा', 'पॉझ', 'मैं नहीं कर सकती', 'मैं नहीं कर सकता', 'आई कांट कंटिन्यू', "I can't continue"]);
+  for (const p of ['मैं आज ऑफिस नहीं जा सकती', 'सही से नहीं कर रहा']) assert.notEqual(understand(p).kind, 'stop', p);
+});
+
+test('ordinary words that sound like danger', () => {
+  kinds(null, ['सांसद ने कहा', 'सांस्कृतिक कार्यक्रम है', 'लाईट बंद पडली', 'पेन दो', 'बाज़ार का चक्कर लगाना है', 'ऑफिस के चक्कर काट रहा था']);
+  kinds(null, ['बाज़ार का चक्कर', "I can't see", 'आई कांट सी', 'आई एम सिक', 'I am sick', 'उल्टी'], false); // the next word decides
+  kinds('dizzy', ["I can't see", 'आई कांट सी', 'चक्कर आ रहा है']);
+  kinds('sick', ['आई एम सिक', 'उल्टी']);
+  kinds('danger', ['मी पडली', 'सांस नहीं आ रही', 'साँसें फूल रही हैं']);
+  kinds('dizzy', ['चक्कर', "I can't see anything"], false);
+});
+
+test('a leg that has fallen asleep is pain, a fall is still a fall', () => {
+  for (const p of ['my leg has fallen asleep', 'माय लेग हैज़ फॉलन अस्लीप', 'my arm has fallen asleep']) assert.equal(understand(p).kind, 'pain', p);
+  kinds(null, ['my leg has fallen'], false);
+  kinds('danger', ['I have fallen', 'आई हैव फॉलन'], false);
+});
+
+test('not seated yet is not seated', () => {
+  kinds(null, ['आई एम नॉट सीटेड येट', "I'm not seated yet", 'मी अजून बसले नाही', 'मैं अभी बैठी नहीं हूँ', "I haven't seated"]);
+  kinds('seated', ["I'm seated", 'मी बसले', 'मैं बैठ गई']);
+});
+
+test('"go back" is not a sore back', () => {
+  for (const p of ['गो बैक', 'go back', 'गो बॅक']) { assert.deepEqual(places(p), [], p); assert.equal(understand(p).place, null, p); }
+  assert.deepEqual(places('माय बैक'), ['back']);
+});
+
+// One phrase for every word on the safety lists, so that removing one is noticed
+test('every word on the safety lists still counts', () => {
+  const all = JSON.parse(readFileSync(new URL('./safety-words.json', import.meta.url), 'utf8'));
+  for (const [want, phrases] of Object.entries(all)) for (const p of phrases) {
+    const { kind, place } = understand(p);
+    assert.ok([kind, `${kind}:${place}`, `${kind}/${place}`].includes(want), `${p}: ${kind} ${place}, not ${want}`);
+  }
+});
+
+test('what the review of 27 December found', () => {
+  for (const final of [true, false]) {
+    kinds('dizzy', ['मुझे हल्का चक्कर आ रहा है', 'मला हलका चक्कर येतोय', 'हल्का चक्कर', 'मुझे चक्कर लगातार आ रहे हैं', 'मुझे कमजोरी का चक्कर है', 'सर का चक्कर बढ़ रहा है', 'मुझे चक्कर मार रहा है'], final);
+    kinds('pain', ['नेक पेन दो दिन से है', 'बैक पेन दो दिन से है', 'नी पेन दो दिन से'], final);
+  }
+  kinds(null, ['स्क्रीन पर कुछ दिखाई नहीं दे रहा', 'मला स्क्रीन वर काही दिसत नाही', 'दिल से बोल रहा हूं तेज गाना बजाओ', 'ऑफिस के चक्कर काट रहा था']);
+  kinds('danger', ['दिल तेजी से चल रहा है', 'मुझे घुटन हो रही है', 'घुटन']);
+  assert.notEqual(understand('मेरे घुटन', false).kind, 'danger'); // may become घुटने
+});
+
+test('a fever that is their own', () => {
+  for (const p of ['I have a fever', 'आई हैव अ फीवर नाउ', 'मुझे बुखार है', 'मला ताप आहे', 'बुखार है', 'fever']) assert.equal(ownFever(p), true, p);
+  for (const p of ['बॉस बीमार है', 'पड़ोसी बीमार है', 'आंटी को बुखार है', 'my sister has fever', 'शेजारी आजारी आहे', 'डेंगू बुखार के मामले बढ़े', 'मेरी आंटी को बुखार है']) assert.equal(ownFever(p), false, p);
+});
+
+test('every word that counts together with the heart, an arm or a knee', () => {
+  kinds('danger', ['racing', 'रेसिंग', 'beating very fast', 'बीटिंग वेरी फास्ट', 'pounding', 'पाउंडिंग', 'धड़क रहा', 'धडधडतंय', 'fast', 'फास्ट', 'तेज़', 'तेज़ी से चल रहा'].map((w) => `हार्ट ${w}`));
+  kinds('danger', ['हाथ में कमज़ोरी', 'हात अशक्त झाला', 'हात लुळा पडला', 'my arm is weak', 'arm weakness', 'आर्म वीकनेस', 'माय हैंड वीक', 'हृदयविकाराचा झटका']);
+  kinds('dizzy', ['सिर चकराया', 'चकरा गया', 'कुछ दिख नहीं रहा']);
+  kinds('pain', ['सूज गया', 'सुजलाय', 'swelling', 'swollen', 'स्वेलिंग', 'स्वोलन', 'locked', 'लॉक', 'अटक गया', 'अडकला', 'gave way', 'मुंग्या', 'झनझनाहट', 'tingling', 'टिंगलिंग', 'gives way', 'giving way', 'gave out', 'giving out', 'गिव्स वे', 'मुड़ गया', 'झटका लगा', 'चमक भरली', 'जवाब दे गया', 'buckled', 'बकल्ड', 'wobbly', 'वॉबली', 'वोबली', 'popped', 'पॉप्ड', 'twisted', 'ट्विस्टेड', 'burning', 'बर्निंग', 'stiff', 'स्टिफ', 'अकड़ गया', 'आखडला', 'जकड़ गया', 'जलन', 'टीस', 'टोचतंय', 'लड़खड़ाया', 'धरली'].map((w) => `घुटना ${w}`));
 });

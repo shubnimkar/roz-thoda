@@ -10,6 +10,7 @@ const TIMEOUT_MS = 6000; // with the spelling this must stay under the 9 seconds
 const MAX_TEXT = 300;
 const MAX_BYTES = 4000; // 300 letters, each written as \u0915, still fit
 const MAX_AT_ONCE = 10;
+const MAX_AT_ONCE_EACH = 4; // one Wi-Fi counts as one visitor
 const MAX_SPELLED = 4; // quotes per answer, each is one more request
 // Requests per day. shortcut: counted in memory and reset by every restart, needs a database if that gets abused
 const DAILY = { each: 200, total: 1000 };
@@ -94,18 +95,21 @@ export function toLimits(spoken, answer) {
   const range = text.match(/(?<![\d.])([1-9]\d?) ?(?:-|–|to|से|ते) ?\d{1,2} ?(?:min|मिन)/iu); // "5-7 minutes": the shorter one
   const notEven = /not even|नॉट इवन|भी नहीं|सुद्धा नाही|पण नाही/.test(about) && !/बात नहीं/.test(about);
   const counted = !past && text.match(/(?<![\d.])([1-9]\d?) ?(?:min|मिन)[\p{L}\p{M}]*/iu); // "5 मिनट" needs no model
+  // "10 minutes, no, make it 2"
+  const corrected = counted && text.slice(counted.index + counted[0].length).match(/(?<![\p{L}\p{M}])(?:no|sorry|actually|make it|नो|सॉरी|एक्चुअली|मेक इट|नहीं|नाही)(?![\p{L}\p{M}])[\s,.।]*(?:(?:make it|only|just|i have|its|it s|मेक इट|ओनली|सिर्फ|बस|फक्त|आई हैव)[\s,]+)*([1-9]\d?)(?= ?(?:min|मिन)|[\s.!।]*$)/iu);
   const time = said(text, answer.minutes_words);
   const leaving = mustLeave(text);
   const minutes = (n) => Math.max(1, Math.min(10, n - (leaving ? GET_THERE : 0)));
   const inTime = leaving && said(text, leaving); // "in 5 minutes" explains a 3-minute session, "5 minutes" does not
-  if (counted) set('minutes', minutes(notEven ? Math.min(SHORT, Number(counted[1]) - 1) : Number((range ?? counted)[1])), inTime || (range ? said(text, plain(range[0])) : null) || counted[0]);
+  if (corrected) set('minutes', minutes(Number(corrected[1])), corrected[0].replace(/^(?:no|sorry|actually|नो|सॉरी|एक्चुअली|नहीं|नाही)[\s,.।]*/iu, ''));
+  else if (counted) set('minutes', minutes(notEven ? Math.min(SHORT, Number(counted[1]) - 1) : Number((range ?? counted)[1])), inTime || (range ? said(text, plain(range[0])) : null) || counted[0]);
   else if (time && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', minutes(answer.minutes), inTime || time);
   else if (noTime(text)) set('minutes', SHORT, said(text, noTime(text)));
   const keys = Object.keys(FIELDS).filter((k) => k in NO_LIMITS);
   for (const key of keys) {
     const quote = said(text, answer[key]);
-    // Now and then the model gives one quote for everything. That says nothing
-    if (quote && keys.filter((k) => answer[k] === answer[key]).length > 3) continue;
+    // Now and then the model gives one quote for everything. That says nothing, but a sore place is checked below
+    if (quote && !Object.values(SORE).includes(key) && keys.filter((k) => answer[k] === answer[key]).length > 3) continue;
     const place = Object.keys(SORE).find((p) => SORE[p] === key);
     if (quote && (!place || (places(text).includes(place) && feeling(quote) !== 'better'))) set(key, true, quote);
   }
@@ -168,9 +172,11 @@ async function readBody(req) {
 }
 
 export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, atOnce = MAX_AT_ONCE, ...upstream } = {}) {
+  key = key?.trim();
   let day = '';
   let total = 0;
   let open = 0;
+  const openEach = new Map(); // visitor to requests under way
   const each = new Map(); // visitor to requests today, kept in memory only and never logged
   let minute = 0;
   const lately = new Map(); // visitor to requests this minute
@@ -199,12 +205,13 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     const now = Math.floor(Date.now() / 60000);
     if (minute !== now) { minute = now; lately.clear(); }
     const recent = lately.get(who) ?? 0;
-    if (recent >= A_MINUTE || open >= atOnce || total >= daily.total || used >= daily.each) return refuse(429);
+    if (recent >= A_MINUTE || open >= atOnce || (openEach.get(who) ?? 0) >= MAX_AT_ONCE_EACH || total >= daily.total || used >= daily.each) return refuse(429);
     total++;
     each.set(who, used + 1);
     lately.set(who, recent + 1);
     if (total === daily.total / 2 || total === daily.total) console.error(`plan: ${total} requests today, of ${daily.total}`);
     open++;
+    openEach.set(who, (openEach.get(who) ?? 0) + 1);
     try {
       const answer = await limitsFrom(text, { key, ...upstream });
       if (lang === 'en') answer.quotes = await inEnglish(answer.quotes, { key, ...upstream });
@@ -215,6 +222,7 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
       refuse(502); // never only what plain code found: that would drop a limit such as "I can't stand"
     } finally {
       open--;
+      if (openEach.get(who) > 1) openEach.set(who, openEach.get(who) - 1); else openEach.delete(who);
     }
   };
 }

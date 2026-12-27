@@ -4,6 +4,7 @@ class Mic extends AudioWorkletProcessor {
   filled = 0;
   sum = 0;
   count = 0;
+  last = 0;
   phase = 0;
   process([[channel]]) {
     if (!channel) return true;
@@ -11,11 +12,14 @@ class Mic extends AudioWorkletProcessor {
       this.sum += sample;
       this.count++;
       this.phase += 16000;
-      if (this.phase < sampleRate) continue;
-      this.phase -= sampleRate;
-      this.out[this.filled++] = Math.max(-1, Math.min(1, this.sum / this.count)) * 32767;
-      this.sum = this.count = 0;
-      if (this.filled === this.out.length) { this.port.postMessage(this.out.slice().buffer); this.filled = 0; }
+      // More than once for a headset at 8 kHz, or the speech would arrive at double speed
+      while (this.phase >= sampleRate) {
+        this.phase -= sampleRate;
+        if (this.count) this.last = this.sum / this.count;
+        this.out[this.filled++] = Math.max(-1, Math.min(1, this.last)) * 32767;
+        this.sum = this.count = 0;
+        if (this.filled === this.out.length) { this.port.postMessage(this.out.slice().buffer); this.filled = 0; }
+      }
     }
     return true;
   }

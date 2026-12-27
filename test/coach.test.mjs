@@ -192,3 +192,17 @@ test('two questions right after the last repetition do not replay the move', () 
     assert.equal(second.segments[0].reps.length, 0, id);
   }
 });
+
+test('a question in the gentle ankle stretch leaves both feet the same', () => {
+  const start = buildTimeline(['ankle_stretch'], length, { pace: 'gentle' });
+  const [move] = start.segments;
+  for (let t = move.repsAt + 0.1; t < move.repsEnd; t += 0.7) {
+    const next = buildTimeline(['ankle_stretch'], length, { ...carryOn(move, t), pace: 'gentle' }).segments[0];
+    const again = buildTimeline(['ankle_stretch'], length, { ...carryOn(next, next.start), pace: 'gentle' }).segments[0]; // a second question at once
+    const before = move.reps.filter((r) => r.end <= t);
+    for (const { reps } of [next, again]) {
+      const feet = [0, 1].map((side) => [...before, ...reps].filter((r) => r.set % 2 === side).length);
+      assert.equal(feet[0], feet[1], `at ${t.toFixed(1)}: ${feet}`);
+    }
+  }
+});

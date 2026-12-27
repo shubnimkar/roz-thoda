@@ -62,7 +62,7 @@ flow('23 profile keeps coach and pace, and shows no false day', { last: { day: d
 });
 flow('24 forget everything keeps what rests today', { last: { day: day(0), moves: ['neck_turn'], sore: [{ place: 'arm', part: 'arm' }] } }, async (p) => {
   await p.profile(); await p.locator('.panel button').last().click(); await p.until('forget'); await p.press(0); await p.until('home'); eq('gone', await p.evaluate(() => [localStorage.health, localStorage.coach, localStorage.pace].map((x) => x ?? null)), [null, null, null]);
-  const l = await last(p); eq('arm rests until tomorrow', [l.moves, l.sore, l.once], [[], [{ place: 'arm', part: 'arm' }], true]); await p.reload(); await p.waitForTimeout(600); eq('after a reload', await note(p), 'Resting: Arm'); await p.press(1); await p.until('health');
+  const l = await last(p); eq('arm rests until tomorrow', [l.moves, l.sore], [[], [{ place: 'arm', part: 'arm', once: true }]]); await p.reload(); await p.waitForTimeout(600); eq('after a reload', await note(p), 'Resting: Arm'); await p.press(1); await p.until('health');
 });
 flow('25 sore is only cleared by the question', { last: { day: day(0), moves: [], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => {
   await p.profile(); await p.locator('.panel button', { hasText: 'How is it now?' }).click(); await p.until('check'); await p.press(1); await p.until('followup'); eq('kept until answered', (await last(p)).sore.length, 1); await p.press(1); await p.until('ask'); eq('still sore', (await last(p)).sore.length, 1);
@@ -96,7 +96,7 @@ flow('32 chest pain in the profile cannot be stepped around', {}, async (p) => {
   await tapText(p, 'without the mic'); await p.until('ask'); await p.press(0); await p.until('plan');
   const moves = await p.locator('#list ol li').allTextContents(); eq('seated only', moves.some((m) => /squat|Calf|Side|Wall/.test(m)), false);
 });
-flow('33 forget keeps a sore part from yesterday too', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.profile(); await p.locator('.panel button').last().click(); await p.until('forget'); await p.press(0); await p.until('home'); const l = await last(p); eq('knee', [l.day, l.sore, l.once], [day(0), [{ place: 'leg', part: 'knee' }], true]); });
+flow('33 forget keeps a sore part from yesterday too', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.profile(); await p.locator('.panel button').last().click(); await p.until('forget'); await p.press(0); await p.until('home'); const l = await last(p); eq('knee', [l.day, l.sore], [day(0), [{ place: 'leg', part: 'knee', once: true }]]); });
 flow('34 pain and danger said while a tap waits', { plan: () => ({ ...L({ tired: true }, { tired: 'tired' }), delay: 900 }) }, async (p) => { await toAsk(p); await p.hear('I am tired'); await p.press(0); await p.waitForTimeout(300); await p.hear('very tired'); await p.waitForTimeout(1000); await p.hear('my head hurts'); await p.waitForTimeout(1300); eq('rest', await resting(p), true); });
 flow('35 half of "help me", a tap and no server', { noisy: true, plan: () => ({ status: 503, limits: {} }) }, async (p) => { await toAsk(p); await p.hear('help me', false); await p.press(0); await p.until('help', 1500); });
 flow('36 a sore part said is kept when they go back at once', {}, async (p) => { await toAsk(p); await p.hear('my knee hurts'); await p.press(1); await p.until('home'); eq('saved', (await last(p)).sore, [{ place: 'leg', part: 'knee' }]); });
@@ -170,7 +170,7 @@ flow('dizzy, then Help, then by mistake', {}, async (p) => {
   await toAsk(p); await p.hear('I feel dizzy'); await p.until('dizzy'); await tapText(p, 'Get help'); await p.until('help'); await tapText(p, 'by mistake'); await p.until('home'); eq('rests', await resting(p), true);
 });
 flow('a wrongly heard "dizzy" can be taken back at once', {}, async (p) => {
-  await toAsk(p); await p.hear("I can't see", false); await p.until('dizzy'); await tapText(p, 'by mistake'); await p.until('check'); eq('no rest', await resting(p), false);
+  await toAsk(p); await p.hear('चक्कर', false); await p.until('dizzy'); await p.waitForTimeout(1300); await tapText(p, 'by mistake'); await p.until('check'); eq('no rest', await resting(p), false);
 });
 flow('old health answers without a date are asked again', { health: { seatedOnly: true } }, async (p) => { await p.press(1); await p.until('health'); eq('unsteady kept', await p.locator('#list :checked').getAttribute('value'), 'unsteady'); });
 flow('an example on the main screen still asks what is sore', {}, async (p) => {
@@ -185,9 +185,9 @@ flow('arm pain offers Get help, and pain elsewhere says sit down', {}, async (p)
 flow('"I am done" pauses, then finishes', {}, async (p) => { await go(p); await p.hear("I'm done"); await p.until('paused'); await p.on2(); await p.hear('finish here'); await p.until('done'); });
 flow('good news about the back does not clear the knee', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.enter(); await p.until('followup'); await p.on2(); await p.hear('my back is fine'); await p.until('ask'); eq('knee kept', (await last(p)).sore.length, 1); });
 
-flow('a lost mic pauses once and says why, and Resume tries it again', {}, async (p) => {
+flow('a lost mic pauses once and says why, and it is kept if it comes back before Resume', {}, async (p) => {
   await go(p); await p.evaluate(() => { window.deaf = true; window.ws.onclose({ code: 1006 }); }); await p.until('paused', 8000); eq('why', /can't hear you now/.test(await note(p)), true);
-  await p.evaluate(() => { window.deaf = false; }); await p.press(0); await p.until('moving'); await p.on2(); eq('hears again', await p.hear('stop'), true); await p.until('paused');
+  await p.evaluate(() => { window.deaf = false; window.ws?.onclose({ code: 1006 }); }); await p.on2(); await p.press(0); await p.until('moving'); await p.on2(); eq('hears again', await p.hear('stop'), true); await p.until('paused');
 });
 flow('no mic allowed: the session is not paused for that', { mic: 'deny' }, async (p) => { await p.press(0); await p.until('check'); await p.press(0); await p.until('ask'); await p.waitForTimeout(700); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(5000); eq('goes on', await p.screen(), 'moving'); });
 flow('a second stop in the same sentence, after Resume', {}, async (p) => {

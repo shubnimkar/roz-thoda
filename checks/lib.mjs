@@ -82,7 +82,7 @@ export async function open(browser, o = {}) {
       const t = out.stream.getTracks()[0]; const stop = t.stop.bind(t); t.stop = () => { window.micLive--; stop(); };
       return out.stream;
     };
-    class WS { static OPEN = 1; constructor(u) { this.url = u; this.readyState = 1; window.ws = this; window.wsPlayed = window.played.length; setTimeout(() => { if (!window.deaf) this.onmessage?.({ data: '{"ready":true}' }); }, 50); } send() {} close() { this.readyState = 3; if (window.ws === this) window.ws = null; } }
+    class WS { static OPEN = 1; constructor(u) { this.url = u; this.readyState = 1; window.ws = this; window.wsPlayed = window.played.length; let got = 0; setTimeout(() => { if (!window.deaf) this.onmessage?.({ data: '{"ready":true}' }); }, 50); const here = setInterval(() => { if (this.readyState !== 1) return clearInterval(here); if (window.frozen) return; if (!window.stuck) got = this.sent; this.onmessage?.({ data: JSON.stringify({ here: 1000, got }) }); }, 1000); } sent = 0; send(data) { this.sent += data.byteLength ?? 0; } close() { this.readyState = 3; if (window.ws === this) window.ws = null; } }
     window.WebSocket = WS;
     window.hear = (text, final = true) => { if (!window.ws) return false; window.ws.onmessage({ data: JSON.stringify({ text, final }) }); return true; };
   }, { ...o, plan: undefined });

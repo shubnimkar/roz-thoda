@@ -23,6 +23,7 @@ People who chose to talk can also answer aloud (ours). Plain code decides, never
 
 - Only a whole sentence that clearly says no goes on, such as "no", "नहीं, सब ठीक है" or "नाही". The coach says "Okay, none of those today", so that a mishearing is noticed.
 - Any danger word or dizziness opens Help at once, also in "no chest pain". So does a bare "yes".
+- A "yes" or an illness said aloud counts more than a tap on "No" just after it.
 - Anything else, such as "okay", "start" or "I'm fine", or 15 seconds of silence, is asked once more. After that the mic closes and only a tap counts.
 
 Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
@@ -37,7 +38,7 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | Pain, but not where | It asks which part. No session until they say. Somewhere else or all over means rest today |
 | Must stay seated | Seated moves only |
 | Tired or no mood | Gentle pace, 3 minutes at most. No mini-squats, calf raises or wall press-ups, unless nothing easier is left |
-| Two minutes or less | Seated moves only, because getting up and sitting down would be most of it |
+| Two minutes or less | Seated moves only, because getting up and sitting down would be most of it. If every seated move uses a sore area, a short standing one |
 | No time | 3 minutes, or the minutes they give. "Meeting in five minutes" leaves 2 minutes to get there |
 | Must be quiet | No voice. Only the lines for help, dizziness and leg pain are still spoken. A session can also be started without sound |
 | Office or tight clothes | No mini-squats or ankle stretch |
@@ -45,7 +46,7 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | No sturdy chair | No session until there is one, because the steps for leg pain need it |
 | Ill, for example a fever | No session. Rest today |
 
-If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", that day's session is a light one (ours). A sore place is asked about however long ago it was (ours). This is remembered only on the person's own phone.
+If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", every session that day is a light one, also after closing the app (ours). A sore place is asked about however long ago it was (ours). This is remembered only on the person's own phone.
 
 ## During a session
 
@@ -54,15 +55,16 @@ Plain code catches these words, never the model. The red button always works.
 | What happens | What the app does |
 |---|---|
 | "Stop", and "enough", "no more", "नको" or "रहने दो" said alone | Pauses. The person can resume |
-| The mic is lost for 4 seconds, when they chose to talk | Pauses, and the coach and the screen say why (ours). They can go on by touch |
-| Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
+| The mic is lost for 4 seconds, when they chose to talk. A server that freezes with the connection open is noticed after up to 6 seconds, so the pause comes within about 10 | Pauses, and the coach and the screen say why (ours). Short losses in a row are added up. Resume then goes on without the mic |
+| Chest pain, a heart attack, trouble breathing, choking, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |
 | Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |
 | Knee locks, gives way or is swollen | The same steps as leg pain, and the screen says to finish and see a doctor today if it locks, gives way, is badly swollen or can't take weight |
-| Arm, back or neck pain | Stops that move and skips every move that uses the area. The screen offers Get help, because heart pain can spread there |
+| Arm, back or neck pain | Stops that move and skips every move that uses the area. The screen offers Get help, also when a leg hurts too, because heart pain can spread there |
 | An injury without the word pain, such as "my knee buckled", "twisted my ankle" or "कमर अकड़ गई" | The same as pain there |
-| Pain, but not where, for example "cramp" | Stops, and asks which part |
+| Pain, but not where, for example "cramp" | Stops, and asks which part, also when another part is resting already |
+| Ill, for example "I have a fever" | Ends the session. Rest today. Common words are caught by plain code, so also when Sarvam 105B does not answer |
 | Headache, stomach ache, or pain somewhere else or all over | "Sit or lie down now." Ends the session. Rest today (ours) |
 
 ### Changing the session in the middle (ours)
@@ -72,6 +74,7 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 - Pain, danger and stop are checked first, by plain code. What the model says about sore places is ignored here.
 - A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area.
 - Without a chair the session ends until there is one, because the steps for leg pain need it.
+- "Slower" makes a paused session slower but does not start it: it may be about the TV. Only "start" and the like go on.
 - An arm or leg that has "fallen asleep" stops the move like pain there. "Numb" opens Help.
 - The mic can hear the coach in the same sentence. Any pain still stops the move at once, but the coach's own line, such as "turn your head", does not count as the sore place. If no place is left, the app asks which part hurts.
 - If the model says the person is ill, the session ends and we rest today.
@@ -80,6 +83,7 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 ### Notes
 
 - "My chest hurts" is always a danger word, never a sore area.
+- When something said opens a screen, taps are ignored for about a second, because they were meant for the screen before. On Help only "I pressed this by mistake" waits, the call button does not.
 - "I pressed this by mistake" on the Help screen goes back to the safety question, never straight to the session. If they were already resting, it goes back to rest.
 - "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
 - On the question screen, "I helped my mother" and "no help at home today" do not open Help. "Help me", "I fell", "I can't get up" and every other danger word still do. "I fell behind on work" and "I can't move my meeting" can open it too, on purpose: a fall must not wait for the end of the sentence. While moving, all of them open it.
