@@ -73,6 +73,7 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 - A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area.
 - Without a chair the session ends until there is one, because the steps for leg pain need it.
 - An arm or leg that has "fallen asleep" stops the move like pain there. "Numb" opens Help.
+- The mic can hear the coach in the same sentence. Any pain still stops the move at once, but the coach's own line, such as "turn your head", does not count as the sore place. If no place is left, the app asks which part hurts.
 - If the model says the person is ill, the session ends and we rest today.
 - If nothing suitable is left, the session ends.
 

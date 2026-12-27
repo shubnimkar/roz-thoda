@@ -6,7 +6,7 @@ import { startMic, stopMic, wakeMic } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
 import { COACHES, TEXT } from './text.js';
-import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, isEnough, safetyAnswer, wants } from './words.js';
+import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, isEnough, safetyAnswer, wants, withoutLine } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const main = document.querySelector('main');
@@ -558,6 +558,12 @@ function withoutCoach(text) {
   return words.join(' ');
 }
 
+// The same for where it hurts, but only whole pieces of the coach's lines: a single "neck" can be theirs
+function withoutLines(text) {
+  const { t } = now();
+  return session.timeline.events.filter((e) => e.t <= t && e.t > t - 14).reduce((left, e) => withoutLine(left, e.key, say(e.key)), text);
+}
+
 // The words of an answer count only while it is said and just after. They have a "no" in them, and "no wall here" must get through
 function ownWords(text, short = 3) {
   const { t } = session ? now() : {};
@@ -953,6 +959,8 @@ function act(text, final) {
   }
   if (ASKS.includes(screen)) return collect(text, final);
   if (!final || (!kind && isOwnVoice(text, screen))) return;
+  const theirs = session && kind === 'pain' ? withoutLines(text) : text; // "Turn your head" must not make the head sore
+  if (theirs !== text) place = understand(theirs).place;
   if (screen === 'plan') {
     if (hasFever(text)) {
       noteSore(text);
@@ -969,13 +977,13 @@ function act(text, final) {
     }
     if ((left?.unload ? kind === 'seated' : isGo(text)) && left?.moves.length && !loading) goOn();
     else if (kind === 'pain' && places(text).some((p) => !sore.includes(p))) alsoHurts(text);
-  } else if ((kind === 'pain' || screen === 'where') && isElsewhere(text)) {
-    addSore(places(text));
-    if (isKnee(text)) knee = true;
+  } else if ((kind === 'pain' || screen === 'where') && isElsewhere(theirs)) {
+    addSore(places(theirs));
+    if (isKnee(theirs)) knee = true;
     endSession('rest');
   } else if (place && (kind === 'pain' || screen === 'where')) {
-    addSore(places(text));
-    if (isKnee(text)) knee = true;
+    addSore(places(theirs));
+    if (isKnee(theirs)) knee = true;
     hurts(place);
   } else if (kind === 'pain') show('where');
   else if (kind === 'slower' && ['moving', 'paused'].includes(screen)) { slowDown(); if (screen === 'paused') resume(); }

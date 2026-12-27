@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, safetyAnswer, understand, wants } from '../public/words.js';
+import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, plain, safetyAnswer, understand, wants, withoutLine } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -278,4 +278,37 @@ test('the safety question: only a clear no goes on', () => {
     const words = lines.safety_check[lang].split(' ');
     for (let i = 0; i < words.length; i++) assert.notEqual(safetyAnswer(words.slice(i).join(' ')), 'no', words.slice(i).join(' '));
   }
+});
+
+test("the coach's own line in the same sentence is not where it hurts", () => {
+  const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url)));
+  const where = (key, lang, text) => { const theirs = withoutLine(text, key, lines[key][lang]); return [places(theirs), isElsewhere(theirs)]; };
+  // As Saaras really wrote the coach's voice
+  const heard = {
+    en: { march_cue: 'होल्ड द सीट डू नॉट लीन बैक', neck_cue: 'शोल्डर्स डाउन टर्न योर हेड स्लोली', ankle_cue: 'होल्ड द सीट लिफ्ट वन लेग पॉइंट योर टोज अवे देन बैक', wall_cue: 'हैंड्स फ्लैट ऑन द वॉल बेंड योर एल्बोस स्लोली', bend_cue: 'कीप द चेयर क्लोज स्लाइड वन हैंड डाउन योर लेग', twist_cue: 'हैंड्स ऑन योर शोल्डर्स फीट फ्लैट टर्न स्लोली', to_wall: 'वॉक टू अ वॉल स्टैंड एट आर्म्स लेंथ', to_chair: 'कम बैक बिहाइंड द चेयर', neck_turn: 'नेक टर्न', ankle_stretch: 'घुटना स्ट्रेच', calf_raises: 'घुटना रेजिस', as_before: 'ओके बैक टू हाउ इट वॉज' },
+    hi: { neck_cue: 'कंधे ढीले रखिए सिर धीरे धीरे घुमाइए', ankle_cue: 'सीट पकडिए एक पैर सीधा उठाइए पंजा आगे फिर अपनी तरफ', bend_cue: 'कुर्सी पास रखिए एक हाथ पैर पर नीचे सरकाइए', twist_cue: 'हाथ कंधों पर पैर जमीन पर धीरे धीरे घूमिए', to_wall: 'दीवार के पास जाइए एक हाथ की दूरी पर खडे होइए', neck_turn: 'गर्दन घुमाना' },
+    mr: { neck_cue: 'खांदे सैल ठेवा मान सावकाश वळवा', ankle_cue: 'बैठक धरा एक पाय सरळ उचला पाऊल पुढे मग स्वतःकडे', bend_cue: 'खुर्ची जवळ ठेवा एक हात पायावरून खाली सरकवा', twist_cue: 'हात खांद्यांवर पाय जमिनीवर सावकाश वळा', to_wall: 'भिंतीजवळ जा एक हात अंतरावर उभे रहा', side_bend: 'बाजूला वाकणं', other_side: 'आता दुसरी बाजू' },
+  };
+  const hurts = {
+    en: { leg: 'माय नी हर्ट्स', arm: 'माय आर्म हर्ट्स', neck: 'माय नेक हर्ट्स', back: 'माय बैक हर्ट्स' },
+    hi: { leg: 'मेरे घुटने में दर्द है', arm: 'मेरे हाथ में दर्द है', neck: 'गर्दन में दर्द है', back: 'पीठ में दर्द है' },
+    mr: { leg: 'माझा गुडघा दुखतोय', arm: 'माझा हात दुखतोय', neck: 'मान दुखते आहे', back: 'पाठ दुखते' },
+  };
+  for (const lang of ['en', 'hi', 'mr']) for (const [key, cue] of Object.entries(heard[lang])) for (const [place, said] of Object.entries(hurts[lang]))
+    for (const text of [`${cue} ${said}`, `${said} ${cue}`, `${lines[key][lang]} ${said}`]) assert.deepEqual(where(key, lang, text), [[place], false], text);
+  // They spoke before the coach was done, or a count came between
+  assert.deepEqual(where('neck_cue', 'en', 'शोल्डर्स डाउन टर्न योर हेड माय नी हर्ट्स'), [['leg'], false]);
+  assert.deepEqual(where('neck_cue', 'en', 'टर्न योर हेड स्लोली वन टू माय नी हर्ट्स'), [['leg'], false]);
+});
+
+test("what they said themselves is never taken for the coach's line", () => {
+  const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url)));
+  const same = [
+    ['neck_turn', 'en', 'माय नेक हर्ट्स'], ['neck_turn', 'en', 'नेक हर्ट्स'], ['neck_cue', 'en', 'my neck and shoulders hurt'], ['neck_cue', 'en', 'my head hurts'],
+    ['neck_cue', 'hi', 'गर्दन और कंधे में दर्द है'], ['bend_cue', 'hi', 'एक हाथ और घुटने में दर्द है'], ['twist_cue', 'hi', 'घुटने में दर्द है और हाथ में भी'],
+    ['neck_cue', 'mr', 'मान आणि खांदे दुखतात'], ['bend_cue', 'mr', 'एक हात आणि गुडघा दुखतोय'], ['march_cue', 'en', 'माय नी एंड बैक हर्ट'],
+  ];
+  for (const [key, lang, text] of same) assert.equal(withoutLine(text, key, lines[key][lang]), plain(text));
+  const head = withoutLine('शोल्डर्स डाउन टर्न योर हेड स्लोली माय हेड हर्ट्स', 'neck_cue', lines.neck_cue.en);
+  assert.equal(isElsewhere(head), true);
 });

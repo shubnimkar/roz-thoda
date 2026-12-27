@@ -216,6 +216,38 @@ export const isGo = (heard) => {
   return !text.replace(go, ' ').replace(new RegExp(WITH_GO.source, 'g'), ' ').trim();
 };
 
+// The coach's English lines that name a body part, as Saaras writes them. Hindi and Marathi come back as they are in lines.json
+const AS_HEARD = {
+  march_cue: 'होल्ड द सीट. डू नॉट लीन बैक',
+  neck_cue: 'शोल्डर्स डाउन. टर्न योर हेड स्लोली',
+  ankle_cue: 'होल्ड द सीट. लिफ्ट वन लेग. पॉइंट योर टोज अवे देन बैक',
+  wall_cue: 'हैंड्स फ्लैट ऑन द वॉल. बेंड योर एल्बोस स्लोली',
+  bend_cue: 'कीप द चेयर क्लोज. स्लाइड वन हैंड डाउन योर लेग',
+  twist_cue: 'हैंड्स ऑन योर शोल्डर्स. फीट फ्लैट. टर्न स्लोली',
+  to_wall: 'वॉक टू अ वॉल. स्टैंड एट आर्म्स लेंथ',
+  to_chair: 'कम बैक बिहाइंड द चेयर',
+  neck_turn: 'नेक टर्न',
+  ankle_stretch: 'घुटना स्ट्रेच', // heard as "knee"
+  calf_raises: 'घुटना रेजिस',
+  as_before: 'ओके. बैक टू हाउ इट वॉज',
+};
+
+// What is left without a line the coach just said, to find where it hurts. Takes out a whole sentence of it, or its first
+// three words or more when they spoke over it. Shorter bits stay: "एक हाथ" and "neck" can be theirs
+export function withoutLine(heard, key, line) {
+  let text = ` ${plain(heard)} `;
+  for (const sentence of [line, AS_HEARD[key] ?? ''].flatMap((l) => l.split(/[.।]/))) {
+    const words = plain(sentence).split(' ');
+    for (let n = words.length; n >= Math.min(3, words.length) && n > 1; n--) {
+      const part = ` ${words.slice(0, n).join(' ')} `;
+      if (!text.includes(part)) continue;
+      text = text.replaceAll(part, ' ');
+      break;
+    }
+  }
+  return text.trim();
+}
+
 export const isEcho = (heard, known) => plain(heard).split(' ').every((word) => known.has(word));
 
 // The daily safety question, answered aloud: 'help', 'ill', 'no', or null when it is not clear.
