@@ -1,5 +1,5 @@
 // What we remember from last time, only on this phone: { day, moves, movedOn, sore: [{ place, part }] }.
-// movedOn: the day of those moves, which can be before day. once: forget all of it tomorrow.
+// movedOn: the day of those moves, which can be before day. once, on a sore place: forget it tomorrow.
 const KEEP_DAYS = 14; // the moves. A sore place is kept until they say it is better
 const PLACE_OF = { knee: 'leg', leg: 'leg', arm: 'arm', back: 'back', neck: 'neck' };
 
@@ -11,21 +11,21 @@ const daysFrom = (day, now) => Math.round((Date.parse(dayOf(now)) - Date.parse(d
 
 const dayName = (days) => ['today', 'yesterday'][days] ?? 'earlier';
 
-// { when: 'today' | 'yesterday' | 'earlier' | null, moves, moved, sore }, moved says when like when does. Anything broken or from the future is nothing.
+// { when: 'today' | 'yesterday' | 'earlier' | null, moves, moved, sore }, moved says when like when does. Anything broken is nothing. A day in the future means the phone's date went back: then only the sore places count.
 export function recall(saved, now) {
   const last = parse(saved);
   const days = daysFrom(typeof last?.day === 'string' ? last.day : '', now);
   const nothing = { when: null, moves: [], moved: null, sore: [] };
-  if (!(days >= 0) || (last.once && days > 0)) return nothing;
-  const sore = Array.isArray(last.sore) ? last.sore.filter((s) => s && Object.hasOwn(PLACE_OF, s.part) && PLACE_OF[s.part] === s.place) : [];
-  if (days > KEEP_DAYS) return sore.length ? { ...nothing, when: 'earlier', sore } : nothing;
+  if (Number.isNaN(days) || (last.once === true && days !== 0)) return nothing;
+  const sore = Array.isArray(last.sore) ? last.sore.filter((s) => s && !(s.once && days !== 0) && Object.hasOwn(PLACE_OF, s.part) && PLACE_OF[s.part] === s.place) : [];
+  if (days > KEEP_DAYS || days < 0) return sore.length ? { ...nothing, when: 'earlier', sore } : nothing;
   const moves = Array.isArray(last.moves) ? last.moves : [];
   return { when: dayName(days), moves, moved: moves.length ? dayName(daysFrom(typeof last.movedOn === 'string' ? last.movedOn : last.day, now)) : null, movedOn: last.movedOn ?? last.day, sore };
 }
 
-// places: like ['leg']. knee: they really said knee.
-export const record = (now, { moves, movedOn = dayOf(now), places, knee, once }) => JSON.stringify({
-  day: dayOf(now), moves, movedOn, once, sore: places.map((place) => ({ place, part: place === 'leg' && knee ? 'knee' : place })),
+// places: like ['leg']. knee: they really said knee. once: the places to forget tomorrow.
+export const record = (now, { moves, movedOn = dayOf(now), places, knee, once = [] }) => JSON.stringify({
+  day: dayOf(now), moves, movedOn, sore: places.map((place) => ({ place, part: place === 'leg' && knee ? 'knee' : place, ...(once.includes(place) && { once: true }) })),
 });
 
 // It feels better: forget that place and keep the rest

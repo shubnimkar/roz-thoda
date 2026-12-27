@@ -92,6 +92,7 @@ main:not(.counting) #count, main:not([data-screen=moving]) :is(#count, #of) { di
 #heard, #ear { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #heard + #ear { font-weight: 600; } #heard:not(:empty) + #ear { font-size: 17px; font-weight: 400; }
 [data-screen=moving] #voice { min-height: 84px; } [data-screen=moving] #ear { -webkit-line-clamp: 3; } [data-screen=moving] #heard { -webkit-line-clamp: 1; } [data-screen=moving] #heard:not(:empty) + #ear { -webkit-line-clamp: 2; }
+[data-screen=moving] #ear.answer { -webkit-line-clamp: 7 !important; } /* what the coach answered, as long as it is said */
 
 .actions { display: grid; gap: 8px; padding-block: 12px max(20px, env(safe-area-inset-bottom)); }
 .actions button { min-height: 60px; font-size: 20px; line-height: 1.15; padding: 6px 12px; }
@@ -187,6 +188,17 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   .sunny[data-screen=home] #note { font-size: 17px; } #list .coaches svg { height: 96px; }
   [data-screen=where] .actions { grid-template-columns: 1fr 1fr; }
   #list .chips label { padding: 6px 12px; min-height: 44px; } main[data-screen=ask] h1 { font-size: 28px; }
+}
+/* Large print: a phone with the page at 150%, or a very small one. The words and every button come before the figure */
+@media (orientation: portrait) and (max-height: 500px) {
+  header { min-height: 40px; padding-block: 0; }
+  .words { padding-block: 6px 4px; } .actions { gap: 6px; padding-block: 6px 8px; } .actions button { min-height: 46px; font-size: 16px; padding: 4px 8px; } .actions button.quiet { min-height: 40px; }
+  #voice, [data-screen=moving] #voice { min-height: 40px; padding-block: 4px; font-size: 15px; } #voice i { height: 22px; }
+  main:not([data-screen=moving]) #ear { -webkit-line-clamp: 2; } #heard { font-size: 16px; -webkit-line-clamp: 1; } #heard:not(:empty) + #ear { font-size: 15px; }
+  [data-screen=check] h1 { font-size: 20px; } main:is([data-screen=check], [data-screen=eased]) #note { font-size: 15px; line-height: 1.2; margin-top: 2px; }
+  [data-screen=eased] #stage { min-height: 0; overflow: hidden; } [data-screen=eased] .words { min-height: 0; } [data-screen=eased] h1 { font-size: 22px; }
+  [data-screen=moving] #stage { min-height: 70px; } [data-screen=moving] #prog { padding-top: 6px; } [data-screen=moving] .words { min-height: 104px; } #count { font-size: 76px; }
+  [data-screen=moving] h1 { font-size: 21px; } [data-screen=moving] #note, #of { font-size: 16px; margin-top: 2px; } [data-screen=moving] .actions button { min-height: 52px; } [data-screen=moving] .stop { font-size: 24px; } [data-screen=moving] .actions .soft { font-size: 15px; padding-inline: 4px; }
 }
 /* A phone or small tablet held sideways: the coach on the left, everything else on the right */
 @media (orientation: landscape) and (width < 900px), (orientation: landscape) and (height < 460px) {

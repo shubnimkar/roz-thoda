@@ -36,6 +36,15 @@ const server = createServer(async (req, res) => {
     else res.setHeader('Cache-Control', 'no-cache');
     if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) return res.writeHead(304).end();
     const body = await readFile(file);
+    // Safari plays sound only from a server that can give a part of it
+    res.setHeader('Accept-Ranges', 'bytes');
+    const [, from, to] = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/) ?? [];
+    if (from || to) {
+      const start = from ? Number(from) : Math.max(0, size - Number(to));
+      const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
+      if (start > end) return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+      return res.writeHead(206, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Range': `bytes ${start}-${end}/${size}` }).end(body.subarray(start, end + 1));
+    }
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
   } catch {
     res.writeHead(404).end('Not found');

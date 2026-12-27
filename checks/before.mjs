@@ -2,7 +2,7 @@ import { L, day, eq, flow, labels, last, note, played, resting, tell, toAsk } fr
 
 const asksWhere = (p) => p.waitForFunction(() => document.querySelector('main').dataset.status === 'whereSore' && window.ws, null, { timeout: 7000 });
 flow('mic opens only after the question; answer sent once after a pause; start by voice', { lang: 'hi', long: 'ask', plan: () => L({ tired: true }, { tired: '<img src=x onerror=alert(1)>थक गया' }) }, async (p) => {
-  await p.enter(); await p.until('ask'); eq('mic closed during question', await p.evaluate(() => !!window.ws || !!window.micAsked), false);
+  await p.enter(); await p.until('ask'); eq('mic closed during question', await p.evaluate(() => !!window.ws || window.micLive > 0), false); // not "never asked": on a slow computer it was open on the screen before
   eq('ear quiet during question', await p.ear(), '');
   await p.on2(); await p.hear('बहुत', false); await p.hear('बहुत थक'); await p.waitForTimeout(700); await p.hear('गया हूँ');
   await p.waitForTimeout(700); eq('not sent early', p.asked, []);

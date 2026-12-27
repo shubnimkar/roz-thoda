@@ -1,6 +1,8 @@
 // The microphone. onText(text, final) gets the words, onState(true or false) says if we can hear.
 const BYTES_PER_SECOND = 32000;
 const MAX_LATE = 1.5; // seconds of sound that may wait to be sent
+const MAX_BEHIND = 3; // seconds of sound that may be on the way to the server
+const SILENT_MS = 6000; // without a word from the server the connection is lost
 let mic = null;
 
 export async function startMic(lang, onText, onState) {
@@ -8,7 +10,7 @@ export async function startMic(lang, onText, onState) {
   if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   const ctx = new AudioContext(); // its own clock, so we still hear while the session is paused
-  const me = { stream, ctx, socket: null, retry: 0, timer: null, late: false, again: null };
+  const me = { stream, ctx, socket: null, retry: 0, timer: null, late: false, behind: false, sent: 0, again: null };
   mic = me;
   try {
     await ctx.audioWorklet.addModule('mic-worklet.js');
@@ -22,7 +24,9 @@ export async function startMic(lang, onText, onState) {
       const wasLate = me.late;
       me.late = socket.bufferedAmount > (wasLate ? 0.3 : MAX_LATE) * BYTES_PER_SECOND;
       if (me.late !== wasLate) tell();
-      if (!me.late) socket.send(data);
+      if (me.late || me.behind) return;
+      socket.send(data);
+      me.sent += data.byteLength;
     };
   } catch (e) {
     stopMic();
@@ -34,7 +38,7 @@ export async function startMic(lang, onText, onState) {
 
   // Phones may keep this clock stopped, and then we hear nothing: say so
   let ready = false;
-  const tell = () => { if (mic === me) onState(ready && !me.late && !track.muted && ctx.state === 'running'); };
+  const tell = () => { if (mic === me) onState(ready && !me.late && !me.behind && !track.muted && ctx.state === 'running'); };
   ctx.onstatechange = () => { if (ready) tell(); };
   ctx.resume().catch(() => {});
 
@@ -43,7 +47,8 @@ export async function startMic(lang, onText, onState) {
     if (mic !== me) return;
     const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen?lang=${lang}`);
     me.socket = socket;
-    me.late = false;
+    me.late = me.behind = false;
+    me.sent = 0;
     // The server says every few seconds that it is still there. A dead network closes nothing, so silence means lost
     const waitFor = (ms) => { clearTimeout(me.timer); me.timer = setTimeout(() => lost(), ms); };
     const lost = (code) => {
@@ -60,8 +65,13 @@ export async function startMic(lang, onText, onState) {
     socket.onmessage = ({ data }) => {
       if (mic !== me || me.socket !== socket) return;
       const message = JSON.parse(data);
-      if (message.here) return ready ? waitFor(3 * message.here) : undefined; // before that, the first wait counts
-      if (message.ready) { clearTimeout(me.timer); me.retry = 0; ready = true; tell(); } else onText(message.text, message.final);
+      if (message.here) {
+        const behind = me.sent - message.got > MAX_BEHIND * BYTES_PER_SECOND; // a slow network: "stop" would arrive too late
+        if (behind !== me.behind) { me.behind = behind; tell(); }
+        if (ready) waitFor(SILENT_MS); // before that, the first wait counts
+        return;
+      }
+      if (message.ready) { waitFor(SILENT_MS); me.retry = 0; ready = true; tell(); } else onText(message.text, message.final);
     };
     socket.onclose = ({ code }) => lost(code);
   };

@@ -62,8 +62,8 @@ test('moves keep their own day when only something sore was noted later', () => 
 });
 
 test('after "forget everything", what rests today is gone tomorrow', () => {
-  const saved = record(at(2026, 5, 3), { moves: [], places: ['leg'], knee: true, once: true });
-  assert.equal(recall(saved, at(2026, 5, 3, 23)).sore.length, 1);
+  const saved = record(at(2026, 5, 3), { moves: [], places: ['leg', 'arm'], knee: true, once: ['leg', 'arm'] });
+  assert.equal(recall(saved, at(2026, 5, 3, 23)).sore.length, 2);
   assert.equal(recall(saved, at(2026, 5, 4)).sore.length, 0);
 });
 
@@ -75,4 +75,14 @@ test('blocked storage still remembers until the app is closed', () => {
   delete store.last;
   assert.equal(store.last, undefined);
   if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
+});
+
+test('only the sore places from before "forget everything" are gone tomorrow', () => {
+  const saved = record(at(2026, 5, 3), { moves: ['neck_turn'], places: ['leg', 'arm'], knee: true, once: ['leg'] });
+  assert.deepEqual(recall(saved, at(2026, 5, 4)).sore, [{ place: 'arm', part: 'arm' }]);
+  assert.deepEqual(recall('{"day":"2026-06-03","moves":[],"once":true,"sore":[{"place":"leg","part":"leg"}]}', at(2026, 5, 4)).sore, []); // saved by an earlier version
+});
+
+test("a sore place is still asked about when the phone's date went back", () => {
+  assert.deepEqual(recall(knee(at(2026, 5, 3)), at(2026, 5, 2)), { when: 'earlier', moves: [], moved: null, sore: [{ place: 'leg', part: 'knee' }, { place: 'neck', part: 'neck' }] });
 });
