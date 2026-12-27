@@ -128,7 +128,10 @@ function connect(browser, url, key, { pingMs, hereMs }, spend) {
     if (event.event === 'session.begin') browser.send('{"ready":true}');
     else if (event.event === 'transcript.partial' || event.event === 'transcript.final') {
       browser.send(JSON.stringify({ text: event.text, final: event.event === 'transcript.final' }));
-    } else if (event.event === 'error') console.error('Sarvam:', event.code); // never its message: that could contain what people say
+    } else if (event.event === 'error') {
+      console.error('Sarvam:', event.code); // never its message: that could contain what people say
+      if (event.is_fatal) close(); // do not count on Sarvam hanging up: until we do, the app says it is listening
+    }
   });
   for (const socket of [browser, sarvam]) {
     socket.on('error', (e) => console.error('listening:', e.message));
