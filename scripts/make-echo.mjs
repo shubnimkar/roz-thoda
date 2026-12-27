@@ -1,5 +1,6 @@
 // Finds out how the coach sounds to our own microphone, so that the app can ignore it:
 //   node --env-file=.env scripts/make-echo.mjs
+//   node --env-file=.env scripts/make-echo.mjs /tmp/heard.json --keys=seated_arm_raise,seated_arm_raise_cue
 // Plays every recorded session line to Sarvam Saaras and saves the words it hears in public/echo.json.
 // Run it again after changing a recording. Needs ffmpeg. Costs about 15 minutes of listening.
 import { execFileSync } from 'node:child_process';
@@ -11,7 +12,19 @@ import { plain } from '../public/words.js';
 
 const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url), 'utf8'));
 // Only what is said during a session. The other lines have words people need, such as "five minutes"
-const keys = Object.keys(lines).filter((key) => !lines[key].micOff && !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_|cant_hear$|safety_ok$|ask$|plan$|feel$|rest_day$)/.test(key));
+const sessionKeys = Object.keys(lines).filter((key) => !lines[key].micOff && !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_|cant_hear$|safety_ok$|ask$|plan$|feel$|rest_day$)/.test(key));
+const args = process.argv.slice(2);
+const keyArgs = args.filter((arg) => arg.startsWith('--keys='));
+const outputs = args.filter((arg) => !arg.startsWith('--'));
+if (keyArgs.length > 1 || outputs.length > 1 || args.some((arg) => arg.startsWith('--') && !arg.startsWith('--keys='))) {
+  throw new Error('Use: make-echo.mjs [output.json] [--keys=key,another_key]');
+}
+const targeted = keyArgs.length > 0;
+const keys = targeted ? [...new Set(keyArgs[0].slice('--keys='.length).split(','))] : sessionKeys;
+for (const key of keys) {
+  if (!Object.hasOwn(lines, key)) throw new Error(`Unknown line: ${key || '(empty key)'}`);
+  if (!sessionKeys.includes(key)) throw new Error(`Not a mic-on session line: ${key}`);
+}
 // Answers to questions have a list of their own, see ownWords in app.js
 const isAnswer = (key) => /^(for_|check_yourself$|after_this$)/.test(key);
 const STEP = 3200; // bytes in a tenth of a second
@@ -42,16 +55,17 @@ async function hear(coach, lang, keys) {
 
 const jobs = ['en', 'hi', 'mr'].flatMap((lang) => ['aparna', 'shubh'].map((coach) => ({ lang, coach })));
 const results = [];
-const known = {};
+const known = targeted ? JSON.parse(readFileSync(new URL('../public/echo.json', import.meta.url), 'utf8')) : {};
 for (const [end, some] of [['', keys.filter((key) => !isAnswer(key))], ['_answers', keys.filter(isAnswer)]]) {
+  if (!some.length) continue;
   const round = await Promise.all(jobs.map(async (job) => ({ ...job, heard: await hear(job.coach, job.lang, some) }))); // 6 at once is all one network may have
   results.push(...round);
   for (const lang of ['en', 'hi', 'mr']) {
     const texts = [...round.filter((r) => r.lang === lang).flatMap((r) => r.heard.map((h) => h.text)), ...some.map((key) => lines[key][lang])];
-    known[lang + end] = [...new Set(texts.flatMap((text) => plain(text).split(' ')))].filter(Boolean).sort();
+    known[lang + end] = [...new Set([...(known[lang + end] || []), ...texts.flatMap((text) => plain(text).split(' '))])].filter(Boolean).sort();
   }
 }
 writeFileSync('public/echo.json', `${JSON.stringify(known)}\n`);
-if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(results)); // everything heard, for testing
+if (outputs[0]) writeFileSync(outputs[0], JSON.stringify(results)); // everything heard, for testing
 console.log(Object.entries(known).map(([lang, words]) => `${lang}: ${words.length} words`).join(', '));
 process.exit();

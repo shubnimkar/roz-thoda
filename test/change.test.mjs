@@ -34,7 +34,7 @@ test('seated, no wall and quiet', () => {
   assert.ok(!change({ noWall: true }).moves.includes('wall_press_ups'));
   assert.equal(change({ noWall: true }, ['neck_turn']), null); // changes nothing, so nothing is said
   assert.deepEqual([change({ quiet: true }).quiet, change({ quiet: true }).moves], [true, REST]);
-  assert.equal(change({ soreLeg: true, noChair: true }), null); // pain is never decided here
+  assert.deepEqual(change({ noChair: true }).moves, ['wall_press_ups']); // only the wall move requires no chair
 });
 
 test('a change never adds a move', () => {
@@ -43,7 +43,7 @@ test('a change never adds a move', () => {
 
 test('how many left has a line for every number', () => {
   const lines = read('lines.json');
-  for (let n = 0; n < 8; n++) assert.ok(lines[countLine(n)], n);
+  for (let n = 0; n < 24; n++) assert.ok(lines[countLine(n)], n);
 });
 
 test('what people ask for in the middle of a session', () => {
@@ -83,9 +83,10 @@ test('go back: a skipped move returns where it costs no extra sitting down and s
 test('go back never moves people about more than putting everything after the current move', () => {
   const ids = Object.keys(MOVES);
   const changes = (moves, at) => moves.reduce((n, id, i) => n + (MOVES[id].at !== (i ? MOVES[moves[i - 1]].at : at)), 0);
-  for (let bits = 1; bits < 2 ** ids.length; bits++) {
-    const was = ids.filter((_, i) => bits & (1 << i));
-    for (const current of was) for (const at of ['seat', 'chair', 'wall']) for (const begun of MOVES[current].at === at ? [true, false] : [false]) {
+  const sessions = Array.from({ length: 255 }, (_, bits) => ids.slice(0, 8).filter((_, i) => (bits + 1) & (1 << i)));
+  sessions.push(ids, ...ids.map((_, i) => ids.slice(i)), ...ids.map((_, i) => ids.filter((__, j) => j % 3 === i % 3 || j === i)));
+  for (const was of sessions) {
+    for (const current of was) for (const at of ['seat', 'chair', 'wall', 'stand']) for (const begun of MOVES[current].at === at ? [true, false] : [false]) {
       const moves = putBack(was, current, { at, begun });
       assert.deepEqual([...moves].sort(), [...was].sort());
       if (begun) assert.equal(moves[0], current);
@@ -94,9 +95,33 @@ test('go back never moves people about more than putting everything after the cu
   }
 });
 
+test('shortening 24 moves stays responsive and fits both paces', () => {
+  const ids = Object.keys(MOVES);
+  const start = performance.now();
+  for (const pace of ['regular', 'gentle']) for (const seconds of [60, 120, 180, 600]) {
+    const moves = fitting(ids, seconds, (some) => total(some, pace));
+    assert.ok(moves.length && total(moves, pace) <= seconds);
+    assert.deepEqual(moves, ids.filter((id) => moves.includes(id)));
+  }
+  assert.ok(performance.now() - start < 2000);
+});
+
+test('bounded shortening agrees with exhaustive selection for small sessions and resumed moves', () => {
+  const ids = ['seated_march', 'mini_squats', 'wall_press_ups', 'neck_turn', 'elbow_bend', 'standing_knee_bend'];
+  for (const pace of ['regular', 'gentle']) for (const at of ['seat', 'chair', 'wall', 'stand']) for (const seconds of [45, 90, 150, 300]) {
+    const duration = (some) => buildTimeline(some, () => 3, { pace, at, opening: 'in_time', ...(some[0] === ids[0] && { done: 2 }) }).total;
+    const rank = (some) => some.reduce((sum, id) => sum + ids.indexOf(id), 0);
+    const candidates = Array.from({ length: 2 ** ids.length - 1 }, (_, n) => ids.filter((_, i) => (n + 1) & (1 << i))).filter((some) => duration(some) <= seconds);
+    candidates.sort((a, b) => b.length - a.length || rank(a) - rank(b));
+    const got = fitting(ids, seconds, duration);
+    assert.equal(got.length, candidates[0]?.length ?? 0);
+    if (got.length) assert.equal(rank(got), rank(candidates[0]));
+  }
+});
+
 test('on the way somewhere, the next move always says how to get there', () => {
   const line = (id, at) => buildTimeline([id], () => 3, { at, opening: null }).events[0].key;
-  const by = { seat: 'neck_turn', chair: 'mini_squats', wall: 'wall_press_ups' };
+  const by = { seat: 'neck_turn', chair: 'mini_squats', wall: 'wall_press_ups', stand: 'elbow_bend' };
   for (const from of Object.keys(by)) for (const to of Object.keys(by)) if (from !== to) {
     const change = buildTimeline([by[to]], () => 3, { at: from }).segments[0];
     for (const t of [change.saidAt + 0.1, (change.saidAt + change.end) / 2, change.end - 0.1]) for (const near of [null, 'seat', 'chair', 'wall']) for (const id of Object.values(by)) assert.notEqual(line(id, startAt(id, { ...change, near }, t)), id, `${from} to ${to}, then ${id}`);
@@ -110,5 +135,14 @@ test('on the way somewhere, the next move always says how to get there', () => {
     assert.equal(nearTo({ ...change, near: 'chair' }, change.saidAt - 0.1), 'chair'); // the steps for a sore leg are for where they really are
     assert.equal(nearTo({ ...change, near: 'chair' }, change.saidAt + 0.1), 'chair');
     assert.equal(nearTo({ ...change, near: 'chair' }, change.end - 0.1), to === 'seat' ? 'chair' : to);
+  }
+});
+
+test('mid-session equipment filters preserve only moves that fit the equipment', () => {
+  const rest = Object.keys(MOVES);
+  for (const asked of [{ noChair: true }, { noWall: true }, { noChair: true, noWall: true }]) {
+    const { moves } = change(asked, rest);
+    assert.ok(moves.length);
+    assert.ok(moves.every((id) => !(asked.noChair && MOVES[id].equipment === 'chair') && !(asked.noWall && MOVES[id].equipment === 'wall')));
   }
 });

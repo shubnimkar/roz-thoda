@@ -40,7 +40,7 @@ test('every spoken line exists, none overlap and counts match the screen, at bot
     checkLines(line);
     checkCounts(line);
   }
-  assert.equal(timeline.events.filter((e) => /^n\d$/.test(e.key)).length, 5 + 20 + 5 + 5 + 5 + 6 * 2 + 6 * 5 + 10 * 5);
+  assert.equal(buildTimeline(ALL.slice(0, 8), length).events.filter((e) => /^n\d$/.test(e.key)).length, 5 + 20 + 5 + 5 + 5 + 6 * 2 + 6 * 5 + 10 * 5);
 });
 
 test('turns alternate sides and squats go down between counts', () => {
@@ -69,7 +69,7 @@ test('ankle stretch: 5 each foot, twice, with time to swap legs', () => {
 test('nobody changes place without time to do it', () => {
   assert.deepEqual(three.segments.map((s) => s.type), ['move', 'stand', 'move', 'sit', 'move', 'done']);
   const said = {
-    seat: { chair: 'stand_up', wall: 'to_wall' }, chair: { seat: 'knee_sit', wall: 'to_wall' }, wall: { seat: 'wall_sit', chair: 'to_chair' },
+    seat: { chair: 'stand_up', wall: 'to_wall', stand: 'stand_free' }, chair: { seat: 'knee_sit', wall: 'to_wall', stand: 'leave_chair' }, wall: { seat: 'wall_sit', chair: 'to_chair', stand: 'leave_wall' }, stand: { seat: 'knee_sit', chair: 'to_chair', wall: 'to_wall' },
   };
   for (const a of ALL) for (const b of ALL) {
     const [from, to] = [MOVES[a].at, MOVES[b].at];
@@ -94,7 +94,7 @@ test('nobody changes place without time to do it', () => {
 
 test('gentle is slower and does fewer, with both sides equal', () => {
   const gentle = buildTimeline(ALL, length, { pace: 'gentle' });
-  assert.deepEqual(ALL.map((id) => segmentOf(id, gentle).reps.length), [4, 16, 4, 4, 4, 4, 4, 8]);
+  assert.deepEqual(ALL.map((id) => segmentOf(id, gentle).reps.length), [4, 16, 4, 4, 4, 4, 4, 8, 4, 4, 4, 4, 4, 4, 4, 8, 4, 4, 2, 2, 4, 8, 8, 8, 4]);
   const squats = segmentOf('mini_squats', gentle);
   assert.equal((squats.end - squats.repsAt) / 4, 5);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVES, buildTimeline, placeOf } from '../public/coach.js';
+import { MOVES, buildTimeline, placeOf, fitsEquipment } from '../public/coach.js';
 import { HEALTH, SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from '../public/safety.js';
 
 const ALL = ['seated_march', 'mini_squats', 'neck_turn'];
@@ -28,23 +28,46 @@ test('sore areas remove every move that uses them', () => {
 
 // Copied from the table in SAFETY.md
 const TABLE = {
-  seated_march: ['knee', 'hip', 'back'],
-  ankle_stretch: ['knee', 'hip', 'back', 'ankle', 'foot'],
-  mini_squats: ['knee', 'hip', 'back', 'ankle', 'foot'],
-  calf_raises: ['knee', 'ankle', 'foot', 'calf'],
+  seated_march: ['knee', 'hip', 'back', 'shoulder', 'wrist', 'elbow', 'hand'],
+  ankle_stretch: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'],
+  mini_squats: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'],
+  calf_raises: ['knee', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'],
   wall_press_ups: ['shoulder', 'wrist', 'elbow', 'hand'],
   side_bend: ['back', 'hip', 'knee', 'ankle', 'foot'],
   neck_turn: ['neck'],
   body_twist: ['back', 'shoulder', 'neck'],
+  seated_arm_raise: ['shoulder', 'elbow', 'wrist', 'hand', 'neck', 'back'],
+  chest_stretch: ['shoulder', 'back', 'neck'],
+  shoulder_roll: ['shoulder', 'neck', 'back'],
+  shoulder_blade_squeeze: ['shoulder', 'back', 'neck'],
+  elbow_bend: ['shoulder', 'elbow', 'wrist', 'hand'],
+  wrist_turn: ['elbow', 'wrist', 'hand'],
+  hand_open_close: ['wrist', 'hand'],
+  seated_knee_extension: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'],
+  seated_heel_raise: ['knee', 'ankle', 'foot', 'calf'],
+  seated_toe_raise: ['knee', 'ankle', 'foot', 'calf'],
+  seated_side_bend: ['back', 'hip', 'shoulder', 'neck'],
+  neck_tilt: ['neck', 'shoulder'],
+  supported_march: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'],
+  standing_hip_abduction: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'],
+  standing_hip_extension: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'],
+  standing_knee_bend: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'],
+  standing_neck_turn: ['neck'],
 };
 
-test('all 8 moves are in order with the sore areas from SAFETY.md', () => {
+test('all 24 moves have the sore areas from SAFETY.md', () => {
+  assert.equal(Object.keys(MOVES).length, 25) // 24 exercises and the standing neck turn;
   assert.deepEqual(Object.entries(MOVES).map(([id, move]) => [id, move.skip]), Object.entries(TABLE));
   const every = Object.keys(MOVES);
-  assert.deepEqual(allowedMoves(every, { sore: ['leg'] }), ['neck_turn', 'body_twist']);
-  assert.deepEqual(allowedMoves(every, { sore: ['arm'] }), ['seated_march', 'ankle_stretch', 'mini_squats', 'calf_raises', 'side_bend', 'neck_turn']);
-  assert.deepEqual(allowedMoves(every, { sore: ['back'] }), ['calf_raises', 'wall_press_ups', 'neck_turn']);
-  assert.deepEqual(allowedMoves(every, { seatedOnly: true }), ['seated_march', 'ankle_stretch', 'neck_turn', 'body_twist']);
+  for (const place of Object.keys(SORE)) {
+    const allowed = allowedMoves(every, { sore: [place] });
+    assert.ok(allowed.every((id) => !TABLE[id].some((area) => SORE[place].includes(area))), place);
+    if (place === 'leg') assert.ok(allowed.every((id) => MOVES[id].at === 'seat'));
+  }
+  assert.equal(allowedMoves(every, { seatedOnly: true }).length, 10);
+  for (const id of ['supported_march', 'standing_hip_abduction', 'standing_hip_extension', 'standing_knee_bend']) {
+    assert.ok(!allowedMoves([id], { sore: ['arm'] }).length, `${id} needs comfortable support arms`);
+  }
 });
 
 test('the painful move never comes back, even if the area does not rule it out', () => {
@@ -88,4 +111,19 @@ test('rest does not end at midnight', () => {
   const early = restRecord(at(10, 7), false);
   assert.deepEqual([at(10, 23, 59), at(11, 4), at(11, 6)].map((now) => restingNow(early, now)), [{ serious: false }, { serious: false }, null]);
   for (const bad of [undefined, 'x', '{}', '{"until":"x"}', JSON.stringify({ until: at(20, 0).getTime() })]) assert.equal(restingNow(bad, at(10, 7)), null, bad);
+});
+
+test('equipment is explicit and free standing never bypasses seated safety', () => {
+  const free = ['shoulder_roll', 'shoulder_blade_squeeze', 'elbow_bend', 'wrist_turn', 'hand_open_close', 'neck_tilt', 'standing_neck_turn'];
+  assert.deepEqual(Object.keys(MOVES).filter((id) => MOVES[id].equipment === null), free);
+  for (const id of free) {
+    assert.equal(MOVES[id].at, 'stand');
+    assert.equal(fitsEquipment(id, { noChair: true, noWall: true }), true);
+    assert.deepEqual(allowedMoves([id], { seatedOnly: true }), []);
+    assert.deepEqual(allowedMoves([id], { sore: ['leg'] }), []);
+  }
+  for (const [id, move] of Object.entries(MOVES)) {
+    assert.equal(move.equipment, move.at === 'wall' ? 'wall' : move.at === 'stand' ? null : 'chair', id);
+    assert.equal(fitsEquipment(id, { noChair: true, noWall: true }), move.equipment === null, id);
+  }
 });

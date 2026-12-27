@@ -14,21 +14,42 @@ const SETTLE = 1.5; // seconds to come out of the pose of a move with settle
 // reps is per set, sets alternate sides. turns are held for `hold` seconds, one side then the other.
 // effort: left out when tired. loose: needs clothes you can move in. settle: a pose to come out of at the end, such as a raised leg
 export const MOVES = {
-  seated_march: { at: 'seat', cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back'] },
-  ankle_stretch: { at: 'seat', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
-  mini_squats: { at: 'chair', cue: 'hold_chair', reps: 5, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot'] },
-  calf_raises: { at: 'chair', cue: 'calf_cue', reps: 5, effort: true, skip: ['knee', 'ankle', 'foot', 'calf'] },
-  wall_press_ups: { at: 'wall', cue: 'wall_cue', reps: 5, effort: true, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },
-  side_bend: { at: 'chair', cue: 'bend_cue', turns: 6, hold: 2, skip: ['back', 'hip', 'knee', 'ankle', 'foot'] },
-  neck_turn: { at: 'seat', cue: 'neck_cue', turns: 6, hold: 5, skip: ['neck'] },
-  body_twist: { at: 'seat', cue: 'twist_cue', turns: 10, hold: 5, settle: true, skip: ['back', 'shoulder', 'neck'] },
+  seated_march: { at: 'seat', equipment: 'chair', cue: 'march_cue', reps: 5, skip: ['knee', 'hip', 'back', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  ankle_stretch: { at: 'seat', equipment: 'chair', cue: 'ankle_cue', reps: 5, sets: 4, loose: true, settle: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  mini_squats: { at: 'chair', equipment: 'chair', cue: 'hold_chair', reps: 5, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  calf_raises: { at: 'chair', equipment: 'chair', cue: 'calf_cue', reps: 5, effort: true, skip: ['knee', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  wall_press_ups: { at: 'wall', equipment: 'wall', cue: 'wall_cue', reps: 5, effort: true, settle: true, skip: ['shoulder', 'wrist', 'elbow', 'hand'] },
+  side_bend: { at: 'chair', equipment: 'chair', cue: 'bend_cue', turns: 6, hold: 2, skip: ['back', 'hip', 'knee', 'ankle', 'foot'] },
+  neck_turn: { at: 'seat', equipment: 'chair', cue: 'neck_cue', turns: 6, hold: 5, skip: ['neck'] },
+  body_twist: { at: 'seat', equipment: 'chair', cue: 'twist_cue', turns: 10, hold: 5, settle: true, skip: ['back', 'shoulder', 'neck'] },
+  seated_arm_raise: { at: 'seat', equipment: 'chair', cue: 'seated_arm_raise_cue', reps: 5, skip: ['shoulder', 'elbow', 'wrist', 'hand', 'neck', 'back'] },
+  chest_stretch: { at: 'seat', equipment: 'chair', cue: 'chest_stretch_cue', reps: 5, skip: ['shoulder', 'back', 'neck'] },
+  shoulder_roll: { at: 'stand', equipment: null, cue: 'shoulder_roll_cue', reps: 5, skip: ['shoulder', 'neck', 'back'] },
+  shoulder_blade_squeeze: { at: 'stand', equipment: null, cue: 'shoulder_blade_squeeze_cue', reps: 5, skip: ['shoulder', 'back', 'neck'] },
+  elbow_bend: { at: 'stand', equipment: null, cue: 'elbow_bend_cue', reps: 5, skip: ['shoulder', 'elbow', 'wrist', 'hand'] },
+  wrist_turn: { at: 'stand', equipment: null, cue: 'wrist_turn_cue', reps: 5, skip: ['elbow', 'wrist', 'hand'] },
+  hand_open_close: { at: 'stand', equipment: null, cue: 'hand_open_close_cue', reps: 5, skip: ['wrist', 'hand'] },
+  seated_knee_extension: { at: 'seat', equipment: 'chair', cue: 'seated_knee_extension_cue', reps: 5, sets: 2, settle: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  seated_heel_raise: { at: 'seat', equipment: 'chair', cue: 'seated_heel_raise_cue', reps: 5, skip: ['knee', 'ankle', 'foot', 'calf'] },
+  seated_toe_raise: { at: 'seat', equipment: 'chair', cue: 'seated_toe_raise_cue', reps: 5, skip: ['knee', 'ankle', 'foot', 'calf'] },
+  seated_side_bend: { at: 'seat', equipment: 'chair', cue: 'seated_side_bend_cue', turns: 4, hold: 3, skip: ['back', 'hip', 'shoulder', 'neck'] },
+  neck_tilt: { at: 'stand', equipment: null, cue: 'neck_tilt_cue', turns: 4, hold: 3, skip: ['neck', 'shoulder'] },
+  supported_march: { at: 'chair', equipment: 'chair', cue: 'supported_march_cue', reps: 5, effort: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  standing_hip_abduction: { at: 'chair', equipment: 'chair', cue: 'standing_hip_abduction_cue', reps: 5, sets: 2, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  standing_hip_extension: { at: 'chair', equipment: 'chair', cue: 'standing_hip_extension_cue', reps: 5, sets: 2, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  standing_knee_bend: { at: 'chair', equipment: 'chair', cue: 'standing_knee_bend_cue', reps: 5, sets: 2, effort: true, loose: true, skip: ['knee', 'hip', 'back', 'ankle', 'foot', 'calf', 'shoulder', 'wrist', 'elbow', 'hand'] },
+  // Neck turn for when there is no chair. Only the planner offers it, see planner.js
+  standing_neck_turn: { at: 'stand', equipment: null, only: 'noChair', cue: 'standing_neck_cue', turns: 6, hold: 5, skip: ['neck'] },
 };
+
+export const fitsEquipment = (id, { noChair = false, noWall = false } = {}) => !(noChair && MOVES[id].equipment === 'chair') && !(noWall && MOVES[id].equipment === 'wall');
 
 // What is said when moving from one place to another
 const CHANGES = {
-  seat: { chair: 'stand_up', wall: 'to_wall' },
-  chair: { seat: 'knee_sit', wall: 'to_wall' },
-  wall: { seat: 'wall_sit', chair: 'to_chair' },
+  stand: { seat: 'knee_sit', chair: 'to_chair', wall: 'to_wall' },
+  seat: { chair: 'stand_up', wall: 'to_wall', stand: 'stand_free' },
+  chair: { seat: 'knee_sit', wall: 'to_wall', stand: 'leave_chair' },
+  wall: { seat: 'wall_sit', chair: 'to_chair', stand: 'leave_wall' },
 };
 
 // The repetitions still to do. One turn is a set of one, and sets alternate sides.
@@ -65,7 +86,7 @@ export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin',
       say(CHANGES[at][move.at]);
       const walk = at === 'wall' || move.at === 'wall';
       t = Math.max(t, saidAt + (walk ? WALK : CHANGE));
-      segments.push({ type: walk ? 'walk' : at === 'seat' ? 'stand' : 'sit', from: at, to: move.at, start, saidAt, end: t });
+      segments.push({ type: at === 'stand' || move.at === 'stand' ? 'position' : walk ? 'walk' : at === 'seat' ? 'stand' : 'sit', from: at, to: move.at, start, saidAt, end: t });
       at = move.at;
       start = t;
     }
@@ -180,9 +201,14 @@ function roundChair({ type, saidAt, end }, t) {
 // The body at time t, in the form figure.js draws
 export function bodyAt(segment, t) {
   const { type, id, pace, cueAt, repsEnd } = segment;
+  if (type === 'position') {
+    const progress = ease((t - segment.saidAt) / (segment.end - segment.saidAt));
+    const sit = segment.from === 'seat' ? 1 - progress : segment.to === 'seat' ? progress : 0;
+    return { sit, chair: sit > 0 ? 'behind' : null, front: true, working: false };
+  }
   if (type === 'walk') return walkAt(segment, t);
   if (type === 'stand' || type === 'sit') return roundChair(segment, t);
-  if (type === 'done') return { seat: { front: true, turn: 0 }, chair: { bend: 0 }, wall: { wallX: 0, atWall: 1 } }[segment.at];
+  if (type === 'done') return { seat: { front: true, turn: 0 }, chair: { bend: 0 }, wall: { wallX: 0, atWall: 1 }, stand: { sit: 0, chair: null, front: true } }[segment.at];
 
   // Into the starting pose during the cue, and out of it at the end
   const ready = (cueAt === null ? 1 : ease((t - cueAt - 0.5) / 1.5)) * (1 - ease((t - repsEnd) / SETTLE));
@@ -203,7 +229,19 @@ export function bodyAt(segment, t) {
     const [kickFar, kickNear] = rep.set % 2 ? [down, up] : [up, down];
     return { sit: 1, kickNear, kickFar, toes: Math.sin(2 * Math.PI * part), chair: 'behind', working };
   }
-  const { hold } = MOVES[id];
+  const move = MOVES[id];
+  if (!['side_bend', 'body_twist', 'neck_turn'].includes(id)) {
+    const held = move.turns;
+    const progress = held
+      ? at < pace.out + move.hold ? ease(at / pace.out) : 1 - ease((at - pace.out - move.hold) / pace.back)
+      : wave(part);
+    return {
+      exercise: id, progress, phase: part, side: rep.set % 2, ready, working,
+      sit: move.at === 'seat' ? 1 : 0, chair: move.at === 'seat' ? 'behind' : move.at === 'stand' ? null : 'front',
+      ...(held && { direction: rep.set % 2 ? -1 : 1 }),
+    };
+  }
+  const { hold } = move;
   const amount = at < pace.out + hold ? ease(at / pace.out) : 1 - ease((at - pace.out - hold) / pace.back);
   const turn = rep.set % 2 ? -amount : amount;
   if (id === 'side_bend') return { bend: turn, working };

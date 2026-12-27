@@ -24,6 +24,7 @@ test('the real server gives the app, its protections and /plan, and nothing outs
   assert.match(home.headers.get('content-security-policy'), /default-src 'self'/);
   assert.match(home.headers.get('permissions-policy'), /microphone=\(self\)/);
   assert.equal((await fetch(`${url}/voice/aparna/en/begin.mp3`)).headers.get('cache-control'), 'max-age=86400');
+  assert.equal((await fetch(`${url}/voice-lengths.js`)).headers.get('cache-control'), 'no-cache');
   // Safari plays sound only from a server that can give a part of it
   const part = (range) => fetch(`${url}/voice/aparna/en/begin.mp3`, { headers: { range } });
   const whole = Buffer.from(await (await fetch(`${url}/voice/aparna/en/begin.mp3`)).arrayBuffer());

@@ -4,12 +4,12 @@ const status = (p, s) => p.waitForFunction((s) => document.querySelector('main')
 const go = async (p) => { await toAsk(p); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(600); };
 const reply = (p) => p.evaluate(() => (document.querySelector('main').dataset.screen === 'moving' ? document.querySelector('#voice').textContent : document.querySelector('#note').textContent));
 const said = (p, t) => p.waitForFunction((t) => (document.querySelector('main').dataset.screen === 'moving' ? document.querySelector('#voice') : document.querySelector('#note')).textContent.includes(t), t, { timeout: 3000 });
-flow('tired in the middle, then go back', { lang: 'hi' }, async (p) => {
+flow('tired in the middle, then go back', { lang: 'hi', moves: ['seated_march', 'mini_squats', 'calf_raises', 'side_bend', 'neck_turn'] }, async (p) => {
   await go(p); await p.hear('थक गया'); await said(p, 'ठीक है, अब से हल्का करेंगे।'); const n = await reply(p); tell('   ', n.replace(/\n/g, ' | '));
   eq('their words', n.includes('“थक गया”'), true); eq('no hard moves', /स्क्वाट|पुश/.test(n), false); eq('still moving', await p.screen(), 'moving'); await p.snap('z-tired');
   await p.hear('पहले जैसा कर दो'); await said(p, 'ठीक है, पहले जैसा कर देते हैं।'); eq('hard moves are back', /स्क्वाट/.test(await reply(p)), true); eq('nothing sent', p.asked, []);
 });
-flow('how many left, and next', {}, async (p) => {
+flow('how many left, and next', { moves: ['seated_march', 'mini_squats', 'calf_raises', 'side_bend', 'neck_turn'] }, async (p) => {
   await go(p); await p.hear('हाउ मेनी लेफ्ट'); await said(p, 'Four more after this.'); eq('nothing changed', await p.title(), 'Seated march');
   await p.hear('नेक्स्ट'); await said(p, "We'll leave that one."); await p.waitForFunction(() => /Mini-squats/.test(document.querySelector('#title').textContent), null, { timeout: 25000 });
   await p.hear('हाउ मेनी लेफ्ट'); await said(p, 'Three more after this.');
@@ -38,13 +38,15 @@ flow('cramp, asked aloud, somewhere else', { size: { width: 360, height: 640 } }
   await p.locator('#actions button', { hasText: 'Somewhere else' }).click(); await p.until('rest');
 });
 flow('head as the answer to where', {}, async (p) => { await go(p); await p.hear('क्रैम्प'); await p.until('where'); await p.hear('स्टमक'); await p.until('rest'); });
-flow('hints, and start goes on after a skipped move', {}, async (p) => {
+flow('hints, and start goes on after a skipped move', { moves: ['seated_march', 'mini_squats', 'hand_open_close'] }, async (p) => {
   await go(p); await p.hear('रुको'); await p.until('paused'); eq('paused', await p.ear(), 'Listening. Say “start” to go on.'); await p.hear('स्टार्ट'); await p.until('moving'); await p.waitForTimeout(300);
-  await p.hear('शोल्डर पेन'); await p.until('eased'); await p.waitForTimeout(700); eq('eased', await p.ear(), 'Listening. Say “start” to go on.'); await p.hear('स्टार्ट'); await p.until('moving');
-  await p.waitForFunction(() => /Mini-squats/.test(document.querySelector('#title').textContent), null, { timeout: 25000 }); await p.hear('माय नी हर्ट्स'); await p.until('eased'); await p.waitForTimeout(700); eq('sit first', await p.ear(), 'Listening. Say “I am seated” when you are.');
+  await p.hear('माय नेक हर्ट्स'); await p.until('eased'); await p.waitForTimeout(700); eq('eased', await p.ear(), 'Listening. Say “start” to go on.'); await p.hear('स्टार्ट'); await p.until('moving');
+});
+flow('hints, sit first after knee pain while standing', { moves: ['mini_squats', 'neck_turn'] }, async (p) => {
+  await go(p); await p.waitForFunction(() => /Mini-squats/.test(document.querySelector('#title').textContent), null, { timeout: 25000 }); await p.hear('माय नी हर्ट्स'); await p.until('eased'); await p.waitForTimeout(700); eq('sit first', await p.ear(), 'Listening. Say “I am seated” when you are.');
   await p.hear('स्टार्ट'); await p.waitForTimeout(300); eq('not before sitting', await p.screen(), 'eased'); await p.hear("आई एम सीटेड"); await p.waitForTimeout(500); eq('goes on or done', ['moving', 'eased'].includes(await p.screen()), true);
 });
-flow('pain after a change, and go back cannot undo it', {}, async (p) => {
+flow('pain after a change, and go back cannot undo it', { moves: ['seated_march', 'mini_squats', 'hand_open_close', 'neck_turn'] }, async (p) => {
   await go(p); await p.hear('टायर्ड'); await said(p, 'lighter from here'); await p.hear('माय नेक हर्ट्स'); await p.until('eased'); eq('no neck move', (await note(p)).includes('Neck'), false); await p.waitForTimeout(700); if (await p.locator('#actions button').count() > 1) { await p.hear('स्टार्ट'); await p.until('moving'); await p.waitForTimeout(400); await p.hear('गो बैक'); await p.waitForTimeout(300); eq('nothing undone', (await note(p)).includes('back to how'), false); }
 });
 flow('skip everything ends kindly', { plan: () => L({ minutes: 1 }, {}) }, async (p) => {
