@@ -280,3 +280,18 @@ test('sound that Sarvam does not take is noticed too', async (t) => {
   Object.defineProperty(WebSocket.prototype, 'bufferedAmount', { configurable: true, get: () => 3 * 32000 });
   await closed;
 });
+
+// The app must not go on showing that it listens, if Sarvam reports a fatal error and does not hang up
+test('a fatal error from Sarvam ends the connection, another error does not', async (t) => {
+  const { sarvam, open } = await setUp(t);
+  t.mock.method(console, 'error', () => {});
+  const browser = open();
+  const [upstream] = await once(sarvam, 'connection');
+  const error = (is_fatal) => upstream.send(JSON.stringify({ event: 'error', code: 'x', message: 'y', is_fatal }));
+  error(false);
+  upstream.send(JSON.stringify({ event: 'session.begin' }));
+  await once(browser, 'message');
+  assert.equal(browser.readyState, WebSocket.OPEN);
+  error(true);
+  await once(browser, 'close', { signal: AbortSignal.timeout(2000) });
+});
