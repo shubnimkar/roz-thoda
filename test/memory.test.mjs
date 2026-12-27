@@ -24,9 +24,13 @@ test('month and year ends, and clock changes', () => {
   assert.equal(recall(knee(at(2026, 9, 31)), at(2026, 10, 1)).when, 'yesterday');
 });
 
-test('kept for 14 days, then forgotten', () => {
-  assert.equal(recall(knee(at(2026, 11, 20)), at(2027, 0, 3)).sore.length, 2);
-  assert.deepEqual(recall(knee(at(2026, 11, 20)), at(2027, 0, 4)), { when: null, moves: [], moved: null, sore: [] });
+test('moves are kept for 14 days, a sore place until it is better', () => {
+  const nothing = { when: null, moves: [], moved: null, sore: [] };
+  const saved = knee(at(2026, 11, 20));
+  assert.deepEqual(recall(saved, at(2027, 0, 3)).moves, ['neck_turn']);
+  assert.deepEqual(recall(saved, at(2027, 0, 4)), { ...nothing, when: 'earlier', sore: [{ place: 'leg', part: 'knee' }, { place: 'neck', part: 'neck' }] });
+  assert.equal(recall(saved, at(2027, 11, 20)).sore.length, 2);
+  assert.deepEqual(recall(better(better(saved, 'leg'), 'neck'), at(2027, 0, 4)), nothing);
 });
 
 test('knee only when they said knee', () => {

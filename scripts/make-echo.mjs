@@ -11,14 +11,16 @@ import { plain } from '../public/words.js';
 
 const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url), 'utf8'));
 // Only what is said during a session. The other lines have words people need, such as "five minutes"
-const keys = Object.keys(lines).filter((key) => !lines[key].micOff && !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_|ask$|plan$|feel$|rest_day$)/.test(key));
+const keys = Object.keys(lines).filter((key) => !lines[key].micOff && !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_|cant_hear$|safety_ok$|ask$|plan$|feel$|rest_day$)/.test(key));
+// Answers to questions have a list of their own, see ownWords in app.js
+const isAnswer = (key) => /^(for_|check_yourself$|after_this$)/.test(key);
 const STEP = 3200; // bytes in a tenth of a second
 const server = createServer().listen(0, '127.0.0.1');
 addListening(server);
 await new Promise((r) => { server.once('listening', r); });
 const host = `127.0.0.1:${server.address().port}`;
 
-async function hear(coach, lang) {
+async function hear(coach, lang, keys) {
   const heard = [];
   const quiet = Buffer.alloc(STEP * 9);
   const sound = Buffer.concat(keys.flatMap((key) => [
@@ -39,11 +41,15 @@ async function hear(coach, lang) {
 }
 
 const jobs = ['en', 'hi', 'mr'].flatMap((lang) => ['aparna', 'shubh'].map((coach) => ({ lang, coach })));
-const results = await Promise.all(jobs.map(async (job) => ({ ...job, heard: await hear(job.coach, job.lang) })));
+const results = [];
 const known = {};
-for (const lang of ['en', 'hi', 'mr']) {
-  const texts = [...results.filter((r) => r.lang === lang).flatMap((r) => r.heard.map((h) => h.text)), ...keys.map((key) => lines[key][lang])];
-  known[lang] = [...new Set(texts.flatMap((text) => plain(text).split(' ')))].filter(Boolean).sort();
+for (const [end, some] of [['', keys.filter((key) => !isAnswer(key))], ['_answers', keys.filter(isAnswer)]]) {
+  const round = await Promise.all(jobs.map(async (job) => ({ ...job, heard: await hear(job.coach, job.lang, some) }))); // 6 at once is all one network may have
+  results.push(...round);
+  for (const lang of ['en', 'hi', 'mr']) {
+    const texts = [...round.filter((r) => r.lang === lang).flatMap((r) => r.heard.map((h) => h.text)), ...some.map((key) => lines[key][lang])];
+    known[lang + end] = [...new Set(texts.flatMap((text) => plain(text).split(' ')))].filter(Boolean).sort();
+  }
 }
 writeFileSync('public/echo.json', `${JSON.stringify(known)}\n`);
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(results)); // everything heard, for testing

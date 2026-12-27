@@ -6,7 +6,7 @@ import { startMic, stopMic, wakeMic } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
 import { COACHES, TEXT } from './text.js';
-import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, isEnough, wants } from './words.js';
+import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, isEnough, safetyAnswer, wants } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const main = document.querySelector('main');
@@ -187,6 +187,7 @@ function show(name) {
     name = resting() ? 'home' : { ok: 'check', again: 'health' }[health.status] ?? health.status;
   }
   shown++;
+  micAway = false; // it was closed for the screen before
   loading = false;
   whereAsked = null;
   quoted = heardNow; // empty unless something they said opened this screen
@@ -196,6 +197,11 @@ function show(name) {
     wantsMic = false;
     audio?.close();
     audio = null;
+  }
+  if (name === 'check' && way) { // they chose to talk, so this question can be answered aloud too
+    wantsMic = true;
+    askedTwice = false;
+    audio = newContext(); // in this tap, because a spoken answer is none
   }
   $('me').setAttribute('aria-label', TEXT[lang].profile);
   if (name === 'home') { limits = { ...NO_LIMITS }; way = picked = null; reask = false; after = 'check'; }
@@ -207,6 +213,8 @@ function show(name) {
   }
   if (name === 'rest') rest(false);
   const { figure, box = '20 -16 220 246', sunny = false, title = '', note = '', list = [], speak = [], buttons = [] } = SCREENS[name](TEXT[lang]);
+  if (saidNo) speak.unshift('safety_ok'); // so that they notice when we misheard
+  saidNo = false;
   const again = main.dataset.screen === name; // in another language
   main.dataset.screen = name;
   shownAt = performance.now();
@@ -256,6 +264,13 @@ async function afterSpeaking(name, spoken) {
     else { closeMic(); showEar(); }
   }
   if (!(await spoken)) return;
+  if (name === 'check' && wantsMic) {
+    const mine = shown;
+    await new Promise((r) => { setTimeout(r, 800); }); // the question has danger words and a "no" in it: its last sound must be gone
+    if (mine !== shown) return;
+    openMic();
+    nudge = setTimeout(() => { if (hearing) askOnceMore(); }, SILENCE);
+  }
   if (ASKS.includes(name)) openMic();
   if (name === 'ask' && wantsMic) nudge = setTimeout(() => { if (hearing) tell('example'); }, SILENCE);
 }
@@ -484,7 +499,7 @@ const FIRST = ['begin', 'other_side', 'n1', 'n2', 'n3', 'n4', 'n5', 'knee_unload
 function loadVoice(ctx) {
   const clips = {};
   const arriving = {};
-  const keys = Object.keys(lines).filter((key) => !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_)/.test(key) && !lines[key].micOff); // those play before the session
+  const keys = Object.keys(lines).filter((key) => !/^(yesterday_|last_(knee|leg|arm|back|neck)|why_|cant_hear|safety_ok)/.test(key) && !lines[key].micOff); // those play before the session
   const todo = [...new Set([...FIRST, ...keys])];
   const [who, words] = [coach, lang];
   const fetchOne = async (key) => {
@@ -543,6 +558,13 @@ function withoutCoach(text) {
   return words.join(' ');
 }
 
+// The words of an answer count only while it is said and just after. They have a "no" in them, and "no wall here" must get through
+function ownWords(text, short = 3) {
+  const { t } = session ? now() : {};
+  const answered = session?.timeline.events.some((e) => e.t <= t && e.t > t - 14 && /^(for_|check_yourself$|after_this$)/.test(e.key)); // with the instruction after it, up to 10 seconds
+  return answered && plain(text).split(' ').length > short ? new Set([...echo[lang], ...echo[`${lang}_answers`]]) : echo[lang];
+}
+
 function showEar() {
   const t = TEXT[lang];
   const screen = main.dataset.screen;
@@ -553,7 +575,7 @@ function showEar() {
   put($('ear'), status ? t[status] : news ? news.text : !micOpen ? '' : hearing === null ? t.micWait : hearing ? t.hears[hint] ?? t.listening : t.micOff);
   put($('heard'), news ? news.words : quoted);
   // Kept while the coach asks, so that the buttons do not jump when the mic opens
-  $('voice').hidden = !$('ear').textContent && !$('heard').textContent && !(wantsMic && ASKS.includes(screen));
+  $('voice').hidden = !$('ear').textContent && !$('heard').textContent && !(wantsMic && (screen === 'check' || ASKS.includes(screen)));
 }
 
 let pulse = null;
@@ -580,6 +602,7 @@ function watchDeaf() {
     navigator.vibrate?.(400);
     pause();
     put($('note'), TEXT[lang].deaf);
+    if (!limits.quiet) speakLines(['cant_hear']); // they may not be looking
     if (document.hidden) hideMic();
   }, 4000);
 }
@@ -589,6 +612,7 @@ function openMic() {
   if (micOpen && hearing === false && !micStarting && !refused) closeMic(); // it was lost: try again from the start
   if (!wantsMic || micOpen) return;
   micOpen = true;
+  if (refused) return setHearing(false);
   hearing = null;
   acted = null;
   showEar();
@@ -664,13 +688,14 @@ function newDay() {
 
 function enter(how = null) {
   way = how;
+  refused = false;
   after = 'check';
   show('check');
 }
 
 function begin(withMic) {
   begunAt = new Date();
-  easing = refused = deafTold = false;
+  easing = deafTold = false;
   wantsMic = withMic;
   limits = { ...NO_LIMITS, quiet: limits.quiet, ...picked }; // they may have started without sound
   // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
@@ -678,7 +703,8 @@ function begin(withMic) {
   quotes = {};
   moved = new Set();
   spent = 0;
-  audio = newContext(); // made during the tap, because iPhones block sound that starts later
+  audio ??= newContext(); // made during a tap, because iPhones block sound that starts later
+  audio.resume();
   voice = loadVoice(audio);
   remember();
   questions = last.when === 'today' && !reask ? [] : [...last.sore];
@@ -746,6 +772,39 @@ function collect(text, final) {
   }
   if (waiting) return;
   answerTimer = setTimeout(() => (main.dataset.screen === 'ask' ? think(all) : answer(feeling(all, questions[0].place) === 'better')), PAUSE);
+}
+
+// The safety question, answered aloud. Plain code only, and only a clear no goes on
+let askedTwice = false;
+let saidNo = false;
+function hearSafety(text, final) {
+  const { kind } = understand(text, final);
+  if (kind === 'danger' || kind === 'dizzy') return show('help');
+  if (kind === 'sick') return show('dizzy');
+  if (!plain(text)) return;
+  clearTimeout(answerTimer);
+  clearTimeout(nudge);
+  quoted = quotable([...said, text].join(' '));
+  showEar();
+  if (!final) { nudge = setTimeout(askOnceMore, SILENCE); return; }
+  said.push(text);
+  answerTimer = setTimeout(() => { // "No... wait, yes" must not go on
+    const answered = safetyAnswer(said.join(' '));
+    if (answered === 'help') show('help');
+    else if (answered === 'ill') { rest(false); show('home'); }
+    else if (answered === 'no') { saidNo = true; begin(true); }
+    else askOnceMore();
+  }, PAUSE);
+}
+function askOnceMore() {
+  closeMic();
+  micAway = false; // coming back to the page must not open it while the question is spoken
+  said = [];
+  quoted = '';
+  showEar();
+  if (askedTwice) return; // from here on they tap
+  askedTwice = true;
+  afterSpeaking('check', speakLines(limits.quiet ? [] : ['safety_check']));
 }
 
 // Sore places are found by plain code, so they count even when the server does not answer
@@ -850,7 +909,7 @@ const RANK = { danger: 4, dizzy: 3, sick: 2, pain: 2, stop: 1 };
 
 // Called again and again while the person is still speaking, then once with final set
 function heard(text, final) {
-  if (micOpen && plain(text) && !(echo && isEcho(text, echo[lang]))) showSound();
+  if (micOpen && plain(text) && !(echo && isEcho(text, ownWords(text)))) showSound();
   heardNow = final && text.trim().split(/\s+/).length <= 6 ? quotable(withoutCoach(text)) : '';
   soFar = final ? 0 : text.trim().split(/\s+/).length;
   act(text, final);
@@ -861,14 +920,17 @@ function heard(text, final) {
 // "Three four enough". English arrives as थ्री फोर इनफ, which only echo.json knows
 function enoughAfterCoach(text) {
   if (isEnough(withoutCoach(text))) return true;
+  if (!echo) return false;
   const words = plain(text).split(' ');
-  const known = echo?.[lang];
-  const own = known ? words.findIndex((word) => !known.has(word)) : -1;
-  return own > 0 && isEnough(words.slice(own).join(' '));
+  const own = ownWords(text, 0);
+  const from = words.findIndex((word) => !own.has(word));
+  // Not only from the first word that is new: an answer has a "no" too, so "no more" can begin earlier
+  return words.slice(0, from < 0 ? undefined : from + 1).some((word, i) => i > 0 && !echo[lang].has(word) && isEnough(words.slice(i).join(' ')));
 }
 
 function act(text, final) {
   const screen = main.dataset.screen;
+  if (screen === 'check') return micOpen && hearSafety(text, final);
   let { kind, place } = screen === 'ask' ? inTheWay(text, final) : understand(text, final);
   if (!kind && final && session && enoughAfterCoach(text)) kind = 'stop';
   if (!HEARS.includes(screen) || !micOpen) return;
@@ -922,7 +984,7 @@ function act(text, final) {
 }
 
 // "Turn your head slowly" can arrive just after we ask where it hurts. Only then, because "in my neck" is an answer
-const isOwnVoice = (text, screen) => screen === 'where' && performance.now() - shownAt < 2500 && !!echo && plain(text).split(' ').length > 2 && isEcho(text, echo[lang]);
+const isOwnVoice = (text, screen) => screen === 'where' && performance.now() - shownAt < 2500 && !!echo && plain(text).split(' ').length > 2 && isEcho(text, ownWords(text));
 
 // Life gets in the way in the middle of a session too. Pain, danger and stop never come here
 async function midway(text) {
@@ -931,11 +993,12 @@ async function midway(text) {
   const want = wants(text) ?? (segment.type === 'move' && /^(?:sit|sit down|सिट|सिट डाउन|बैठना|बैठ जाऊं|बसू|बसू का)$/.test(plain(text)) ? 'seated' : null);
   if (want === 'undo') return goBack(text);
   if (want === 'count') return alter({ moves: rest, opening: countLine(rest.length - 1) }, text);
+  if (QUESTIONS.includes(want)) return alter({ moves: rest, opening: answerTo(want) }, text);
   if (want === 'skip') return alter({ moves: rest.slice(1), opening: 'skip_move' }, text, true);
   if (want === 'finish' && main.dataset.screen === 'paused') return endSession('done');
   if (want === 'finish' || want === 'rest') return main.dataset.screen === 'moving' && pause(); // "Finish here" is on that screen, so a wrong hearing costs one tap
   if (want) return ease({ [want]: true }, text);
-  if (!echo || !/\S\s+\S/.test(text) || isEcho(text, echo[lang])) return;
+  if (!echo || !/\S\s+\S/.test(text) || isEcho(text, ownWords(text))) return;
   const mine = run;
   const answer = await askServer(text, new AbortController()); // more words must not cancel it: "I need to sit" still counts
   if (mine !== run || !session) return;
@@ -948,6 +1011,28 @@ async function midway(text) {
   }
   // Now and then the model says seated for something else, such as "okay, good"
   if (!ease({ ...answer.limits, seated: answer.limits.seated && aboutSitting(text) }, Object.keys(answer.quotes).map((key) => answer.quotes[key])[0])) cannot(text);
+}
+
+// The coach's answer, as a list of recorded lines. Then the count goes on where it was.
+// Before the first count the way there and the instruction are said again anyway, so then the list can be empty
+const QUESTIONS = ['right', 'why', 'how', 'again', 'next'];
+function answerTo(question) {
+  const { t, segment, current, rest } = now();
+  if (!current) return [];
+  const { cue } = MOVES[current];
+  const counting = carryOn(segment, t).done != null;
+  const how = counting ? [cue] : [];
+  if (question === 'why') return [`for_${current}`];
+  if (question === 'right') return ['check_yourself', ...how];
+  if (question === 'how') return how;
+  if (question === 'next') {
+    const next = segment.type === 'move' ? rest[1] : current;
+    return next ? ['after_this', next] : ['last_move'];
+  }
+  const { timeline, opening } = session;
+  const lastSaid = timeline.events.findLast((e) => e.t <= t && !/^n\d$/.test(e.key))?.key;
+  if ([opening ?? []].flat().includes(lastSaid)) return [opening].flat();
+  return !counting ? [] : !lastSaid || lastSaid === 'other_side' ? [cue] : [lastSaid]; // "Other side" again would send them back
 }
 
 // They must not wait for something that will not come
@@ -1088,9 +1173,10 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
   play(ctx, clips, moves, { ...from(moves, segment, t, current), opening });
   session.begun = bar;
   session.opening = opening;
-  const next = moves.slice(1).map(heading).join(', ');
-  const text = [say(opening), next && `${TEXT[lang].upNext} ${next}`].filter(Boolean).join('\n');
-  session.news = { until: ctx.currentTime + 7, words: theirs, text };
+  const answered = Array.isArray(opening); // a question changes nothing, so what comes next is not news
+  const next = !answered && moves.slice(1).map(heading).join(', ');
+  const text = [answered ? (opening.length ? opening : [MOVES[current].cue]).map(say).join(' ') : say(opening), next && `${TEXT[lang].upNext} ${next}`].filter(Boolean).join('\n');
+  session.news = { until: ctx.currentTime + (answered ? 10 : 7), words: theirs, text };
   showEar();
   if (main.dataset.screen === 'paused') put($('note'), [theirs, text].filter(Boolean).join('\n'));
 }
@@ -1203,7 +1289,7 @@ function tick() {
 
   const spoken = timeline.events.findLast((e) => e.t >= segment.start && e.t <= Math.max(0, t) && !/^n\d$/.test(e.key) && e.key !== segment.id)?.key;
   put($('title'), segment.type === 'move' ? heading(segment.id) : say(spoken));
-  put($('note'), segment.type !== 'move' || !spoken ? (silent ? TEXT[lang].noSound : '') : say(spoken === session.opening ? MOVES[segment.id].cue : spoken)); // what changed is in the strip, so here they see how to do the move
+  put($('note'), segment.type !== 'move' || !spoken ? (silent ? TEXT[lang].noSound : '') : say([session.opening].flat().includes(spoken) ? MOVES[segment.id].cue : spoken)); // what changed is in the strip, so here they see how to do the move
 
   const { of, turn } = TEXT[lang];
   const nth = moves.indexOf(moveAt(timeline, segment));

@@ -42,7 +42,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a paid [Rend
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 
-What it remembers stays in your browser: the date, your last moves and the day you did them, what was sore, what was in the way last time (such as office clothes), your health answers and their date, whether you are resting and until when, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until that is over.
+What it remembers stays in your browser: the date, your last moves and the day you did them (for 14 days), what was sore (until you say it is better), what was in the way last time (such as office clothes), your health answers and their date, whether you are resting and until when, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until that is over.
 
 ## How listening works
 
@@ -50,7 +50,8 @@ What it remembers stays in your browser: the date, your last moves and the day y
 - To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. Once half of that is used, a visitor who has had 20 minutes cannot start again, but nobody is cut off in a session. Working out answers is limited too: 200 a day for each visitor and 1000 in all. One session can listen for 15 minutes, and 10 people can be heard at once. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again at midnight in India and whenever the server restarts.
 - Saaras listens in Marathi mode for Marathi, and in Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
 - [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
-- If the mic is lost during a session, the coach pauses and the screen says why, because "stop" would not be heard. It keeps trying to reconnect.
+- If the mic is lost during a session, the coach pauses and says why, because "stop" would not be heard. It keeps trying to reconnect.
+- Five questions have recorded answers: am I doing it right, why this move, how do I do it, say that again, and what's next. The count then goes on where it was.
 - During a session, sentences our word lists do not know go to Sarvam 105B, unless they are a single word or only words the coach uses. It points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says in a session, as Saaras hears it, and those are ignored.
 
 Roz Thoda is general fitness guidance, not medical advice.

@@ -48,7 +48,7 @@ function repsLeft({ reps: full = 1, sets = 1, turns }, { fewer }, done) {
 }
 
 // length(key) gives the length of a recorded line in seconds. at is where the person is now.
-// opening is said first. done and said come from carryOn, when changing pace halfway through the first move.
+// opening is said first, one line or a list. done and said come from carryOn, when changing pace halfway through the first move.
 export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin', pace: paceName = 'regular', done = null, said = false } = {}) {
   const pace = PACES[paceName];
   const events = [];
@@ -59,7 +59,7 @@ export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin',
   moveIds.forEach((id, i) => {
     const move = MOVES[id];
     let start = t;
-    if (i === 0 && opening) say(opening);
+    if (i === 0) for (const key of [opening ?? []].flat()) say(key);
     if (move.at !== at) {
       const saidAt = t;
       say(CHANGES[at][move.at]);
@@ -93,7 +93,7 @@ export function buildTimeline(moveIds, length, { at = 'seat', opening = 'begin',
     }
     const repsEnd = t;
     if (move.settle) t += SETTLE;
-    segments.push({ type: 'move', id, start, cueAt, repsAt, repsEnd, end: t, pace, reps });
+    segments.push({ type: 'move', id, start, cueAt, repsAt, repsEnd, end: t, pace, reps, ...(resumed && { done, said }) });
   });
 
   const start = t;
@@ -126,9 +126,9 @@ const repAt = ({ reps }, t) => reps.find((rep) => t < rep.end);
 export function carryOn(segment, t) {
   if (segment.type !== 'move') return { at: segment.from ?? segment.at }; // not there yet: say it again
   const { at, reps = 1 } = MOVES[segment.id];
-  if (t < segment.repsAt) return { at, done: null };
+  if (t < segment.repsAt) return { at, done: segment.done ?? null, said: segment.said }; // a second change while the coach still says the first one
   const rep = repAt(segment, t);
-  if (!rep) return { at, done: reps * ((segment.reps.at(-1)?.set ?? 0) + 1) };
+  if (!rep) return { at, done: segment.reps.length ? reps * (segment.reps.at(-1).set + 1) : segment.done };
   // "Other side" is only repeated if it was cut off: after that it would send them back
   return { at, done: rep.set * reps + rep.n - 1, said: t > rep.from + 2 };
 }

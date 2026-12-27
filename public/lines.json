@@ -75,5 +75,17 @@
   "more_2": { "en": "Two more after this.", "hi": "इसके बाद दो और।", "mr": "यानंतर अजून दोन." },
   "more_3": { "en": "Three more after this.", "hi": "इसके बाद तीन और।", "mr": "यानंतर अजून तीन." },
   "more_4": { "en": "Four more after this.", "hi": "इसके बाद चार और।", "mr": "यानंतर अजून चार." },
-  "more_many": { "en": "A few more after this.", "hi": "इसके बाद कुछ और हैं।", "mr": "यानंतर अजून काही आहेत." }
+  "more_many": { "en": "A few more after this.", "hi": "इसके बाद कुछ और हैं।", "mr": "यानंतर अजून काही आहेत." },
+  "for_seated_march": { "en": "This works the same muscles as climbing stairs.", "hi": "इसमें वही मांसपेशियाँ काम करती हैं, जो सीढ़ियाँ चढ़ने में करती हैं।", "mr": "जिना चढताना जे स्नायू वापरतो, तेच इथे काम करतात." },
+  "for_ankle_stretch": { "en": "This keeps your ankles moving easily.", "hi": "इससे टखने आसानी से घूमते रहते हैं।", "mr": "यामुळे घोटे सहज हलत राहतात." },
+  "for_mini_squats": { "en": "This is practice for getting up from a chair.", "hi": "यह कुर्सी से उठने का अभ्यास है।", "mr": "हा खुर्चीवरून उठण्याचा सराव आहे." },
+  "for_calf_raises": { "en": "You use this push in every step you walk.", "hi": "चलते समय हर क़दम पर यही ताक़त लगती है।", "mr": "चालताना प्रत्येक पावलाला हीच ताकद लागते." },
+  "for_wall_press_ups": { "en": "This is practice for pushing, like a heavy door.", "hi": "यह भारी दरवाज़ा धकेलने जैसा अभ्यास है।", "mr": "जड दरवाजा ढकलतो, तसाच हा सराव आहे." },
+  "for_side_bend": { "en": "This makes it easier to bend sideways.", "hi": "इससे बगल में झुकना आसान होता है।", "mr": "यामुळे कडेला वाकणं सोपं जातं." },
+  "for_neck_turn": { "en": "This makes it easier to look behind you.", "hi": "इससे पीछे मुड़कर देखना आसान होता है।", "mr": "यामुळे मागे वळून बघणं सोपं जातं." },
+  "for_body_twist": { "en": "This makes it easier to turn and reach for things.", "hi": "इससे मुड़कर कोई चीज़ उठाना आसान होता है।", "mr": "यामुळे वळून एखादी वस्तू घेणं सोपं जातं." },
+  "check_yourself": { "en": "There is no camera, so check this yourself.", "hi": "यहाँ कैमरा नहीं है, इसलिए यह आप ख़ुद देख लीजिए।", "mr": "इथे कॅमेरा नाही, म्हणून हे तुम्हीच तपासा." },
+  "after_this": { "en": "After this comes:", "hi": "इसके बाद है:", "mr": "यानंतर आहे:" },
+  "cant_hear": { "en": "I can't hear you now. Tap the button to go on.", "hi": "अभी आपकी आवाज़ नहीं आ रही। आगे बढ़ने के लिए बटन दबाइए।", "mr": "आत्ता तुमचा आवाज येत नाही. पुढे जायला बटण दाबा." },
+  "safety_ok": { "en": "Okay, none of those today.", "hi": "ठीक है, आज ऐसा कुछ नहीं है।", "mr": "ठीक आहे, आज असं काही नाही." }
 }
