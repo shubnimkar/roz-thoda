@@ -43,7 +43,7 @@ export async function runAll(browsers, width, only) {
   return results;
 }
 
-// opts: lang, last, size, dark, plan: (text)=>{status,json,delay}, mic: 'ok'|'deny'|'slow', health
+// opts: lang, last, size, dark, plan: (text)=>{status,json,delay}, mic: 'ok'|'deny'|'slow'|'muted', readyMs: until the server listens, health
 export async function open(browser, o = {}) {
   const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata' });
   const p = await ctx.newPage();
@@ -78,11 +78,11 @@ export async function open(browser, o = {}) {
       window.micAsked = (window.micAsked ?? 0) + 1;
       if (o.mic === 'deny') throw new DOMException('no', 'NotAllowedError');
       if (o.mic === 'slow') await new Promise((r) => { window.grant = r; });
-      const c = new AudioContext(); const out = c.createMediaStreamDestination(); window.micLive++;
+      const c = new AudioContext(); const out = c.createMediaStreamDestination(); if (o.mic !== 'muted') { const hum = new OscillatorNode(c), low = new GainNode(c, { gain: 0.001 }); hum.connect(low); low.connect(out); hum.start(); } window.micLive++;
       const t = out.stream.getTracks()[0]; const stop = t.stop.bind(t); t.stop = () => { window.micLive--; stop(); };
       return out.stream;
     };
-    class WS { static OPEN = 1; constructor(u) { this.url = u; this.readyState = 1; window.ws = this; window.wsPlayed = window.played.length; let got = 0; setTimeout(() => { if (!window.deaf) this.onmessage?.({ data: '{"ready":true}' }); }, 50); const here = setInterval(() => { if (this.readyState !== 1) return clearInterval(here); if (window.frozen) return; if (!window.stuck) got = this.sent; this.onmessage?.({ data: JSON.stringify({ here: 1000, got }) }); }, 1000); } sent = 0; send(data) { this.sent += data.byteLength ?? 0; } close() { this.readyState = 3; if (window.ws === this) window.ws = null; } }
+    class WS { static OPEN = 1; constructor(u) { this.url = u; this.readyState = 1; window.ws = this; window.wsPlayed = window.played.length; let got = 0; setTimeout(() => { if (!window.deaf) this.onmessage?.({ data: '{"ready":true}' }); }, o.readyMs ?? 50); const here = setInterval(() => { if (this.readyState !== 1) return clearInterval(here); if (window.frozen) return; if (!window.stuck) got = this.sent; this.onmessage?.({ data: JSON.stringify({ here: 1000, got }) }); }, 1000); } sent = 0; send(data) { this.sent += data.byteLength ?? 0; } close() { this.readyState = 3; if (window.ws === this) window.ws = null; } }
     window.WebSocket = WS;
     window.hear = (text, final = true) => { if (!window.ws) return false; window.ws.onmessage({ data: JSON.stringify({ text, final }) }); return true; };
   }, { ...o, plan: undefined });

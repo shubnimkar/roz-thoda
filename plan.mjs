@@ -69,6 +69,10 @@ const ask = (text) => JSON.stringify({
   response_format: { type: 'json_schema', json_schema: { name: 'limits', strict: true, schema: { type: 'object', additionalProperties: false, required: Object.keys(properties), properties } } },
 });
 
+// Words that can be about how much time they have. Broad on purpose: a number, a unit, or somewhere to be
+const NUMBERS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|वन|टू|थ्री|फोर|फाइव|सिक्स|सेवन|एट|नाइन|टेन|इलेवन|ट्वेल्व|फिफ्टीन|ट्वेंटी|थर्टी|एक|दो|तीन|चार|पांच|छह|छे|छ|सात|आठ|नौ|दस|ग्यारह|बारह|पंद्रह|बीस|तीस|दोन|पाच|सहा|नऊ|दहा|अकरा|बारा|पंधरा|वीस';
+const ABOUT_TIME = new RegExp(`\\d|(?<=^| )(?:(?:(?:${NUMBERS})च?|mins?|secs?|late|bus|बस|not long|(?:have|got|need) to go)(?= |$)|minute|मिन|hour|hr|आवर|अवर|घंट|घण्ट|तास|half|हाफ|आध|अर्ध|quarter|क्वार्टर|second|सेकंड|time|टाइम|समय|वेळ|वक्त|soon|सून|लेट|जल्दी|लवकर|घाई|देर|उशीर|leav|लीव|निकल|निघ|जाना|जायच|meet|मीट|call|कॉल|class|क्लास|break|ब्रेक|lunch|लंच|train|ट्रेन|office at|बजे|वाजत)`);
+
 // The person's own words for this quote, or null if they never said them
 function said(text, quote) {
   const want = typeof quote === 'string' ? plain(quote) : '';
@@ -103,7 +107,7 @@ export function toLimits(spoken, answer) {
   const inTime = leaving && said(text, leaving); // "in 5 minutes" explains a 3-minute session, "5 minutes" does not
   if (corrected) set('minutes', minutes(Number(corrected[1])), corrected[0].replace(/^(?:no|sorry|actually|नो|सॉरी|एक्चुअली|नहीं|नाही)[\s,.।]*/iu, ''));
   else if (counted) set('minutes', minutes(notEven ? Math.min(SHORT, Number(counted[1]) - 1) : Number((range ?? counted)[1])), inTime || (range ? said(text, plain(range[0])) : null) || counted[0]);
-  else if (time && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', minutes(answer.minutes), inTime || time);
+  else if (time && ABOUT_TIME.test(plain(time)) && Number.isInteger(answer.minutes) && answer.minutes > 0) set('minutes', minutes(answer.minutes), inTime || time);
   else if (noTime(text)) set('minutes', SHORT, said(text, noTime(text)));
   const keys = Object.keys(FIELDS).filter((k) => k in NO_LIMITS);
   for (const key of keys) {

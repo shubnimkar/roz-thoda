@@ -34,9 +34,26 @@ export function better(saved, place) {
   return JSON.stringify({ ...last, sore: last.sore.filter((s) => s?.place !== place) });
 }
 
+const LEAST = ['room', 'way', 'pace', 'coach', 'lang', 'eased']; // given up in this order when the storage is full, so that a rest day or a sore place fits. room: blank, kept only for that
 // The phone's storage, or a plain object where it is blocked or full, so that the app still works
 export const store = new Proxy({}, {
   get: (kept, key) => { if (key in kept) return kept[key]; try { return localStorage.getItem(key) ?? undefined; } catch { return undefined; } },
-  set: (kept, key, value) => { try { localStorage.setItem(key, value); delete kept[key]; } catch { kept[key] = String(value); } return true; },
+  set: (kept, key, value) => {
+    try { localStorage.setItem(key, value); delete kept[key]; } catch {
+      if (!LEAST.includes(key)) for (const less of LEAST) {
+        try {
+          const had = localStorage.getItem(less);
+          if (had === null) continue;
+          localStorage.removeItem(less);
+          kept[less] = had; // until the app is closed
+          localStorage.setItem(key, value);
+          delete kept[key];
+          return true;
+        } catch { /* still full */ }
+      }
+      kept[key] = String(value);
+    }
+    return true;
+  },
   deleteProperty: (kept, key) => { delete kept[key]; try { localStorage.removeItem(key); } catch { /* blocked */ } return true; },
 });

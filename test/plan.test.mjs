@@ -280,3 +280,9 @@ test('one visitor cannot hold every place at once', async (t) => {
   for (const res of waiting) res.end(reply({}));
   assert.deepEqual((await Promise.all([...held, other])).map((r) => r.status), [200, 200, 200, 200, 200]);
 });
+
+test('words that are not about time are never the time they have', () => {
+  const minutes = (text, words) => limitsOf(text, { minutes: 5, minutes_words: words }).minutes;
+  for (const [text, words] of [['yes I am tired', 'yes'], ['मूड नहीं है यार', 'यार'], ['माझा गुडघा', 'माझा'], ['I have office clothes', 'office clothes'], ...['minor pain', 'secret', 'lately tired', 'बसून'].map((w) => [w, w])]) assert.equal(minutes(text, words), undefined, words);
+  for (const words of ['half an hour', 'आधा घंटा', 'अर्धा तास', 'पाँच मिनट', 'give me five', 'जल्दी निकलना है', 'बॉस का कॉल है', 'सिक्स', 'पाच', 'leaving soon', 'क्वार्टर ऑफ एन आवर', 'थोड़ा सा समय', 'दहा वाजता निघायचंय', 'bus at nine', 'छः', 'बारह', 'दोनच', 'पाचच', 'बारा', 'twelve', 'not long', 'I have to go', 'lunch break', 'फिफ्टीन', 'ट्वेंटी', '5 mins', 'दो मिनट', 'मिनिटं', 'बस पकडायचीय', 'running late']) assert.equal(minutes(words, words), 5, words);
+});

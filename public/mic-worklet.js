@@ -6,9 +6,11 @@ class Mic extends AudioWorkletProcessor {
   count = 0;
   last = 0;
   phase = 0;
+  heard = false;
   process([[channel]]) {
     if (!channel) return true;
     for (const sample of channel) {
+      if (sample && !this.heard) { this.heard = true; this.port.postMessage('sound'); } // even a silent room gives a little: a muted mic gives nothing
       this.sum += sample;
       this.count++;
       this.phase += 16000;

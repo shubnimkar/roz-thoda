@@ -120,3 +120,25 @@ flow('grill: an arm that was sore before still offers get help', { last: { day: 
 flow('grill: someone else is ill: the session goes on', { plan: () => L({}) }, async (p) => { await go(p); await p.hear('बॉस बीमार है'); await stays(p, 'goes on', 'moving'); });
 flow('grill: the coach in Marathi does not go to the server', { lang: 'mr', plan: () => L({}) }, async (p) => { await go(p); await p.hear('मग स्वतःकडे'); await p.waitForTimeout(500); eq('not sent', p.asked, []); });
 flow('grill: dizziness half said, then a tap', { plan: () => L({}) }, async (p) => { await toAsk(p); await p.hear("I can't see", false); await p.press(0); await p.until('dizzy', 2000); });
+// The small gaps that were left
+flow('grill: a muted mic is not listening', { mic: 'muted' }, async (p) => {
+  await toAsk(p); await p.waitForFunction(() => /can't hear you/.test(document.querySelector('#ear').textContent), null, { timeout: 8000 }); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.until('paused', 12000); eq('says why', /can't hear/.test(await note(p)), true);
+});
+for (const [lang, size] of [['en', [390, 844]], ['en', [320, 460]], ['hi', [320, 460]], ['mr', [320, 460]], ['mr', [240, 427]]]) flow(`grill: a call that does not start says what to do ${lang} ${size}`, { lang, size: { width: size[0], height: size[1] } }, async (p) => {
+  // Never the real thing: the line that dials is replaced before the app sees it
+  let swapped = 0;
+  await p.route('**/app.js', async (r) => { const res = await r.fetch(); const code = (await res.text()).replace("location.href = 'tel:112'", () => { swapped++; return "window.dialled = 'tel:112'"; }); await r.fulfill({ response: res, body: code }); });
+  await p.reload(); await p.waitForTimeout(700); eq('safe to press', swapped, 1); if (swapped !== 1) return;
+  await toAsk(p); await p.hear('हेल्प मी'); await p.until('help'); await p.press(0); eq('dials', await p.evaluate(() => window.dialled), 'tel:112');
+  await p.waitForFunction(() => /any phone|किसी भी फ़ोन|कोणत्याही फोन/.test(document.querySelector('#note').textContent), null, { timeout: 4000 }); eq('also for a screen reader', (await p.locator('#step').textContent()).length > 20, true); await p.snap(`g-call-${lang}-${size[0]}`);
+  eq('call stays in view', await p.evaluate(() => { const b = document.querySelector('#actions button').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), true);
+  await p.press(1); await p.waitForTimeout(400); eq('not read out on the next screen', await p.locator('#step').textContent(), '');
+});
+flow('grill: a mic that is still connecting is not called broken', { readyMs: 2500 }, async (p) => {
+  await p.enter(); await p.until('ask'); const seen = new Set(); for (let i = 0; i < 12; i++) { seen.add(await p.ear()); await p.waitForTimeout(100); }
+  eq('no false alarm', [...seen].some((s) => /can't hear/.test(s)), false); await p.on2(); eq('then listens', /Listening/.test(await p.ear()), true);
+});
+flow('grill: a rest day is kept when the storage is full', {}, async (p) => {
+  await p.evaluate(() => { let n = 4e6; while (n >= 1) { try { localStorage.junk = (localStorage.junk ?? '') + 'x'.repeat(n); } catch { n = Math.floor(n / 2); } } });
+  await p.press(1); await p.until('check'); await p.locator('#actions button', { hasText: 'Only feeling ill' }).click(); await p.until('home'); await p.reload(); await p.waitForTimeout(700); eq('still resting', await resting(p), true);
+});
