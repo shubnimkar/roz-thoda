@@ -17,7 +17,13 @@ One screen lists the points below, with a "None of these" button. Ask again if t
 | Fainted, or fell more than once, in the last year | Same, and seated moves only |
 | One fall, or feeling unsteady, in the last year | Seated moves only |
 
-Before every session, with the mic off: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
+Before every session: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" The mic is off while the coach asks. The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
+
+People who chose to talk can also answer aloud (ours). Plain code decides, never a model:
+
+- Only a whole sentence that clearly says no goes on, such as "no", "नहीं, सब ठीक है" or "नाही". The coach says "Okay, none of those today", so that a mishearing is noticed.
+- Any danger word or dizziness opens Help at once, also in "no chest pain". So does a bare "yes".
+- Anything else, such as "okay", "start" or "I'm fine", or 15 seconds of silence, is asked once more. After that the mic closes and only a tap counts.
 
 Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
 
@@ -39,7 +45,7 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 | No sturdy chair | No session until there is one, because the steps for leg pain need it |
 | Ill, for example a fever | No session. Rest today |
 
-If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", that day's session is a light one (ours). This is remembered only on the person's own phone, for 14 days.
+If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", that day's session is a light one (ours). A sore place is asked about however long ago it was (ours). This is remembered only on the person's own phone.
 
 ## During a session
 
@@ -48,7 +54,7 @@ Plain code catches these words, never the model. The red button always works.
 | What happens | What the app does |
 |---|---|
 | "Stop", and "enough", "no more", "नको" or "रहने दो" said alone | Pauses. The person can resume |
-| The mic is lost for 4 seconds, when they chose to talk | Pauses, and the screen says why (ours). They can go on by touch |
+| The mic is lost for 4 seconds, when they chose to talk | Pauses, and the coach and the screen say why (ours). They can go on by touch |
 | Chest pain, trouble breathing, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |
@@ -61,7 +67,7 @@ Plain code catches these words, never the model. The red button always works.
 
 ### Changing the session in the middle (ours)
 
-A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need to sit", "next", "how many left?" or "go back". Common phrases are matched by plain code. Anything else goes to Sarvam 105B, which only points at the person's words, as it does before a session.
+A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need to sit", "next", "how many left?" or "go back". They can also ask "am I doing it right?", "why this move?", "how do I do it?", "say that again" and "what's next?". The answers are recorded lines, and nothing about the session changes. The coach cannot see, so it never says "yes, that is right". Common phrases are matched by plain code. Anything else goes to Sarvam 105B, which only points at the person's words, as it does before a session.
 
 - Pain, danger and stop are checked first, by plain code. What the model says about sore places is ignored here.
 - A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area.

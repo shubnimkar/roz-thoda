@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, understand, wants } from '../public/words.js';
+import { isEnough, feeling, hasFever, hasPain, inTheWay, isGo, isElsewhere, isEverywhere, isKnee, isNothing, places, safetyAnswer, understand, wants } from '../public/words.js';
 import { TEXT } from '../public/text.js';
 
 const expect = (kind, place, phrases) => { for (const p of phrases) assert.deepEqual(understand(p), { kind, place }, p); };
@@ -222,7 +222,7 @@ test('good news about another part says nothing about the knee', () => {
 });
 
 test('finish, rest and next, but not from the TV', () => {
-  const all = { finish: ["I'm done", 'finish here', 'ख़त्म करो', 'time is up', 'इतना काफ़ी है', 'संपवा'], rest: ['पानी पीना है', 'I need a break', 'पाणी प्यायचं आहे'], count: ["What's next?", 'अगला क्या है', 'व्हाट्स नेक्स्ट', 'पुढे काय'], skip: ['next move please', 'skip this one', 'अगला करो', 'go to the next one', 'पुढचा व्यायाम'] };
+  const all = { finish: ["I'm done", 'finish here', 'ख़त्म करो', 'time is up', 'इतना काफ़ी है', 'संपवा'], rest: ['पानी पीना है', 'I need a break', 'पाणी प्यायचं आहे'], next: ["What's next?", 'अगला क्या है', 'अगला कौन सा है', 'व्हाट्स नेक्स्ट', 'पुढे काय', 'पुढचा कोणता'], count: ['how many left', 'कितने बाकी हैं', 'अजून किती'], skip: ['next move please', 'skip this one', 'अगला करो', 'go to the next one', 'पुढचा व्यायाम'] };
   for (const [want, phrases] of Object.entries(all)) for (const p of phrases) assert.equal(wants(p), want, p);
   for (const p of ['अगला समाचार', 'खाना छोड़ दो', 'नेक्स्ट वीक वी विल गो', 'वापस करो मेरा फ़ोन']) assert.equal(wants(p), null, p);
   for (const p of ['too slow', 'टू स्लो']) assert.notEqual(understand(p).kind, 'slower', p);
@@ -249,4 +249,33 @@ test('what the second review found', () => {
 test('an arm that will not lift can be a stroke', () => {
   for (const p of ['हाथ नहीं उठ रहा', 'मेरा हाथ ऊपर नहीं उठ रहा है', 'मेरा हाथ उठ नहीं रहा', 'माझा हात उचलत नाही', 'मला हात उचलता येत नाही', "I can't lift my arm", "my arm won't lift", 'आई कांट लिफ्ट माय आर्म']) assert.equal(understand(p).kind, 'danger', p);
   for (const p of ['हाथ ऊपर उठाओ', 'हात वर उचला', 'lift your arms', 'मेरा हाथ दुख रहा है', 'my arm is sore']) assert.notEqual(understand(p).kind, 'danger', p);
+});
+
+test('questions to the coach, and other talk that is none', () => {
+  const all = {
+    right: ['Am I doing it right?', 'एम आई डूइंग इट राइट', 'क्या मैं सही कर रहा हूँ', 'मी बरोबर करतोय का'],
+    why: ['Why this move?', 'व्हाई दिस मूव', 'क्यों यह मूव?', 'यह वाला क्यों', 'इससे क्या फ़ायदा होगा', 'हे कशासाठी'],
+    how: ['How do I do it?', 'हाउ टू डू दिस', 'यह कैसे करना है', 'कौन सा पैर', 'कसं करायचं', 'Which leg?'],
+    again: ['Repeat', 'Say that again', 'से दैट अगेन', 'फिर से बोलो', 'पुन्हा सांगा'],
+  };
+  for (const [want, phrases] of Object.entries(all)) for (const p of phrases) { assert.equal(wants(p), want, p); assert.equal(understand(p).kind, null, p); }
+  for (const p of ['why is the meeting late', 'how is the weather', 'फिर से शुरू करो', 'खाना कैसा है', 'तुम क्यों आए', 'डॉक्टर ने क्या कहा', 'पेमेंट कैसे करना है', 'आगे क्या हुआ']) assert.ok(!['right', 'why', 'how', 'again', 'next'].includes(wants(p)), p);
+});
+
+test('a question never hides a request', () => {
+  assert.deepEqual(['कैसे करूँ थक गया हूँ', 'कैसे करूँ बहुत मुश्किल है', 'go back please', 'अगला करो', 'how many left'].map(wants), ['tired', 'tired', 'undo', 'skip', 'count']);
+});
+
+test('the safety question: only a clear no goes on', () => {
+  const all = (want, list) => { for (const p of list) assert.equal(safetyAnswer(p), want, p); };
+  all('no', ['No', 'नौ।', 'नो', 'नहीं', 'जी नहीं', 'नाही', 'No, nothing today', "No, I'm fine", 'नो आई एम फाइन', 'नहीं, सब ठीक है', 'ऐसा कुछ नहीं है', 'असं काही नाही', 'No. No.']);
+  all('help', ['Yes', 'यस', 'हाँ', 'हो', 'जी हाँ', 'yes a little', 'हाँ थोड़ा']);
+  all('ill', ['I have a cold', 'बुखार है', 'सर्दी झाली आहे', 'तबीयत ठीक नहीं है', 'सब ठीक नहीं है', 'बरं नाही', 'मला बरं वाटत नाही', "I'm not feeling well"]);
+  all(null, ['', 'नहीं है', 'है', 'जी', 'okay', 'start', 'चलो', 'ठीक है', "I'm fine", 'maybe', 'I do not know', 'not today', 'no idea', 'नहीं पता', 'नहीं, ठीक नहीं हूँ', "no, I'm not fine", 'no yes', 'yes no', 'no but my knee hurts', 'no fever', 'नहीं, सब ठीक नहीं', 'नहीं आज सब ठीक नहीं', 'नाही, सगळं ठीक नाही', 'नाही, सगळं ठीक नाहीये', 'नहीं, आज', 'No, today', 'नहीं, सब ठीक', 'बुखार नहीं है', 'सर्दी नहीं है', "I don't have a cold", 'मैं बीमार नहीं हूँ']);
+  for (const p of ['no chest pain', 'नहीं, सीने में दर्द है', 'थोड़ा चक्कर है', 'साँस फूल रही है']) assert.ok(['danger', 'dizzy'].includes(understand(p).kind), p); // checked first, opens Help
+  const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url)));
+  for (const lang of ['en', 'hi', 'mr']) { // the end of the question, back through the mic
+    const words = lines.safety_check[lang].split(' ');
+    for (let i = 0; i < words.length; i++) assert.notEqual(safetyAnswer(words.slice(i).join(' ')), 'no', words.slice(i).join(' '));
+  }
 });

@@ -63,6 +63,7 @@ test('the coach never answers its own voice, whole or cut off', () => {
     }
   }
   const sets = Object.fromEntries(Object.entries(known).map(([lang, words]) => [lang, new Set(words)]));
+  for (const lang of ['en', 'hi', 'mr']) assert.ok(isEcho(lines.check_yourself[lang], new Set([...known[lang], ...known[`${lang}_answers`]])), lang);
   for (const p of ['होल्ड द चेयर', 'शोल्डर्स डाउन']) assert.ok(isEcho(p, sets.en), p); // real Saaras output
   // and what people say still gets through
   for (const [lang, phrases] of Object.entries({ en: ['टू मिनट्स लेफ्ट', 'फाइव मिनट्स', 'बॉस इज कॉलिंग'], hi: ['पाँच मिनट हैं', 'दीवार नहीं है'], mr: ['पाच मिनिटं आहेत', 'भिंत नाही'] })) for (const p of phrases) assert.ok(!isEcho(p, sets[lang]), p);

@@ -173,17 +173,26 @@ const WANTS = {
   finish: matcher('i m done, i am done, im done, finish now, let s finish, lets finish, end the session, end session, time is up, time s up, आई एम डन, आय एम डन, फिनिश नाउ, लेट्स फिनिश, एंड सेशन, टाइम इज अप, टाइम्स अप, खत्म करो, खत्म कर दो, खत्म कीजिए, खत्म करते हैं, इतना काफी है, बस इतना ही, संपवा, संपव, इथेच थांबूया, एवढंच बस'),
   rest: matcher('break, take a rest, need a rest, need rest, drink water, some water, ब्रेक चाहिए, ब्रेक लेना, नीड अ ब्रेक, नीड ए ब्रेक, टेक अ ब्रेक, टेक ए ब्रेक, पानी पीना, पानी पी लूं, पानी पीने, पाणी प्याय*, पाणी पिऊ*, आराम करना है, विश्रांती*, ब्रेक हवा, ब्रेक पाहिजे'),
   undo: matcher('go back, गो बैक, गो बॅक, undo, अनडू, वापस करो, वापस कर दो, वापस कीजिए, पहले जैसा करो, पहले जैसा कर दो, आधीसारखं करा, आधीसारखे करा'),
-  count: matcher('what s next, whats next, what is next, what next, व्हाट्स नेक्स्ट, वॉट्स नेक्स्ट, व्हॉट्स नेक्स्ट, वट्स नेक्स्ट, व्हाट इज नेक्स्ट, व्हाट नेक्स्ट, अगला क्या, अगली क्या, आगे क्या, इसके बाद क्या, पुढे काय, पुढचा काय, पुढचं काय, पुढचा व्यायाम काय, यानंतर काय, how many, how much longer, how much more, how much left, हाउ मेनी, हाऊ मेनी, हाउ मच लॉन्गर, हाउ मच मोर, कितना बाकी, कितने बाकी, कितनी बाकी, कितना बचा, कितने बचे, कितनी बची, और कितना, और कितने, और कितनी, किती राहिल*, किती बाकी, अजून किती'),
+  count: matcher('how many, how much longer, how much more, how much left, हाउ मेनी, हाऊ मेनी, हाउ मच लॉन्गर, हाउ मच मोर, कितना बाकी, कितने बाकी, कितनी बाकी, कितना बचा, कितने बचे, कितनी बची, और कितना, और कितने, और कितनी, किती राहिल*, किती बाकी, अजून किती'),
+  next: matcher('what s next, what s the next, what is the next, whats next, what is next, what next, which is next, what comes next, व्हाट्स नेक्स्ट, वॉट्स नेक्स्ट, व्हॉट्स नेक्स्ट, वट्स नेक्स्ट, व्हाट इज नेक्स्ट, वॉट इज नेक्स्ट, व्हाट नेक्स्ट, विच इज नेक्स्ट, व्हाट कम्स नेक्स्ट, अगला क्या, अगली क्या, अगला कौन*, अगली कौन*, आगे क्या, इसके बाद क्या, पुढे काय, पुढचा काय, पुढचं काय, पुढचा कोणता, पुढचं कोणतं, पुढचा व्यायाम काय, पुढचा व्यायाम कोणता, यानंतर काय'),
   skip: matcher('next, नेक्स्ट, skip*, स्किप*, अगला, अगली, छोडो, छोड दो, पुढचा, पुढचं, पुढचे, सोडून द्या, सोडून दे'),
   tired: matcher('too hard, too difficult, टू हार्ड, टू डिफिकल्ट, बहुत मुश्किल, कठीण आहे, खूप कठीण, tired, exhausted, टायर्ड, टायर्ड्स, एग्जॉस्टेड, थक गया, थक गई, थक गए, थक गयी, थक रहा, थक रही, थकान, थकल*, थकवा, दमले, दमलो, दमलोय, दमलेय'),
   quiet: matcher('asleep, sleeping, स्लीपिंग, अस्लीप, सो गया, सो गई, सो गयी, सो रहा, सो रही, झोपल*, झोपली, झोपतंय, quiet, क्वाइट, क्वायट, mute, म्यूट, शांत, चुपचाप'),
+  // Questions, answered with recorded lines
+  right: matcher('am i doing it, am i doing this, doing it right, doing this right, doing it correctly, is this right, is this correct, is it right, एम आई डूइंग इट, एम आई डूइंग दिस, एम आय डूइंग इट, डूइंग इट राइट, डूइंग दिस राइट, इज दिस राइट, इज दिस करेक्ट, इज इट राइट, सही कर रह*, ठीक कर रह*, सही से कर रह*, सही हो रहा, क्या यह सही, क्या ये सही, सही है क्या, बरोबर करतो*, बरोबर करते*, नीट करतो*, नीट करते*, बरोबर होतंय, बरोबर आहे का, हे बरोबर आहे'),
+  why: matcher('why this, क्यों यह, क्यों ये, why do this, why do we do this, why are we doing, why am i doing, why should i do, what is this for, what s this for, whats this for, what does this do, what is the use, व्हाई दिस, वाई दिस, वाय दिस, व्हाय दिस, व्हाई डू दिस, व्हाई आर वी डूइंग, व्हाई एम आई डूइंग, वाय एम आय डूइंग, व्हाट इज दिस फॉर, वॉट इज दिस फॉर, व्हाट्स दिस फॉर, वॉट्स दिस फॉर, व्हाट डज दिस डू, यह क्यों, ये क्यों, यह वाला क्यों, ये वाला क्यों, यह वाली क्यों, ये वाली क्यों, इससे क्या, क्या फायदा, इसका फायदा, किसलिए, किस लिए, हे कशासाठी, हा कशासाठी, हे कशाला, हा कशाला, काय फायदा, याचा फायदा, हे का करायचं, हा का करायचा'),
+  how: matcher('how do i do, how do you do, how to do, how should i do, how do we do, show me how, which leg, which side, which hand, which foot, हाउ डू आई डू, हाऊ डू आय डू, हाउ डू यू डू, हाउ टू डू, हाऊ टू डू, हाउ शुड आई डू, शो मी हाउ, विच लेग, विच साइड, विच हैंड, विच फुट, कैसे करना, कैसे करूं, कैसे करें, कैसे करते, कैसे करनी, कौन सा पैर, कौन से पैर, किस तरफ, कौन सी तरफ, कसं करायच*, कसे करायच*, कसा करायच*, कसं करू, कोणता पाय, कोणत्या पाय*, कोणती बाजू, कोणत्या बाजू*'),
+  again: matcher('say that again, say it again, say again, repeat, come again, pardon, what did you say, से दैट अगेन, से दॅट अगेन, से इट अगेन, से अगेन, रिपीट, पार्डन, व्हाट डिड यू से, वॉट डिड यू से, फिर से बोल*, फिर से बता*, फिर से कहिए, फिर से कहो, दोबारा बोल*, दोबारा बता*, दोबारा कहिए, क्या बोला, क्या कहा, पुन्हा सांग*, परत सांग*, पुन्हा बोल*, परत बोल*, काय म्हणाल*, काय बोलल*'),
 };
 // Checked first, because "can't stand" has a no in it. The coach says "sit down" and "seated" too, so not those alone
 const SIT = matcher('need to sit, want to sit, have to sit, let me sit, can i sit, do it sitting, do it seated, do it sitting down, sitting please, seated please, can t stand, cannot stand, नीड टू सिट, वॉन्ट टू सिट, वांट टू सिट, हैव टू सिट, लेट मी सिट, कैन आई सिट, डू इट सिटिंग, डू इट सीटेड, सिटिंग प्लीज, सीटेड प्लीज, कांट स्टैंड, कान्ट स्टैंड, कैनॉट स्टैंड, बैठना है, बैठकर करना है, बैठकर करवाओ, बैठकर वाला*, खडा नहीं, खडी नहीं, खडे नहीं, बसायचं, बसायच, बसून करायचं, उभं राहता येत नाही, उभे राहता येत नाही, उभं राहवत नाही');
 const CAREFUL = ['undo', 'skip'];
+// Around a question. "What did the doctor say" is not for the coach
+const ASKING = ['right', 'why', 'how', 'again', 'next'];
+const WITH_QUESTION = matcher('i, do, doing, it, right, correct, correctly, properly, again, sorry, for, good, of, is, are, we, so, but, what, leg, first, should, move, moving, use, use of this, me, my, राइट, करेक्ट, करेक्टली, डू, डूइंग, अगेन, सॉरी, फॉर, गुड, इज, आई, आय, मी, मैं, मूविंग, हम, हूं, है, हैं, हो, होगा, होता, का, की, के, को, से, में, ना, क्या, रहा, रही, रहे, सा, सी, कौन, मुझे, मला, आपने, तुमने, तुम्ही, आप, एक बार, जरा, आहे, आहेत, ही, हे, काय, कोणता, कोणतं, करना, करनी, करने, करूं, करायचं, करायचा, होईल, मिळेल, मिलेगा, उठाना, उठाऊं, हिलाना, वर, पैर, पाय, पहले, आधी, बोला, बोलो, कहा, बताइए, बार, फायदा, इसका, इससे, याचा, यामुळे, देख, जी');
 const WITH_ASK = matcher('that, दैट, last, लास्ट, on, ऑन, बताइए, squat, squats, mini, स्क्वैट, स्क्वैट्स, स्क्वाट, स्क्वाट्स, स्क्वॉट, स्क्वॉट्स, मिनी, calf raises, calf raise, काफ रेजेस, wall press ups, press ups, प्रेस अप्स, side bend, साइड बेंड, twist, ट्विस्ट, march, मार्च, please, प्लीज, coach, कोच, okay, ok, ओके, now, नाउ, अब, आता, move, मूव, मूव्ह, exercise, एक्सरसाइज, one, वन, this, दिस, it, इट, the, द, to, टू, go, गो, let s, lets, लेट्स, can we, कैन वी, i want, आई वांट, i want to, कसरत, व्यायाम, यह, ये, इसे, इसको, वाला, वाली, वाले, करो, करा, कर, करें, करूया, कर दो, कीजिए, करते हैं, दिखाओ, बताओ, पर, चलो, चला, जा, जाऊ, जाऊया, हे, हा, ही, घ्या, घे, मग, फिर, and, अंड, एंड');
 // Nothing but these words
-const only = (text, ...lists) => !lists.reduce((rest, { source }) => rest.replace(new RegExp(`(?:${source})(?= |$)`, 'g'), ' '), text).trim();
+const only = (text, ...lists) => !lists.reduce((rest, { source }) => rest.replace(new RegExp(`(?:${source})[^ ]*(?= |$)`, 'g'), ' '), text).trim();
 export function wants(heard) {
   const text = plain(heard);
   if (/^(?:please |let s |lets )?finish here(?: please)?$|^फिनिश हियर$/.test(text)) return 'finish'; // the coach's "We can finish here" comes only when a session is over
@@ -191,6 +200,7 @@ export function wants(heard) {
   if (text.split(' ').length > 6 || NEGATIVE.test(text)) return null;
   const want = Object.keys(WANTS).find((key) => WANTS[key].test(text)) ?? null;
   // "Next news", "leave the food" and "give my phone back" are other talk, from the room or the TV
+  if (ASKING.includes(want)) return only(text, WANTS[want], WITH_ASK, WITH_QUESTION) ? want : null;
   return CAREFUL.includes(want) && !only(text, WANTS[want], WITH_ASK) ? null : want;
 }
 
@@ -207,3 +217,21 @@ export const isGo = (heard) => {
 };
 
 export const isEcho = (heard, known) => plain(heard).split(' ').every((word) => known.has(word));
+
+// The daily safety question, answered aloud: 'help', 'ill', 'no', or null when it is not clear.
+// Only a whole sentence that says no is a no. Saaras writes a short English "no" as नौ. "नहीं है" alone is not: the question itself ends in it. Danger words are checked before this
+const NONE = '(?:no|नौ|nope|nah|nothing|none|none of (?:them|those|these)|no problems?|not at all|नो|नोप|नथिंग|नो प्रॉब्लम|(?:जी |बिल्कुल )?नहीं|नहीं जी|नही|(?:आज )?(?:ऐसा )?कुछ (?:भी )?नहीं|(?:आज )?ऐसा कुछ (?:भी )?नहीं है|नाही|नाहीये|(?:आज )?(?:असं )?काही(?:च)? नाही|अजिबात नाही|(?:nothing|none|नथिंग) (?:today|टुडे))';
+// Whole phrases only, and nothing after them: "नहीं, सब ठीक" can go on with "नहीं है"
+const ALL_WELL = '(?:(?:i m|i am) (?:fine|good|okay|ok)|all good|all fine|thanks|thank you|(?:आई एम|आय एम|आयम) (?:फाइन|गुड|ओके)|ऑल गुड|ऑल फाइन|थैंक यू|थैंक्स|सब ठीक है|मैं ठीक हूं|सगळं ठीक आहे|मी ठीक आहे|मी बरा आहे|मी बरी आहे|coach|कोच)';
+const SAYS_NO = new RegExp(`^${NONE}(?: ${NONE})*(?: ${ALL_WELL})*$`);
+const STARTS_NO = new RegExp(`^(?:${NONE}|not|नॉट)(?= |$)`);
+const SAYS_YES = /^(?:(?:yes|yeah|yep|yup|यस|येस|जी|हां|हो|होय|है|आहे|a little|a bit|अ लिटिल|थोडा|थोडी|थोडं|थोडासा)(?: |$))+$/;
+const NOT_WELL = matcher('not well, not feeling well, not feeling good, नॉट वेल, नॉट फीलिंग वेल, ठीक नहीं, अच्छा नहीं लग*, बरं नाही*, बरे नाही*, बरं वाटत नाही*');
+const ILL = matcher('ill, unwell, sick, cold, flu, सिक, कोल्ड, फ्लू, अनवेल, सर्दी*, जुकाम*, तबीयत खराब');
+export function safetyAnswer(heard) {
+  const text = plain(heard);
+  if (SAYS_NO.test(text)) return 'no';
+  if (SAYS_YES.test(text) && !/^(?:जी|है|आहे)$/.test(text)) return 'help';
+  if (STARTS_NO.test(text)) return null;
+  return NOT_WELL.test(text) || ((ILL.test(text) || FEVER.test(text)) && !NEGATIVE.test(text)) ? 'ill' : null;
+}

@@ -10,7 +10,7 @@ const PORT = 3347;
 process.env.SITE ??= `http://localhost:${PORT}/`;
 const server = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, SARVAM_API_KEY: '', PORT }, stdio: 'ignore' });
 for (let i = 0; i < 50 && !(await fetch(process.env.SITE).catch(() => null)); i++) await new Promise((r) => { setTimeout(r, 100); });
-for (const file of ['before', 'midway', 'safety']) await import(`./${file}.mjs`);
+for (const file of ['before', 'midway', 'safety', 'answers']) await import(`./${file}.mjs`);
 const browsers = await Promise.all([1, 2, 3, 4].map(() => chromium.launch({ channel: 'chrome', args: ['--mute-audio'] })));
 const results = await runAll(browsers, Number(process.env.WIDTH ?? 3), new RegExp(process.argv[2] ?? ''));
 await Promise.all(browsers.map((b) => b.close()));

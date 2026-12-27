@@ -170,3 +170,25 @@ test('the figure can be drawn at every moment', () => {
     }
   }
 });
+
+test('a second change while the coach still says the first keeps the count', () => {
+  const squats = three.segments[2];
+  const first = buildTimeline(THREE.slice(1), length, { ...carryOn(squats, squats.repsAt + 3.6 * 2 + 1), opening: 'slower', pace: 'gentle' });
+  const second = buildTimeline(THREE.slice(1), length, { ...carryOn(first.segments[0], 1), opening: ['check_yourself', 'hold_chair'], pace: 'gentle' });
+  assert.deepEqual(keys(second).slice(0, 3), ['check_yourself', 'hold_chair', 'n3']);
+  const neck = segmentOf('neck_turn');
+  const turned = buildTimeline(['neck_turn'], length, { ...carryOn(neck, neck.reps[1].t + 1), opening: 'slower' });
+  const again = buildTimeline(['neck_turn'], length, { ...carryOn(turned.segments[0], 1), opening: ['for_neck_turn'] });
+  assert.deepEqual(keys(again).slice(0, 2), ['for_neck_turn', keys(turned)[1]]); // "other side" is not said a second time
+});
+
+test('every move has its answer to "why this move?"', () => { for (const id of ALL) assert.ok(lines[`for_${id}`], id); });
+
+test('two questions right after the last repetition do not replay the move', () => {
+  for (const id of ['ankle_stretch', 'body_twist']) {
+    const move = segmentOf(id);
+    const first = buildTimeline([id, 'neck_turn'], length, { ...carryOn(move, move.end - 0.1), opening: [`for_${id}`] });
+    const second = buildTimeline([id, 'neck_turn'], length, { ...carryOn(first.segments[0], first.segments[0].end - 0.1), opening: [`for_${id}`] });
+    assert.equal(second.segments[0].reps.length, 0, id);
+  }
+});
