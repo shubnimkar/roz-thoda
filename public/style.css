@@ -138,6 +138,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 #list fieldset { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; } #list legend { font-weight: 700; padding: 0 0 8px; }
 #list .either { grid-auto-flow: column; grid-auto-columns: 1fr; } #list .either label { justify-content: center; text-align: center; font-weight: 600; padding: 8px; }
 #list .either:has([name=lang]) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+#list .either:has([name=lang]) label { padding-inline: 2px; overflow-wrap: anywhere; } /* other scripts come from the phone's own font, which can be wide */
 #list .either input, #list .coaches input { position: absolute; opacity: 0; } #list .either label, #list .coaches label { position: relative; }
 #list .either label:has(:checked) { background: var(--ink); color: var(--bg); outline: none; }
 #list .coaches label:has(:checked) { background: var(--work); color: #0f3d33; color-scheme: light; } #list .coaches label:has(:checked)::after { content: '✓'; position: absolute; top: 8px; right: 12px; font-size: 22px; }

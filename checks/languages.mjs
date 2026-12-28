@@ -17,7 +17,7 @@ for (const [lang, words] of Object.entries(cases)) {
     await p.snap(`${lang}-profile-320`);
     eq('profile translated',await p.title(),t.profile);
     eq('language choices',await p.locator('input[name=lang]').count(),6);
-    eq('language names fit',await p.evaluate(()=>[...document.querySelectorAll('input[name=lang]')].every(i=>i.parentElement.scrollWidth<=i.parentElement.clientWidth)),true);
+    eq('language names that do not fit',await p.evaluate(()=>[...document.querySelectorAll('input[name=lang]')].filter(i=>i.parentElement.scrollWidth>i.parentElement.clientWidth).map(i=>`${i.value} ${i.parentElement.scrollWidth}/${i.parentElement.clientWidth}`)),[]);
     await p.press(0); await p.until('home');
     await p.reload(); await p.until('home');
     eq('language persisted',await p.evaluate(()=>localStorage.lang),lang);
