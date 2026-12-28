@@ -34,7 +34,8 @@ test('low, missing and malformed confidence cannot turn room noise into a user t
 test('coach echo and stale confirmation from a lost connection cannot interrupt', () => {
   const events=[], gate=new SpeechGate(e=>events.push(e));gate.remote(true,.97);
   gate.local({speaking:true,echo:true});assert.equal(events.at(-1).speaking,false);
-  gate.local({speaking:true,echo:false});assert.equal(events.at(-1).speaking,true);
+  gate.local({speaking:true,echo:false});assert.equal(events.at(-1).speaking,false);
+  gate.remote(false,.01);gate.remote(true,.97);assert.equal(events.at(-1).speaking,true);
   gate.reset();gate.local({speaking:true,echo:false});assert.equal(events.at(-1).speaking,false);
 });
 
@@ -45,5 +46,7 @@ test('coach-dominated echo mixed with room noise is not evidence of a second spe
   assert.equal(events.at(-1).echo,false,'mixed residual is not declared pure echo');
   assert.equal(events.at(-1).residual,true,'short symptom transcripts must remain available');
   gate.local({speaking:true,echo:false,echoDominant:false});
-  assert.equal(events.at(-1).speaking,true,'a stronger overlapping speaker can interrupt early');
+  assert.equal(events.at(-1).speaking,false,'fading echo must not turn remaining noise into a speaker');
+  gate.remote(false,.01);gate.remote(true,.97);
+  assert.equal(events.at(-1).speaking,true,'a fresh confirmed speaker can interrupt early');
 });

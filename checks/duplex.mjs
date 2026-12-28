@@ -73,7 +73,9 @@ flow('duplex: a real worklet combines confirmed speech with residual audio and r
     window.testCoach = coach;
     window.startTestUser = async () => {
       const buffer = await ctx.decodeAudioData(await (await fetch('voice/aparna/en/ask.mp3')).arrayBuffer());
+      window.ws.onmessage({ data: JSON.stringify({ activity: false, confidence: 0.01, text: '' }) });
       const user = ctx.createBufferSource(); user.buffer = buffer; const gain = ctx.createGain(); gain.gain.value = 2; user.connect(gain); gain.connect(node, 0, 0); user.start(); window.testUser = user;
+      setTimeout(() => window.ws.onmessage({ data: JSON.stringify({ activity: true, confidence: 0.97, text: '' }) }), 200);
     };
   });
   await p.waitForTimeout(450); eq('echo did not stop coach', await p.evaluate(() => window.activeClip), 'safety_check');
