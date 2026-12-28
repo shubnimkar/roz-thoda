@@ -285,9 +285,8 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   [data-screen=plan] #list ol { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
   #list .coaches label { flex-direction: row; gap: 16px; padding: 12px 20px; } #list .coaches svg { width: 64px; height: 110px; }
 
-  main[data-screen=profile] > .foot { position: sticky; bottom: 0; } html:has([data-screen=profile]) { scroll-padding-bottom: 110px; }
-  /* Between the moves the coach sits in the middle, without the room that a move needs */
-  main:is(.no-figure:not([data-screen=where]), [data-screen=check], [data-screen=followup], [data-screen=dizzy], [data-screen=rest], [data-screen=home]:not(.sunny)) #figure { scale: 1.3; translate: 22% -14%; } main:is(.no-figure:not([data-screen=where]), [data-screen=check], [data-screen=followup], [data-screen=dizzy], [data-screen=rest], [data-screen=home]:not(.sunny)) .floor { display: none; } #stage { overflow: hidden; }
+  /* Keep the full coach inside the stage, including between moves. */
+  main:is(.no-figure:not([data-screen=where]), [data-screen=check], [data-screen=followup], [data-screen=dizzy], [data-screen=rest], [data-screen=home]:not(.sunny)) .floor { display: none; } #stage { overflow: hidden; }
 
   /* Nothing beside it: help must be the only thing to see */
   main[data-screen=help] { --wide: 340px; grid-template-columns: 0 1fr; background: var(--field); } main[data-screen=help] > #stage { display: none; } main[data-screen=help] > .words { color: #fff; } [data-screen=help] h1 { font-size: 60px; }
