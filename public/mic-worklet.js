@@ -35,7 +35,7 @@ class Mic extends AudioWorkletProcessor {
         this.sum = this.count = this.referenceSum = 0;
         if (this.filled % 800 === 0) {
           const event = this.detector.process(this.microphone.subarray(this.filled - 800, this.filled), this.reference.subarray(this.filled - 800, this.filled));
-          const key = `${event.speaking}:${event.echo}`;
+          const key = `${event.speaking}:${event.echo}:${event.echoDominant}`;
           if (key !== this.activity || ++this.activityFrames % 4 === 0) { this.activity = key; this.port.postMessage({ type: 'activity', ...event }); }
         }
         if (this.filled === this.out.length) { this.port.postMessage(this.out.slice().buffer); this.filled = 0; }

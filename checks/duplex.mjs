@@ -57,7 +57,7 @@ flow('duplex: changing language reconnects STT while keeping the microphone trac
   await toAsk(p); await p.evaluate(() => document.querySelector('[data-lang=hi]').click()); await p.on2();
   eq('same track', (await capture(p)).requests, 1); eq('Hindi STT', await p.evaluate(() => window.ws.url.endsWith('lang=hi')), true);
 });
-flow('duplex: a real worklet yields to residual speech while rejecting delayed speaker echo', { long: 'safety_check' }, async (p) => {
+flow('duplex: a real worklet combines confirmed speech with residual audio and rejects delayed speaker echo', { long: 'safety_check' }, async (p) => {
   await p.press(0); await p.until('check'); await p.on2(); await speaking(p, 'safety_check');
   await p.evaluate(() => {
     const node = window.micNode, ctx = node.context;
@@ -68,8 +68,13 @@ flow('duplex: a real worklet yields to residual speech while rejecting delayed s
     };
     const coach = signal(17, 0.25), delay = ctx.createDelay(0.5), attenuation = ctx.createGain(); delay.delayTime.value = 0.06; attenuation.gain.value = 0.5;
     coach.connect(node, 0, 1); coach.connect(delay); delay.connect(attenuation); attenuation.connect(node, 0, 0); coach.start();
+    window.ws.onmessage({ data: JSON.stringify({ activity: true, confidence: 0.97, text: '' }) });
+    const room = signal(55, 0.04); room.connect(node, 0, 0); room.start(); window.testRoom = room;
     window.testCoach = coach;
-    window.startTestUser = () => { const user = signal(91, 0.18); user.connect(node, 0, 0); user.start(); window.testUser = user; };
+    window.startTestUser = async () => {
+      const buffer = await ctx.decodeAudioData(await (await fetch('voice/aparna/en/ask.mp3')).arrayBuffer());
+      const user = ctx.createBufferSource(); user.buffer = buffer; const gain = ctx.createGain(); gain.gain.value = 2; user.connect(gain); gain.connect(node, 0, 0); user.start(); window.testUser = user;
+    };
   });
   await p.waitForTimeout(450); eq('echo did not stop coach', await p.evaluate(() => window.activeClip), 'safety_check');
   await p.hear('Any chest pain dizziness trouble breathing'); eq('echo does not alarm', await p.screen(), 'check');
@@ -77,7 +82,7 @@ flow('duplex: a real worklet yields to residual speech while rejecting delayed s
   await p.waitForFunction(() => window.activeClip === null, null, { timeout: 700 });
   eq('actual worklet interrupts before transcript', await p.evaluate(() => window.pausedClips.includes('safety_check')), true);
   await p.hear('my chest hurts', false); await p.until('help');
-  await p.evaluate(() => { window.testUser.stop(); window.testCoach.stop(); });
+  await p.evaluate(() => { window.testUser.stop(); window.testCoach.stop(); window.testRoom.stop(); });
 });
 flow('duplex: a dropped STT socket reconnects without reacquiring the microphone', {}, async (p) => {
   await go(p);
@@ -120,4 +125,40 @@ flow('duplex: urgent help playback does not wait for pending microphone permissi
   await p.locator('#actions button', { hasText: 'Yes: chest pain' }).click(); await p.until('help');
   await p.waitForFunction(() => window.played.includes('help'), null, { timeout: 1500 });
   eq('help is immediate even without capture', (await played(p)).includes('help'), true);
+});
+
+flow('duplex: sustained background noise never holds the clock or creates a retry pause', { moves: ['seated_march'] }, async p => {
+  await go(p);await p.waitForFunction(()=>document.querySelector('main').classList.contains('counting'),null,{timeout:30000});
+  const before=await p.evaluate(()=>window.exerciseContext.currentTime);
+  await p.evaluate(()=>{
+    const node=window.micNode,ctx=node.context,buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),samples=buffer.getChannelData(0);let seed=71;
+    for(let i=0;i<samples.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;samples[i]=.04*Math.sin(2*Math.PI*100*i/ctx.sampleRate)+.02*((seed>>>0)/2**31-1);}
+    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(node,0,0);source.start();window.noiseSource=source;
+  });
+  await p.waitForTimeout(3100);
+  eq('noise keeps the session moving',await p.screen(),'moving');
+  eq('exercise clock advances through noise',await p.evaluate(before=>window.exerciseContext.currentTime-before>2,before),true);
+  eq('capture stays continuous',(await capture(p)).requests,1);
+  await p.hear('stop',false);await p.until('paused');eq('stop still wins without an activity confirmation',await p.screen(),'paused');
+  await p.evaluate(()=>window.noiseSource.stop());
+});
+flow('duplex: uncertain remote activity cannot interrupt, but a quiet safety report still can', { moves:['seated_march'] }, async p=>{
+  await go(p);
+  await p.evaluate(()=>{
+    window.ws.onmessage({data:JSON.stringify({activity:true,confidence:.25,text:''})});
+    window.micNode.port.onmessage({data:{type:'activity',speaking:true,echo:false}});
+  });
+  await p.waitForTimeout(2600);eq('low-confidence sound does not pause',await p.screen(),'moving');
+  await p.hear('my chest hurts',false);await p.until('help');eq('safety does not depend on VAD confidence',await p.screen(),'help');
+});
+
+flow('duplex: quiet short symptoms cannot be hidden by a previous echo flag', {long:'safety_check'}, async p=>{
+  await p.press(0);await p.until('check');await p.on2();await speaking(p,'safety_check');
+  await p.evaluate(()=>{
+    window.ws.onmessage({data:JSON.stringify({activity:true,confidence:.97,text:''})});
+    window.micNode.port.onmessage({data:{type:'activity',speaking:false,echo:true,echoDominant:true}});
+    window.micNode.port.onmessage({data:{type:'activity',speaking:true,echo:false,echoDominant:true}});
+  });
+  eq('coach-dominated mixture does not interrupt on amplitude',await p.evaluate(()=>window.activeClip),'safety_check');
+  await p.hear('chest pain',false);await p.until('help');eq('quiet symptom words still win',await p.screen(),'help');
 });

@@ -129,6 +129,11 @@ function connect(browser, url, key, { pingMs, hereMs }, spend) {
     let event;
     try { event = JSON.parse(data) ?? {}; } catch { return console.error('Sarvam: unreadable message'); }
     if (event.event === 'session.begin') browser.send('{"ready":true}');
+    else if (event.event === 'vad.speech_start' || event.event === 'vad.speech_end') {
+      // Empty text keeps already-open older clients compatible with this control message.
+      const confidence = Number.isFinite(event.confidence) && event.confidence >= 0 && event.confidence <= 1 ? event.confidence : undefined;
+      browser.send(JSON.stringify({ activity: event.event === 'vad.speech_start', confidence, text: '' }));
+    }
     else if (event.event === 'transcript.partial' || event.event === 'transcript.final') {
       browser.send(JSON.stringify({ text: event.text, final: event.event === 'transcript.final' }));
     } else if (event.event === 'error') {

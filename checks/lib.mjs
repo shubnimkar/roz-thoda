@@ -126,6 +126,7 @@ export async function open(browser, o = {}) {
       window.activityHandler = port.onmessage;
       port.onmessage = (event) => { if (event.data?.type !== 'activity') window.activityHandler(event); };
     }
+    window.ws?.onmessage({ data: JSON.stringify({ activity: speaking, confidence: speaking ? 0.97 : 0.01, text: '' }) });
     window.activityHandler({ data: { type: 'activity', speaking, echo: false } });
   }, speaking);
   p.hear = (t, f) => p.evaluate(([t, f]) => window.hear(t, f), [t, f ?? true]);

@@ -1,4 +1,6 @@
-// Local activity detection on the browser's echo-cancelled microphone. The second
+// Local acoustic activity on the browser's echo-cancelled microphone.
+// This is echo/residual evidence, not a speech classifier; speech-gate.js also
+// requires a confident recognizer speech-start before early interruption. The second
 // signal is the actual coach playback, not a dictionary of words the user may say.
 // 50 ms frames at 16 kHz; downsample correlation to 2 kHz for a small CPU budget.
 export class SpeechDetector {
@@ -38,6 +40,6 @@ export class SpeechDetector {
     if (!this.speaking && this.voiced >= 2) this.speaking = true; // 100 ms, no STT round trip
     if (this.speaking && this.quiet >= 6) this.speaking = false; // 300 ms hangover
     if (this.history.length > 1000) this.history.splice(0, this.history.length - 1000);
-    return { speaking: this.speaking, echo: echo && !candidate };
+    return { speaking: this.speaking, echo: echo && !candidate, echoDominant: echo };
   }
 }

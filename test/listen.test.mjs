@@ -310,3 +310,14 @@ test('Bengali and Telugu select their own recognition modes', async (t) => {
     await once(browser, 'close');
   }
 });
+
+test('only normalized speech activity is relayed; control messages remain safe for older clients', async t => {
+  const {sarvam,open}=await setUp(t);const browser=open();const [upstream]=await once(sarvam,'connection');
+  let response=once(browser,'message');upstream.send(JSON.stringify({event:'session.begin'}));await response;
+  for(const [event,confidence,expected]of [['vad.speech_start',.97,{activity:true,confidence:.97,text:''}],['vad.speech_end',.01,{activity:false,confidence:.01,text:''}],['vad.speech_start',undefined,{activity:true,text:''}]]){
+    response=once(browser,'message');upstream.send(JSON.stringify({event,confidence,utterance_idx:8,private:'not forwarded'}));
+    const [data]=await response;assert.deepEqual(JSON.parse(data),expected);
+  }
+  response=once(browser,'message');upstream.send(JSON.stringify({event:'transcript.partial',text:'ఆపండి'}));
+  assert.deepEqual(JSON.parse((await response)[0]),{text:'ఆపండి',final:false});
+});
