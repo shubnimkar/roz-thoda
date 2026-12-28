@@ -1,6 +1,6 @@
 import { actionsFor, checkedReply, localReply, safetyMeaning } from './replies.js';
 import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment } from './coach.js';
-import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=2';
+import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, parse, recall, record, store } from './memory.js';
