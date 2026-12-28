@@ -1,4 +1,5 @@
-import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt } from './coach.js';
+import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment } from './coach.js';
+import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=2';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, parse, recall, record, store } from './memory.js';
@@ -83,7 +84,7 @@ let byHand = new Set(); // those they only ticked, so a tap may take them back
 const nowSore = (found) => { addSore(found); for (const place of found) reported.add(place); };
 // Remembered places count as limits here, so the plan can say that it rests them
 const easing = () => store.eased === dayOf(new Date()); // a sore place got better today: a light session first, also after a reload
-const makeToday = () => makePlan({ ...limits, tired: limits.tired || easing(), ...Object.fromEntries(sore.map((place) => [SORE_LIMIT[place], true])) }, { seatedOnly: health.seatedOnly, last: last.moves, pace: store.pace ?? 'regular' });
+const makeToday = (instead) => makePlan({ ...limits, tired: limits.tired || easing(), ...Object.fromEntries(sore.map((place) => [SORE_LIMIT[place], true])), ...instead }, { seatedOnly: health.seatedOnly, last: last.moves, pace: store.pace ?? 'regular' });
 const saveHealth = (status, ticked, seated) => { store.health = healthRecord(new Date(), status, ticked, seated); health = healthNow(store.health, new Date()); };
 const doctorSaid = (seated) => { saveHealth('ok', health.ticked, seated); show(after); };
 // Back to how it was before Help opened. If today was already a rest day, it still is
@@ -97,6 +98,9 @@ function byMistake() {
 const SITTING = { sit: 1, chair: 'behind' };
 const STANDING = { sit: 0, chair: 'front' };
 const AT_WALL = { sit: 0, wallX: 0, atWall: 1 };
+const NEUTRAL = { exercise: 'shoulder_roll', sit: 0, progress: 0, phase: 0, ready: 0 };
+const idleFigure = () => health.seatedOnly || limits.seated ? SITTING : NEUTRAL;
+const availableMoves = (ids) => allowedMoves(ids, { seatedOnly: health.seatedOnly || limits.seated, sore }).filter((id) => fitsEquipment(id, limits));
 const SCREENS = {
   home: (t) => {
     remember();
@@ -105,7 +109,7 @@ const SCREENS = {
     if (rested) return { figure: SITTING, title: heading('rest_day'), note: t.restNote, buttons: [help, !rested.serious && [t.mistake, () => { delete store.rest; show('check'); }, 'quiet']] };
     if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [help, [t.howNow, askAgain, 'quiet']] };
     return {
-      figure: SITTING, box: '36 40 114 188', sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', [sameBubble(t), ...t.says.match(/“[^”]+”/g).map(bubble)].filter(Boolean).slice(0, 3))].filter(Boolean),
+      figure: idleFigure(), sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', [sameBubble(t), ...t.says.match(/“[^”]+”/g).map(bubble)].filter(Boolean).slice(0, 3))].filter(Boolean),
       buttons: [[talkLabel(t), () => enter(true), 'talk'], [t.tap, () => enter(false), 'soft'], [t.startQuiet, () => { limits.quiet = true; enter(); }, 'quiet']],
     };
   },
@@ -134,7 +138,7 @@ const SCREENS = {
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.doctorOk, () => show('doctor'), 'soft'], [t.edit, () => show('health'), 'soft'], [t.back, () => show('home'), 'quiet']] }),
   // The doctor must know which moves they say yes to
   doctor: (t) => ({ title: t.doctor, note: t.doctorNote, buttons: [[t.doctorOk, () => doctorSaid(false)], [t.doctorSeated, () => doctorSaid(true), 'soft'], [t.edit, () => show('health'), 'soft'], [t.notYet, () => show('home'), 'quiet']] }),
-  check: (t) => ({ figure: SITTING, title: say('safety_check'), note: [t.chair, way !== false && t.privacy].filter(Boolean).join('\n'), speak: ['safety_check'], buttons: [way !== false && [t.checkNo, () => tappedNo(true)], way !== true && [t.checkNoMic, () => tappedNo(false), way === null ? 'soft' : ''], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { rest(false); show('home'); }, 'soft'], [t.back, () => show('home'), 'quiet']] }),
+  check: (t) => ({ figure: idleFigure(), title: say('safety_check'), note: [t.space, way !== false && t.privacy].filter(Boolean).join('\n'), speak: ['safety_check'], buttons: [way !== false && [t.checkNo, () => tappedNo(true)], way !== true && [t.checkNoMic, () => tappedNo(false), way === null ? 'soft' : ''], [t.yes, () => show('help'), 'soft'], [t.justIll, () => { rest(false); show('home'); }, 'soft'], [t.back, () => show('home'), 'quiet']] }),
   followup: (t) => {
     const key = `${last.when === 'yesterday' ? 'yesterday' : 'last'}_${questions[0].part}`;
     return { figure: SITTING, title: say(key), note: [t.remembered, wantsMic && t.privacy].filter(Boolean).join('\n'), speak: [key], buttons: [[t.better, () => answer(true)], [t.stillSore, () => answer(false), 'soft']] };
@@ -151,7 +155,7 @@ const SCREENS = {
     const edit = [t.edit, () => show('ask'), 'soft'];
     if (limits.unwell) { rest(false); restedHere = store.rest; }
     else if (restedHere && store.rest === restedHere && !resting()?.serious) delete store.rest; // another tab's rest day stays
-    if (!moves.length && limits.noChair && !limits.unwell) return { figure: SITTING, title: say('why_noChair'), note: t.chair, speak: ['why_noChair'], buttons: [[t.haveChair, () => { limits.noChair = false; show('plan'); }], edit] };
+    if (!moves.length && limits.noChair && !limits.unwell && makeToday({ noChair: false }).moves.length) return { figure: SITTING, title: say('need_chair'), note: t.chair, speak: ['need_chair'], buttons: [[t.haveChair, () => { limits.noChair = false; show('plan'); }], edit] };
     if (!moves.length) return { figure: SITTING, title: heading('rest_day'), note: limits.unwell ? t.unwellNote : t.soreNote, speak: ['rest_day'], buttons: [[t.okay, () => show('home')], edit] };
     return {
       title: heading('plan'), note: minutes === 1 ? t.aboutOne : t.about.replace('#', minutes),
@@ -173,7 +177,7 @@ const SCREENS = {
     const go = moves.length > 0 && [unload ? t.seated : t.next, goOn];
     const [rest, sit] = at === 'wall' ? ['wall_unload', 'wall_sit'] : ['knee_unload', 'knee_sit'];
     return {
-      figure: at === 'seat' ? SITTING : { ...(at === 'wall' ? { ...AT_WALL, hands: +unload } : STANDING), ...(unload && { near: 1.4, working: true }) },
+      figure: at === 'seat' ? SITTING : at === 'stand' ? NEUTRAL : { ...(at === 'wall' ? { ...AT_WALL, hands: +unload } : STANDING), ...(unload && { near: 1.4, working: true }) },
       title: say(unload ? rest : moves.length ? 'skip_move' : 'finish_early'),
       note: [unload && say(sit), moves.length && `${t.upNext} ${moves.map(heading).join(', ')}${lang === 'hi' ? '।' : '.'}`, heart && t.helpNow, hurting.has('leg') && t.kneeWarning].filter(Boolean).join('\n'),
       speak: unload ? [rest, sit] : [moves.length ? 'skip_move' : 'finish_early'],
@@ -242,7 +246,7 @@ function show(name) {
   main.classList.toggle('no-figure', ['profile', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
   if (figure || (main.classList.contains('no-figure') && name !== 'where')) { // a laptop shows the coach there too, and keeps the move beside "Where does it hurt?"
     $('figure').setAttribute('viewBox', box);
-    $('figure').innerHTML = draw(figure ?? SITTING, coach);
+    $('figure').innerHTML = draw(figure ?? idleFigure(), coach);
   }
   put($('title'), title);
   put($('note'), note);
@@ -467,7 +471,7 @@ async function speakLines(keys) {
     await new Promise((done) => {
       player.onended = player.onerror = done;
       setTimeout(done, 10000); // a line that gets stuck must not keep the mic closed
-      player.src = `voice/${coach}/${lang}/${key}.mp3`;
+      player.src = `voice/${coach}/${lang}/${key}.mp3?v=${VOICE_VERSION}`;
       player.play().catch(done); // the same words are on screen
     });
     if (mine !== speech) return false;
@@ -476,12 +480,17 @@ async function speakLines(keys) {
   return true;
 }
 
-const goOn = () => !newDay() && (limits.noChair ? show('plan') : start(left.moves, { ...(left.unload ? { at: 'seat' } : { at: left.way(left.moves[0]), near: left.near }), opening: null }));
+const goOn = () => {
+  if (newDay()) return;
+  const moves = availableMoves(left.moves);
+  if (!moves.length) return show('plan');
+  start(moves, { ...(left.unload ? { at: 'seat' } : { at: left.way(moves[0]), near: left.near }), opening: null });
+};
 const startPlan = () => {
   if (newDay()) return;
   store.way = JSON.stringify({ day: dayOf(new Date()), ...Object.fromEntries(AGAIN.filter((key) => limits[key]).map((key) => [key, limits[key]])) });
   pace = plan.pace;
-  start(plan.moves);
+  start(plan.moves, { at: plan.at });
 };
 const call112 = () => {
   location.href = 'tel:112';
@@ -516,7 +525,7 @@ $('list').onchange = ({ target: { name, value } }) => {
   if (name === 'coach') {
     coach = store.coach = value;
     $('figure').dataset.coach = coach; // on a laptop the coach stands beside this choice
-    $('figure').innerHTML = draw(SITTING, coach);
+    $('figure').innerHTML = draw(idleFigure(), coach);
     if (!limits.quiet) speakLines(['begin']); // hear the voice
   }
 };
@@ -538,7 +547,7 @@ function loadVoice(ctx) {
   const fetchOne = async (key) => {
     for (let tries = 0; tries < 3 && !clips[key] && ctx.state !== 'closed'; tries++) {
       try {
-        const r = await fetch(`voice/${who}/${words}/${key}.mp3`, { signal: AbortSignal.timeout(20000) });
+        const r = await fetch(`voice/${who}/${words}/${key}.mp3?v=${VOICE_VERSION}`, { signal: AbortSignal.timeout(20000) });
         if (!r.ok) return; // it does not exist, so asking again is no use
         clips[key] = await ctx.decodeAudioData(await r.arrayBuffer());
         joinLate(clips, key);
@@ -751,7 +760,7 @@ function enter(how = null) {
   way = how;
   refused = false;
   after = 'check';
-  fetch(`voice/${coach}/${lang}/help.mp3`).catch(() => {}); // kept by the browser, in case the internet goes
+  fetch(`voice/${coach}/${lang}/help.mp3?v=${VOICE_VERSION}`).catch(() => {}); // kept by the browser, in case the internet goes
   show('check');
 }
 
@@ -764,7 +773,7 @@ function begin(withMic) {
   wantsMic = withMic;
   limits = { ...NO_LIMITS, quiet: limits.quiet, ...picked }; // they may have started without sound
   // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
-  if (limits.quiet) { player.src = `voice/${coach}/${lang}/help.mp3`; player.load(); }
+  if (limits.quiet) { player.src = `voice/${coach}/${lang}/help.mp3?v=${VOICE_VERSION}`; player.load(); }
   quotes = {};
   moved = new Set();
   spent = 0;
@@ -1093,7 +1102,18 @@ async function midway(text) {
   if (mine !== run || !['moving', 'paused', 'where', 'eased'].includes(screen)) return;
   if (!answer) return hasFever(text) ? restNow() : cannot(text);
   if (answer.limits.unwell) return restNow();
-  if (answer.limits.noChair) limits.noChair = true; // the steps for leg pain need one
+  if (answer.limits.noChair) {
+    limits.noChair = true;
+    if (sore.includes('leg')) return restNow();
+    if (!session) {
+      const moves = left && availableMoves(left.moves);
+      if (moves && moves.length < left.moves.length) {
+        left = { ...left, moves, unload: false };
+        if (screen === 'eased') show('eased'); // stays here: the warning and Get help must not be replaced
+      }
+      return;
+    }
+  }
   if (!session || screen === 'where') return; // something hurts: that comes first, see goOn
   if (limits.noChair) return endSession('plan');
   // Now and then the model says seated for something else, such as "okay, good"
@@ -1130,6 +1150,7 @@ function cannot(words) {
 }
 
 function ease(asked, words) {
+  if (asked.seated && limits.noChair) { limits.seated = true; endSession('plan'); return true; }
   const { segment, t, rest, current } = now();
   const total = (moves, newPace) => timelineFor(moves, session.clips, { ...from(moves, segment, t, current), opening: 'in_time', pace: newPace }).total;
   const change = lighten(rest, asked, { pace, total });
@@ -1144,9 +1165,9 @@ function goBack(words) {
   if (!current) return;
   const was = before.moves.filter((id) => id === current || (!over.has(id) && !done.includes(id)));
   const begun = segment.type === 'move' && carryOn(segment, t).done != null;
-  const moves = putBack(allowedMoves(was, { seatedOnly: health.seatedOnly, sore }), current, { at: whereNow(segment, t), begun });
+  limits.seated = before.seated; // before the filter, or standing moves stay out
+  const moves = putBack(availableMoves(was), current, { at: whereNow(segment, t), begun });
   const { pace: oldPace, quiet } = before;
-  limits.seated = before.seated;
   before = null;
   alter({ moves, pace: oldPace, quiet, opening: 'as_before' }, words);
 }
@@ -1180,7 +1201,7 @@ async function start(moves, options) {
   hurting = new Set();
   half = '';
   run++;
-  play(ctx, clips, moves, options);
+  play(ctx, clips, moves, { at: limits.noChair ? 'stand' : 'seat', ...options });
   // Stop, a phone call or a locked phone all freeze this clock, and voice and figure freeze with it
   ctx.onstatechange = () => { if (session?.ctx === ctx && ctx.state !== 'running' && main.dataset.screen === 'moving') {
     pause();
@@ -1194,7 +1215,7 @@ async function start(moves, options) {
 }
 
 // A line that has not arrived gets about the time it will need, so that it fits when it comes
-const timelineFor = (moves, clips, options) => buildTimeline(moves, (key) => clips[key]?.duration ?? 1 + say(key).length / 12, options);
+const timelineFor = (moves, clips, options) => buildTimeline(moves, (key) => clips[key]?.duration ?? voiceLength(key), options);
 
 function joinLate(clips, key) {
   if (session?.clips !== clips || limits.quiet) return;
@@ -1283,7 +1304,7 @@ function pause() {
 
 async function resume() {
   if (newDay()) return;
-  if (limits.noChair) return endSession('plan'); // heard while they were saying where it hurts
+  if (session.moves.some((id) => !fitsEquipment(id, limits))) return endSession('plan');
   const mine = shown;
   const { ctx } = session;
   await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => { setTimeout(r, 2000); })]);
@@ -1334,8 +1355,10 @@ function hurts(place) {
   const at = nearTo(segment, t); // on the way they count as standing: the steps for a sore leg must come
   nowSore([place]);
   hurting.add(place);
+  // A free-standing person may have no support nearby; never direct them to an assumed chair.
+  if (sore.includes('leg') && (limits.noChair || at === 'stand')) return restNow();
   left = {
-    moves: movesAfterPain(moves, moveAt(timeline, segment), { seatedOnly: health.seatedOnly, sore }),
+    moves: movesAfterPain(moves, moveAt(timeline, segment), { seatedOnly: health.seatedOnly || limits.seated, sore }).filter((id) => fitsEquipment(id, limits)),
     at, unload: sore.includes('leg') && at !== 'seat' && hurting.has('leg'),
     near: leftFrom(segment, t),
     way: (id) => startAt(id, segment, t), // they may have stopped halfway
@@ -1349,7 +1372,8 @@ function alsoHurts(found, isTheKnee = false) {
   for (const place of found) hurting.add(place);
   if (isTheKnee) knee = true;
   const { moves, at } = left;
-  left = { ...left, moves: allowedMoves(moves, { seatedOnly: health.seatedOnly, sore }), at, unload: at !== 'seat' && sore.includes('leg') };
+  if (sore.includes('leg') && (limits.noChair || at === 'stand')) return restNow();
+  left = { ...left, moves: availableMoves(moves), at, unload: at !== 'seat' && sore.includes('leg') };
   saveLast();
   show('eased');
 }

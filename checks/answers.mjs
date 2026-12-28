@@ -1,13 +1,15 @@
 // Questions to the coach while moving, and the safety question answered aloud
 import { L, day, eq, flow, labels, last, note, played, resting, toAsk } from './lib.mjs';
 
+// Fix the route only when a question names the current or next movement.
+const moves = ['seated_march', 'mini_squats', 'wall_press_ups', 'neck_turn', 'body_twist'];
 const go = async (p) => { await toAsk(p); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(600); };
 const strip = (p, t) => p.waitForFunction((t) => document.querySelector('#voice').textContent.includes(t), t, { timeout: 3000 });
 const count = (p) => p.waitForFunction(() => document.querySelector('main').classList.contains('counting'), null, { timeout: 25000 });
 const talk = async (p) => { await p.press(0); await p.until('check'); await p.on2(); };
 const times = async (p, key) => (await played(p)).filter((k) => k === key).length;
 
-flow('questions while moving change nothing', {}, async (p) => {
+flow('questions while moving change nothing', { moves }, async (p) => {
   await go(p); await p.hear('व्हाई दिस मूव'); await strip(p, 'climbing stairs');
   await p.hear('एम आई डूइंग इट राइट'); await strip(p, 'There is no camera');
   await p.hear('व्हाट्स नेक्स्ट'); await strip(p, 'After this comes: Mini-squats.');
@@ -16,7 +18,7 @@ flow('questions while moving change nothing', {}, async (p) => {
   eq('same move, still moving', [await p.screen(), await p.title(), (await p.locator('#step').textContent())], ['moving', 'Seated march', 'Seated march, 1 of 5']); eq('nothing sent', p.asked, []);
   await count(p); await p.hear('एम आई डूइंग इट राइट'); await strip(p, "check this yourself. Hold the seat."); await p.snap('a-right');
 });
-flow('a question while paused is answered in writing', { lang: 'hi' }, async (p) => {
+flow('a question while paused is answered in writing', { lang: 'hi', moves }, async (p) => {
   await go(p); await p.hear('रुको'); await p.until('paused'); await p.hear('अगला क्या है'); await p.waitForTimeout(300); eq('written', (await note(p)).includes('इसके बाद है: छोटे स्क्वाट।'), true); eq('still paused', await p.screen(), 'paused');
 });
 flow('safety aloud: no goes on', {}, async (p) => {

@@ -38,14 +38,14 @@ The person says or taps what is in the way. Sarvam 105B only points at the words
 |---|---|
 | Something is sore | Every move that uses the area is left out. Pain words are caught by plain code, whatever the model says |
 | Pain, but not where | It asks which part. No session until they say. Somewhere else or all over means rest today |
-| Must stay seated | Seated moves only |
-| Tired or no mood | Gentle pace, 3 minutes at most. No mini-squats, calf raises or wall press-ups, unless nothing easier is left |
+| Must stay seated | Seated moves only. The free-standing moves are left out too |
+| Tired or no mood | Gentle pace, 3 minutes at most. No exercises marked effortful, including supported standing leg work, unless nothing easier is left |
 | Two minutes or less | Seated moves only, because getting up and sitting down would be most of it. If every seated move uses a sore area, a short standing one |
 | No time | 3 minutes, or the minutes they give. "Meeting in five minutes" leaves 2 minutes to get there |
 | Must be quiet | No voice. Only the lines for help, dizziness and leg pain are still spoken. A session can also be started without sound |
-| Office or tight clothes | No mini-squats or ankle stretch |
+| Office or tight clothes | No exercises marked as needing loose clothing: mini-squats, ankle stretch, or supported sideways/backward leg lifts and knee bends |
 | No free wall | No wall press-ups |
-| No sturdy chair | No session until there is one, because the steps for leg pain need it |
+| No sturdy chair | Free-standing and wall moves only. If nothing suitable is left but a chair would help, for example with a sore leg, it asks for one |
 | Ill, for example a fever | No session. Rest today |
 
 If something was sore last time, the app asks how it is before choosing. Without a clear "better", it still counts as sore, and good news about another part does not count. After "better", every session that day is a light one, also after closing the app (ours). A sore place is asked about however long ago it was (ours). This is remembered only on the person's own phone.
@@ -61,6 +61,7 @@ Plain code catches these words, never the model. The red button always works.
 | Chest pain, a heart attack, trouble breathing, choking, fainting, face droop, arm weakness, sudden numbness, an arm that will not lift, trouble speaking, blurred sight, a racing heart, cold sweat, blacking out, or "emergency" | Ends the session with no resume, and shows Help with 112 |
 | Dizzy or light-headed, about to fall, lost balance, shaky, or everything going dark | "Sit or lie down now." Ends the session. No more moves today. Help is one tap away |
 | Feeling sick or vomiting | The same as dizzy (ours) |
+| Knee, hip, leg, ankle or foot pain, without a chair or during a free-standing move | "Sit or lie down now." Ends the session. Rest today, because support may not be in reach (ours) |
 | Knee, hip, leg, ankle or foot pain | Stops the move: "Hold the chair. Take the weight off that leg. When you feel steady, come round and sit down slowly." At the wall it says to lean on the wall, then go to the chair slowly. The rest is seated |
 | Knee locks, gives way or is swollen | The same steps as leg pain, and the screen says to finish and see a doctor today if it locks, gives way, is badly swollen or can't take weight |
 | Arm, back or neck pain | Stops that move and skips every move that uses the area. The screen offers Get help, also when a leg hurts too, because heart pain can spread there |
@@ -75,7 +76,7 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 
 - Pain, danger and stop are checked first, by plain code. What the model says about sore places is ignored here.
 - A change only makes the session easier, shorter or quieter. "Go back" undoes the last change, but never brings back a move that uses a sore area. A skipped move comes back where it adds the least sitting down and standing up (ours).
-- Without a chair the session ends until there is one, because the steps for leg pain need it.
+- "No chair" in the middle ends the session and offers a new plan without one. With a sore leg already known, it means rest today. If something is waiting on a sore-place screen, that screen stays.
 - "Slower" makes a paused session slower but does not start it: it may be about the TV. Only "start" and the like go on.
 - An arm or leg that has "fallen asleep" stops the move like pain there. "Numb" opens Help.
 - The mic can hear the coach in the same sentence. Any pain still stops the move at once, but the coach's own line, such as "turn your head", does not count as the sore place. If no place is left, the app asks which part hurts.
@@ -90,26 +91,46 @@ A person can say "I'm tired", "two minutes left", "the baby is asleep", "I need 
 - "No chest pain" opens Help too, on purpose: "No, chest pain" sounds the same.
 - On the question screen, "I helped my mother" and "no help at home today" do not open Help. "Help me", "I fell", "I can't get up" and every other danger word still do. "I fell behind on work" and "I can't move my meeting" can open it too, on purpose: a fall must not wait for the end of the sentence. While moving, all of them open it.
 - A sore part is only cleared by the question "How is it today?", also one they said aloud a moment ago (ours). One they only ticked by hand can be unticked at once. "Forget everything" on the profile page asks the health questions again before the next session, and what rests today stays resting until that is over.
-- After leg pain the skip list still applies, so for a sore knee only neck turn and upper-body twist are left. Finishing early is always offered.
+- After leg pain the skip list still applies. Only suitable seated movements remain; arm, neck and trunk choices also depend on the other sore areas. Finishing early is always offered.
 
 ## Moves
 
-In session order (ours): gentle seated moves, then standing, then slow seated turns. Skipped moves drop out and the order stays.
+The 24-move catalogue keeps the original eight IDs in order, followed by seated and free-standing upper-body and mobility additions, then supported standing leg movements. Skipped moves drop out and the order stays. Short sessions use a subset, not the full catalogue.
 
 | Move | Start with | Key cue | Skip if this is sore (ours) |
 |---|---|---|---|
-| Seated march | 5 each leg | Hold the seat, don't lean back | Knee, hip, back |
-| Ankle stretch | 2 sets of 5 each foot | Hold the seat, leg straight and raised, point toes away then back | Knee, hip, back, ankle, foot |
-| Mini-squats | 5 | Hold the chair back, back straight, slowly | Knee, hip, back, ankle, foot |
-| Calf raises | 5 | Hold the chair back, slowly | Knee, ankle, foot, calf |
-| Wall press-ups | 5 | Arm's length from the wall, hands at chest height | Shoulder, wrist, elbow, hand |
-| Side bend | 3 each side, hold 2 sec | Wall or chair within reach, slide one arm down | Back, hip, knee, ankle, foot |
-| Neck turn | 3 each side, hold 5 sec | Shoulders down, back to the centre each time | Neck |
-| Upper-body twist | 5 each side, hold 5 sec | Feet flat, hips still | Back, shoulder, neck |
+| Seated march | 5 each leg | Hold the seat; keep torso upright | knee, hip, back, shoulder, wrist, elbow, hand |
+| Point and flex (ankle stretch) | 2 sets of 5 each side | Raised straight leg; point then draw toes back | knee, hip, back, ankle, foot, shoulder, wrist, elbow, hand |
+| Mini-squats | 5 | Both hands on chair back; small squat | knee, hip, back, ankle, foot, shoulder, wrist, elbow, hand |
+| Calf raises | 5 | Both hands on chair back; lift heels slowly | knee, ankle, foot, calf, shoulder, wrist, elbow, hand |
+| Wall press-ups | 5 | Hands flat on wall; bend and straighten elbows | shoulder, wrist, elbow, hand |
+| Standing side bend | 3 each side; hold 2 sec | Slide hand down side; chair within reach | back, hip, knee, ankle, foot |
+| Neck turn | 3 each side; hold 5 sec | Shoulders relaxed; turn head and return | neck |
+| Upper-body twist | 5 each side; hold 5 sec | Feet flat; hips stay still | back, shoulder, neck |
+| Seated arm raises | 5 | Raise both arms out and up only comfortably; lower | shoulder, elbow, wrist, hand, neck, back |
+| Seated arm opening | 5 | Open arms gently; no forced arch | shoulder, back, neck |
+| Shoulder rolls | 5 | Small backward shoulder circles | shoulder, neck, back |
+| Shoulder-blade squeeze | 5 | Draw shoulder blades gently together; release | shoulder, back, neck |
+| Elbow bends | 5 | Elbows by sides; bend and lower both forearms | shoulder, elbow, wrist, hand |
+| Palm turns | 5 | Elbows by sides at right angles; palms up then down | elbow, wrist, hand |
+| Open and close hands | 5 | Stand; elbows by sides at right angles; open hands and make loose fists | wrist, hand |
+| Seated knee extension | 5 each side | Hold the seat; straighten one knee; lower before changing legs | knee, hip, back, ankle, foot, shoulder, wrist, elbow, hand |
+| Seated heel raises | 5 | Feet beneath knees; toes stay down as heels lift | knee, ankle, foot, calf |
+| Seated toe raises | 5 | Heels stay down as toes lift | knee, ankle, foot, calf |
+| Seated side bend | 2 each side; hold 3 sec | Hips stay on seat; slide hand down side | back, hip, shoulder, neck |
+| Neck tilt | 2 each side; hold 3 sec | Gently tilt ear toward shoulder; no hand pulling | neck, shoulder |
+| Supported march | 5 each leg | Both hands on chair; alternate small knee lifts | knee, hip, back, ankle, foot, calf, shoulder, wrist, elbow, hand |
+| Sideways leg lift | 5 each side | Both hands on chair; leg sideways without leaning | knee, hip, back, ankle, foot, calf, shoulder, wrist, elbow, hand |
+| Backward leg lift | 5 each side | Both hands on chair; small backward lift without arching | knee, hip, back, ankle, foot, calf, shoulder, wrist, elbow, hand |
+| Standing knee bends | 5 each side | Both hands on chair; bend knee to bring heel backward | knee, hip, back, ankle, foot, calf, shoulder, wrist, elbow, hand |
+| Neck turn, standing (only when there is no chair) | 3 each side; hold 5 sec | Feet apart; turn head and return | neck |
 
+- Shoulder rolls, shoulder-blade squeeze, elbow bends, palm turns, open and close hands and neck tilt are done standing, with no chair (ours).
 - Chair: solid, no wheels, does not slip, no arms for seated moves.
 - Every move: only as far as is comfortable. Breathe normally (ours).
-- Amounts follow the NHS pages, except wall press-ups. The NHS says 3 sets of 5 to 10; starting with 1 set of 5 is ours.
+- The original eight follow the cited NHS amounts, except wall press-ups (one set of five is ours). For the sixteen additions, five repetitions, two-sided sets and the shorter three-second holds are our conservative starting doses, not source prescriptions. Arm opening is dynamic rather than a long static hold; neck tilt uses no hand pressure.
+- Any movement relying on chair/seat support excludes sore shoulders, wrists, elbows and hands. These exclusions and all combinations are our rules, not clinically validated screening.
+- New movements were selected from published guidance checked on 27 December 2026. The sources describe movements; they do not validate this app or its voice-only coaching.
 
 ## Sources
 
@@ -118,3 +139,13 @@ In session order (ours): gentle seated moves, then standing, then slow seated tu
 - [Royal Osteoporosis Society: exercising safely](https://theros.org.uk/information-and-support/exercise/how-to-exercise-safely-for-bones/)
 - [World falls guidelines](https://pmc.ncbi.nlm.nih.gov/articles/PMC9523684/)
 - [112 guidelines, Ministry of Home Affairs](https://www.mha.gov.in/files/inline-documents/GuidelinesERSS20_03112026.pdf)
+
+## Added movement references (27 December 2026)
+
+- Arm raises and arm opening: [NHS sitting exercises](https://www.nhs.uk/live-well/exercise/sitting-exercises/).
+- Knee extensions, seated heel/toe raises and seated arm movement: [North Tees chair exercises](https://www.nth.nhs.uk/resources/chair-exercises/).
+- Elbow bends: [University Hospitals Sussex chair and arm exercises](https://www.uhsussex.nhs.uk/resources/chair-exercises-with-seated-arm-exercises/).
+- Palm turns and opening/closing hands: [Leeds wrist exercises](https://www.leedsth.nhs.uk/patients/resources/wrist-exercises/).
+- Shoulder rolls, shoulder-blade movement, seated sideways reach, supported marching and supported leg work: [Kingston and Richmond home exercise programme](https://www.kingstonandrichmond.nhs.uk/patients-and-families/patient-leaflets/home-exercise-programme-falls-prevention).
+- Sideways/backward leg lifts: [NHS strength exercises](https://www.nhs.uk/live-well/exercise/strength-exercises/).
+- Neck tilt: [NHS flexibility exercises](https://www.nhs.uk/live-well/exercise/flexibility-exercises/), adapted without hand pressure.

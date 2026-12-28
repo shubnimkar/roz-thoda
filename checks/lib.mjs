@@ -1,5 +1,6 @@
 // Helpers for the browser checks: the real app in Chrome, with a pretend microphone, server answers and sound.
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { readFileSync } from 'node:fs';
 
 const here = new AsyncLocalStorage(); // which check is running, because many run at once
 const flows = [];
@@ -50,6 +51,7 @@ export async function open(browser, o = {}) {
   p.problems = []; p.asked = [];
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.problems.push(m.text()); });
   p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
+  if (o.noVoice) await p.route('**/voice/**/*.mp3*', (r) => r.fulfill({ status: 404, body: '' }));
   await p.addInitScript((o) => {
     window.played = []; window.scheduled = 0; window.micLive = 0;
     if (o.speed) { // a long session in less time: the sound clock runs faster
@@ -63,7 +65,7 @@ export async function open(browser, o = {}) {
     const st = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.scheduled++; return st.apply(this, a); };
     HTMLMediaElement.prototype.play = function () {
-      const key = this.src.split('/').pop().replace('.mp3', '');
+      const key = new URL(this.src).pathname.split('/').pop().replace('.mp3', '');
       window.played.push(key); clearTimeout(this._t);
       if ((o.missing ?? []).includes(key)) return Promise.reject(new Error('missing'));
       this._t = setTimeout(() => this.onended?.(), key === o.long ? 1500 : o.clip ?? 400); return Promise.resolve();
@@ -91,6 +93,20 @@ export async function open(browser, o = {}) {
     const a = o.plan?.(text) ?? { limits: {}, quotes: {} };
     if (a.delay) await new Promise((x) => setTimeout(x, a.delay));
     await r.fulfill({ status: a.status ?? 200, json: { limits: a.limits, quotes: a.quotes } }).catch(() => {});
+  });
+  // Transition tests name their sequence explicitly; ordinary flows exercise the real 24-move planner.
+  if (o.moves) await p.route('**/planner.js', (r) => {
+    const source = readFileSync(new URL('../public/planner.js', import.meta.url), 'utf8')
+      .replace('export function makePlan(', 'function realMakePlan(');
+    const fixture = `\nexport function makePlan(limits, options = {}) {
+      const plan = realMakePlan(limits, options);
+      if (limits.noChair || limits.unwell) return plan;
+      const sore = [...(options.sore ?? []), ...Object.keys(PLACES).filter(key => limits[key]).map(key => PLACES[key])];
+      const moves = allowedMoves(${JSON.stringify(o.moves)}, {seatedOnly: options.seatedOnly || limits.seated, sore})
+        .filter(id => !(limits.tired && MOVES[id].effort) && !(limits.noWall && MOVES[id].at === 'wall') && !(limits.clothes && MOVES[id].loose));
+      return {...plan, moves, minutes: Math.max(1, Math.round(seconds(moves, plan.pace) / 60))};
+    }`;
+    return r.fulfill({ contentType: 'text/javascript', body: source + fixture });
   });
   p.screen = () => p.evaluate(() => document.querySelector('main')?.dataset.screen);
   p.until = (name, timeout = 9000) => p.waitForFunction((n) => document.querySelector('main')?.dataset.screen === n, name, { timeout });

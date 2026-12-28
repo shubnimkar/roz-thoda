@@ -32,7 +32,7 @@ const server = createServer(async (req, res) => {
     const tag = `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
     res.setHeader('ETag', tag);
     // The coach's voice is most of the download. For a day only, because a line can be recorded again
-    if (file.startsWith(join(ROOT, 'voice'))) res.setHeader('Cache-Control', 'max-age=86400');
+    if (file.startsWith(join(ROOT, 'voice') + '/')) res.setHeader('Cache-Control', 'max-age=86400');
     else res.setHeader('Cache-Control', 'no-cache');
     if (req.headers['if-none-match']?.replace(/^W\//, '') === tag) return res.writeHead(304).end();
     const body = await readFile(file);

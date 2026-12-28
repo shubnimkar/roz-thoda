@@ -1,15 +1,31 @@
 // Changing a session while it runs. Plain rules: a change only makes it easier, shorter or quieter.
-import { MOVES, placeOf } from './coach.js';
+import { MOVES, placeOf, fitsEquipment } from './coach.js';
 
 const TIRED_SECONDS = 180; // the same as before a session
 
 // The moves that fit in the time, as many as possible, and the earlier ones when it is a tie
 export function fitting(moves, seconds, total) {
   let best = [];
-  for (let bits = 2 ** moves.length - 1; bits > 0; bits--) {
-    const some = moves.filter((_, i) => bits & (1 << i));
-    const rank = (list) => list.reduce((sum, id) => sum + moves.indexOf(id), 0);
-    if ((some.length > best.length || (some.length === best.length && rank(some) < rank(best))) && total(some) <= seconds) best = some;
+  let bestRank = Infinity;
+  const ending = [];
+  for (let i = 0; i < moves.length; i++) {
+    const id = moves[i];
+    const byCount = new Map();
+    const candidates = [{ moves: [id], rank: i }, ...ending.flatMap((states) => states.map((state) => ({ moves: [...state.moves, id], rank: state.rank + i })))];
+    for (const candidate of candidates) {
+      candidate.seconds = total(candidate.moves);
+      if (candidate.seconds > seconds) continue;
+      const count = candidate.moves.length;
+      if (count > best.length || (count === best.length && candidate.rank < bestRank)) {
+        best = candidate.moves;
+        bestRank = candidate.rank;
+      }
+      const states = byCount.get(count) ?? [];
+      // Same last move: a timeline's future cost is identical. Keep only time/rank tradeoffs.
+      if (states.some((state) => state.seconds <= candidate.seconds && state.rank <= candidate.rank)) continue;
+      byCount.set(count, [...states.filter((state) => !(candidate.seconds <= state.seconds && candidate.rank <= state.rank)), candidate]);
+    }
+    ending.push([...byCount.values()].flat());
   }
   return best;
 }
@@ -20,7 +36,7 @@ export function lighten(rest, asked, { pace, total }) {
   const newPace = asked.tired ? 'gentle' : pace;
   const seconds = Math.min(asked.minutes ? asked.minutes * 60 : Infinity, asked.tired ? TIRED_SECONDS : Infinity);
   const possible = rest.filter((id) => !(asked.tired && MOVES[id].effort) && !(asked.seated && MOVES[id].at !== 'seat')
-    && !(asked.noWall && MOVES[id].at === 'wall') && !(asked.clothes && MOVES[id].loose));
+    && fitsEquipment(id, asked) && !(asked.clothes && MOVES[id].loose));
   const moves = seconds < Infinity ? fitting(possible, seconds, (some) => total(some, newPace)) : possible;
   const same = moves.length === rest.length && newPace === pace;
   if (same && !asked.quiet && !asked.minutes && !asked.seated && !asked.tired) return null;

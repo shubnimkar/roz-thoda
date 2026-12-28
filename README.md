@@ -11,7 +11,7 @@ Allow the microphone to talk to it, or tap instead.
 
 ## What it does
 
-- **Starts from your day.** Say what's in the way, and it builds a short session from 8 moves. It tells you why it chose them.
+- **Starts from your day.** Say what's in the way, and it builds a short session from 24 moves. It tells you why it chose them.
 - **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session within a few seconds, then tells you what changed.
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Fixed, tested rules decide this, never a model. See [SAFETY.md](SAFETY.md).
 - **Remembers a little.** The main screen says what is resting, and shows your last moves where there is room. Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
@@ -30,7 +30,7 @@ You need Node 22 (22.9 or later) and a Sarvam API key.
 
 To put it online, [render.yaml](render.yaml) holds the settings for a paid [Render](https://render.com) service. With `plan: free` it works too, but sleeps when nobody uses it. Render asks for `SARVAM_API_KEY` when you create it.
 
-`npm test` runs the tests. `npm run browser` goes through the real app in Chrome, with a pretend microphone and no key, in about two minutes. GitHub runs both on every push. `npm run check` checks the coach's lines, and `npm run voices` records any that are missing. After changing a recording, run `node --env-file=.env scripts/make-echo.mjs` (needs ffmpeg), so the app still knows its own voice.
+`npm test` runs the tests. `npm run browser` goes through the real app in Chrome, with a pretend microphone and no key, with checks for phone layouts, voice controls and safety flows. GitHub runs both on every push. `npm run check` checks the coach's lines, and `npm run voices` records any that are missing and refreshes measured clip lengths for the planner (requires ffprobe). After changing a recording, run `node --env-file=.env scripts/make-echo.mjs` (needs ffmpeg), so the app still knows its own voice.
 
 ## How it picks a session
 

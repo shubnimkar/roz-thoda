@@ -62,6 +62,8 @@ const HEEL = '<path class="shoe" d="M-8 -6H5Q11 -4 14 0L12 7H-6Q-10 7 -9 2Z"/>';
 
 function side(body, woman) {
   const { sit = 0, squat = 0, near = 0, far = 0, breath = 0, chair, working } = body;
+  const exercise = body.exercise, excursion = body.progress ?? 0;
+  const movingSide = body.side ? 'far' : '';
   const { kickNear = 0, kickFar = 0, toes = 0, rise } = body; // legs
   const { wallX, atWall = 0, hands = 0, press = 0 } = body; // at the wall
   const { chairX, grip = 1, face = 1, step = 0, stride = 0 } = body; // walking
@@ -88,15 +90,29 @@ function side(body, woman) {
   const head = up(shoulder, 31, torso + 4);
 
   const leg = (lift, dx, scale, shade, kick, { swing, flex }) => {
-    const upper = mix(thigh + 24 * lift, 96, kick) + swing;
-    const lower = mix(-shin, 96, kick) + swing - flex;
+    const marchPhase = Math.max(0, Math.min(1, 2 * (body.phase ?? 0) - (shade ? 1 : 0)));
+    const active = exercise === 'supported_march' ? (1 - Math.cos(2 * Math.PI * marchPhase)) / 2 : shade === movingSide ? excursion : 0;
+    let upper = mix(thigh + 24 * lift, 96, kick) + swing;
+    let lower = mix(-shin, 96, kick) + swing - flex;
+    if (exercise === 'seated_knee_extension') lower += 86 * active;
+    if (exercise === 'supported_march') { upper += 52 * active; lower -= 18 * active; }
+    if (exercise === 'standing_hip_extension') { upper -= 24 * active; lower -= 24 * active; }
+    if (exercise === 'standing_knee_bend') lower -= 78 * active;
     const k = down(hip, THIGH, upper);
     const a = down(k, SHIN, lower);
     k[0] += dx / 2; a[0] += dx;
-    const lit = working && (lift > 0.05 || (!sit && !shade && !atWall));
-    const shoe = rise ? at([ball[0] - 12 + dx, foot[1]], 0, TOES) + at(a, heel, HEEL) : at(a, mix(14 * lift, -80 + 32 * toes, kick) + 0.5 * flex, SHOE);
+    const footRaise = ['seated_heel_raise', 'seated_toe_raise'].includes(exercise);
+    const heelRaise = exercise === 'seated_heel_raise';
+    const footAngle = footRaise ? (heelRaise ? 30 : -26) * excursion : 0;
+    if (footRaise) {
+      const [px, py] = heelRaise ? [14, 6] : [-6, 6];
+      a[0] += px - (px * Math.cos(rad(footAngle)) - py * Math.sin(rad(footAngle)));
+      a[1] += py - (px * Math.sin(rad(footAngle)) + py * Math.cos(rad(footAngle)));
+    }
+    const lit = working && (active > 0.05 || lift > 0.05 || (!sit && !shade && !atWall));
+    const shoe = footRaise ? at(a, footAngle, SHOE) : rise ? at([ball[0] - 12 + dx, foot[1]], 0, TOES) + at(a, heel, HEEL) : at(a, mix(14 * lift, -80 + 32 * toes, kick) + 0.5 * flex, SHOE);
     // Calves do the work in heel raises and toe points, thighs in the rest, arms at the wall
-    const calf = working && (kick > 0.05 || (rise !== undefined && !shade));
+    const calf = working && (footRaise || kick > 0.05 || (rise !== undefined && !shade));
     return shoe + limb(k, 9.5 * scale, a, 6 * scale, calf ? 'work' : `legs ${shade}`)
       + limb(hip, 13.5 * scale, k, 10 * scale, lit && !calf ? 'work' : `legs ${shade}`);
   };
@@ -207,4 +223,97 @@ function standing({ bend = 0, breath = 0, working }, woman) {
     + `${side(-s)}${side(s)}${arrow}</g>`;
 }
 
-export const draw = (body, coach) => (body.front ? front : body.bend === undefined ? side : standing)(body, coach === 'aparna');
+// A front view makes shoulder, hand and sideways leg movements readable.
+function exerciseFront(body, woman) {
+  const { exercise, progress: m = 0, phase = 0, side: activeSide = 0, ready = 1, working, sit = 0 } = body;
+  const x = 130, seated = sit > 0.5;
+  const supported = exercise === 'standing_hip_abduction';
+  const hipY = supported ? 130 : mix(126, 154, sit);
+  const shoulderY = hipY - 63;
+  const direction = body.direction ?? (activeSide ? -1 : 1);
+  const bending = exercise === 'seated_side_bend' ? 18 * m * direction : 0;
+  const neckAngle = exercise === 'neck_tilt' ? 19 * m * direction : 0;
+  const headTurn = exercise === 'standing_neck_turn' ? m * direction : 0;
+  const rotated = (px, py) => {
+    const dx = px - x, dy = py - hipY;
+    return [x + dx * Math.cos(rad(bending)) - dy * Math.sin(rad(bending)), hipY + dx * Math.sin(rad(bending)) + dy * Math.cos(rad(bending))];
+  };
+  const pt = (px, py) => rotated(px, py).map(f1).join(' ');
+  const leg = (s) => {
+    const moving = exercise === 'standing_hip_abduction' && s === (activeSide ? -1 : 1);
+    const spread = moving ? 27 * m : 0;
+    const hip = [x + 12 * s, hipY];
+    const standingKnee = down(hip, 43, s * spread);
+    const knee = [mix(standingKnee[0], x + 22 * s, sit), mix(standingKnee[1], 170, sit)];
+    const standingAnkle = down([x + 12 * s, supported ? 130 : 126], 80, s * spread);
+    const ankle = [mix(standingAnkle[0], x + 23 * s, sit), mix(standingAnkle[1], 205, sit)];
+    return at([ankle[0], ankle[1] + 7], -s * spread * 0.3, FOOT)
+      + limb(knee, 10, ankle, 6.5, moving && working && m > 0.05 ? 'work' : 'legs far')
+      + limb(hip, 13, knee, 10.5, moving && working && m > 0.05 ? 'work' : 'legs');
+  };
+  const armParts = (s) => {
+    const roll = exercise === 'shoulder_roll';
+    const squeeze = exercise === 'shoulder_blade_squeeze';
+    const rolling = roll ? 2 * Math.PI * phase * phase * (3 - 2 * phase) : 0;
+    const shoulder = rotated(x + s * (24 + (squeeze ? 4 * m : 0) + (roll ? 3 * Math.sin(rolling) * ready : 0)), shoulderY - (roll ? 6 * m : 0));
+    let elbow = down(shoulder, UPPER, 12 * s);
+    let wrist = down(elbow, FORE, -12 * s);
+    if (exercise === 'seated_arm_raise') {
+      elbow = down(shoulder, UPPER, s * (12 + 143 * m));
+      wrist = down(elbow, FORE, s * (4 + 150 * m));
+    } else if (exercise === 'chest_stretch') {
+      elbow = down(shoulder, UPPER, s * (12 + 70 * m));
+      wrist = down(elbow, FORE, s * (-12 + 170 * m));
+    } else if (squeeze) {
+      elbow = down(shoulder, UPPER, s * (12 + 4 * m));
+      wrist = down(elbow, FORE, s * (-12 - 70 * m));
+    } else if (exercise === 'elbow_bend') {
+      wrist = down(elbow, FORE, s * (-12 - 138 * m));
+    } else if (['wrist_turn', 'hand_open_close'].includes(exercise)) {
+      elbow = down(shoulder, UPPER, 12 * s);
+      wrist = down(elbow, FORE, s * (-12 - 75 * ready));
+    } else if (exercise === 'seated_side_bend') {
+      wrist = [x + 28 * s, hipY + 4 + s * direction * 14 * m];
+      elbow = [mix(shoulder[0], wrist[0], 0.5) + 9 * s, mix(shoulder[1], wrist[1], 0.5)];
+    }
+    if (supported) {
+      wrist = [130 + 32 * s, 109];
+      [elbow, wrist] = reach(shoulder, wrist);
+    }
+    return arm(shoulder, elbow, wrist, '', working && exercise !== 'standing_neck_turn' && (m > 0.05 || roll) ? 'work' : undefined);
+  };
+  const chair = sit > 0
+    ? '<path class="chair" d="M96 216V100M164 216V100"/><rect class="pad" x="92" y="94" width="76" height="52" rx="8"/><rect class="pad" x="92" y="172" width="76" height="10" rx="5"/>'
+    : supported ? '<path class="chair" d="M92 216V110M168 216V110"/><rect class="pad" x="87" y="104" width="86" height="12" rx="6"/><rect class="pad" x="88" y="165" width="84" height="10" rx="5"/>' : '';
+  const torso = `<path class="${working && exercise === 'chest_stretch' ? 'work' : 'top'}" d="M${pt(x - 20, shoulderY - 9)}Q${pt(x, shoulderY - 15)} ${pt(x + 20, shoulderY - 9)}Q${pt(x + 30, shoulderY - 6)} ${pt(x + 28, shoulderY + 7)}L${pt(x + 21, hipY)}Q${pt(x, hipY + 7)} ${pt(x - 21, hipY)}L${pt(x - 28, shoulderY + 7)}Q${pt(x - 30, shoulderY - 6)} ${pt(x - 20, shoulderY - 9)}Z"/>`;
+  const kurta = woman ? `<path class="top" d="M${pt(x - 21, hipY - 14)}L${pt(x + 21, hipY - 14)}L${pt(x + 30, hipY + 18)}Q${pt(x, hipY + 25)} ${pt(x - 30, hipY + 18)}Z"/>` : '';
+  const handDetail = ['wrist_turn', 'hand_open_close'].includes(exercise) ? handInset(exercise, m, shoulderY, ready) : '';
+  const seat = sit > 0 ? `<g opacity="${f1(sit)}">${chair}</g>` : '';
+  return ground(x, mix(48, 50, sit)) + seat + leg(-1) + leg(1) + torso + kurta + (supported ? chair : '')
+    + limb(rotated(x, shoulderY - 8), 8, rotated(x, shoulderY - 27), 7, working && ['neck_tilt', 'standing_neck_turn'].includes(exercise) ? 'work' : 'skin far')
+    + at(rotated(x, shoulderY - (supported ? 49 : mix(43, 49, sit))), bending + neckAngle, headFront(headTurn, woman))
+    + armParts(-1) + armParts(1) + handDetail;
+}
+
+// Small finger movements get a close-up instead of exaggerated whole-arm motion.
+function handInset(exercise, m, shoulderY, ready) {
+  const open = exercise === 'hand_open_close' ? 1 - m : 1;
+  const turn = exercise === 'wrist_turn' ? 1 - 2 * m : 1;
+  const palmWidth = exercise === 'wrist_turn' ? 0.3 + 0.7 * Math.abs(turn) : 1;
+  const fingers = [-7, -2, 3, 8].map((dx, i) => {
+    const length = [14, 18, 16, 12][i] * open;
+    return limb([dx, -3], 2.3, [dx + (i - 1.5) * 1.6 * open, -7 - length], 2, 'skin');
+  }).join('');
+  const wrist = down(down([154, shoulderY], UPPER, 12), FORE, -12 - 75 * ready);
+  return `<path class="line" opacity="0.4" d="M${wrist.map(f1).join(' ')}L188 90"/><circle class="pad" cx="209" cy="66" r="30"/>`
+    + at([209, 73], 0, `<g transform="scale(${f1(palmWidth)} 1)">${limb([-2, 20], 5, [-2, 7], 5, 'skin far')}${fingers}<rect class="skin" x="-10" y="-7" width="21" height="22" rx="7"/>${limb([turn < 0 ? -9 : 9, 8], 3.5, [turn < 0 ? -16 : 16, -3 - 3 * open], 2.8, 'skin')}${exercise === 'hand_open_close' ? `<path class="line" opacity="${f1(m)}" d="M-7 -2H7M-6 3H6"/>` : `<path class="line" opacity="${f1(Math.max(0, turn))}" d="M-5 3Q0 9 5 3M-4 0L3 -2"/>`}</g>`);
+}
+
+const SIDE_EXERCISES = new Set(['seated_knee_extension', 'seated_heel_raise', 'seated_toe_raise', 'supported_march', 'standing_hip_extension', 'standing_knee_bend']);
+
+export const draw = (body, coach) => {
+  const woman = coach === 'aparna';
+  if (body.front && body.sit !== undefined && !body.exercise) return exerciseFront(body, woman);
+  if (body.exercise) return (SIDE_EXERCISES.has(body.exercise) ? side : exerciseFront)(body, woman);
+  return (body.front ? front : body.bend === undefined ? side : standing)(body, woman);
+};
