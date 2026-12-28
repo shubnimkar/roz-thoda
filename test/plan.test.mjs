@@ -317,3 +317,14 @@ test('conversation endpoint validates screen context before making an upstream r
   for (const context of [null, {}, { screen: 'doctor' }, { screen: ['paused'] }]) assert.equal((await post({ text: 'go', context })).status, 400);
   assert.equal(seen.length, 0);
 });
+
+
+test('conversation endpoint agrees with safe local chair replies and prioritizes urgent symptoms', async (t) => {
+  const { post, seen } = await setUp(t, { conversation: true, sarvam: (req, res) => res.end(reply({ action: 'clarify', evidence: '' })) });
+  const context = { screen: 'eased', needsSeat: true, hasMoves: true };
+  const seated = await post({ text: 'im on chair', context });
+  assert.deepEqual(await seated.json(), { action: 'seat_confirmed', evidence: 'im on chair' });
+  const danger = await post({ text: "I'm seated but my chest hurts", context });
+  assert.equal((await danger.json()).action, 'danger');
+  assert.equal(seen.length, 0);
+});
