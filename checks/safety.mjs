@@ -205,14 +205,14 @@ flow('a second stop in the same sentence, after Resume', {}, async (p) => {
   await p.hear('stop okay stop', false); await p.until('paused', 1500);
 });
 flow('after a phone call the clock stays stopped behind Paused', {}, async (p) => {
-  await go(p); await p.evaluate(() => window.sounds[0].suspend()); await p.until('paused'); await p.waitForTimeout(300); const asked = await p.evaluate(() => window.suspends); eq('we stop it too', asked >= 2, true);
+  await go(p); await p.evaluate(() => window.exerciseContext.suspend()); await p.until('paused'); await p.waitForTimeout(300); const asked = await p.evaluate(() => window.suspends); eq('we stop it too', asked >= 2, true);
 });
 flow('a double tap on Start does not stop', {}, async (p) => { await toAsk(p); await p.press(0); await p.until('plan'); await p.waitForTimeout(900); await p.locator('#actions button').first().dblclick({ delay: 40 }); await p.waitForTimeout(900); eq('moving', await p.screen(), 'moving'); });
 flow('back on the plan keeps the answers', {}, async (p) => { await toAsk(p); await p.locator('.chips label', { hasText: 'Tired' }).click(); await p.press(0); await p.until('plan'); await p.goBack(); await p.until('ask'); eq('still ticked', await p.locator('input[value=tired]').isChecked(), true); });
 flow('something it cannot do is said', { plan: () => L({}) }, async (p) => { await go(p); await p.hear('गाना सुनाओ मुझे'); await p.waitForFunction(() => /can't do that/.test(document.querySelector('#ear').textContent), null, { timeout: 3000 }); eq('goes on', await p.screen(), 'moving'); });
-flow('on a hidden page the mic closes, but not while moving', {}, async (p) => {
+flow('on a hidden page capture stays connected and motion pauses', {}, async (p) => {
   const hide = (on) => p.evaluate((on) => { Object.defineProperty(document, 'hidden', { configurable: true, value: on }); document.dispatchEvent(new Event('visibilitychange')); }, on);
-  await toAsk(p); await hide(true); eq('closed', await p.evaluate(() => window.micLive), 0); await hide(false); await p.on2(); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(500); await hide(true); eq('open', await p.evaluate(() => window.micLive), 1); await hide(false);
+  await toAsk(p); await hide(true); eq('capture stays connected', await p.evaluate(() => window.micLive), 1); await hide(false); await p.on2(); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(500); await hide(true); eq('open', await p.evaluate(() => window.micLive), 1); await hide(false);
 });
 flow('a program file that does not load says so', { noisy: true }, async (p) => { await p.route('**/coach.js', (r) => r.abort()); await p.goto(process.env.SITE); await p.waitForFunction(() => /did not load/.test(document.querySelector('#title').textContent), null, { timeout: 27000 }); eq('a way out', (await labels(p)).length, 1); });
 
@@ -232,12 +232,12 @@ flow('a mic lost on the plan still pauses the moves', {}, async (p) => {
   await p.press(0); await p.until('moving'); await p.until('paused', 8000); eq('why', /can't hear you now/.test(await note(p)), true);
 });
 for (const words of ['okay enough', 'two three enough', 'टू थ्री इनफ']) flow(`enough, over the counting: ${words}`, {}, async (p) => { await go(p); await p.waitForFunction(() => /[1-9]/.test(document.querySelector('main').textContent)); await p.hear(words); await p.until('paused', 1500); });
-flow('a call while the page is hidden closes the mic too', {}, async (p) => {
+flow('a call while the page is hidden pauses exercise without reopening capture', {}, async (p) => {
   await go(p); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  await p.evaluate(() => window.sounds[0].suspend()); await p.until('paused'); eq('closed', await p.evaluate(() => window.micLive), 0);
+  await p.evaluate(() => window.exerciseContext.suspend()); await p.until('paused'); eq('capture stays connected', await p.evaluate(() => window.micLive), 1);
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: false }); document.dispatchEvent(new Event('visibilitychange')); }); await p.on2(); eq('open again', await p.evaluate(() => window.micLive), 1);
 });
-flow('a mic lost while the page is hidden is closed', {}, async (p) => {
+flow('a mic lost while the page is hidden stays captured while STT reconnects', {}, async (p) => {
   await go(p); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); window.deaf = true; window.ws.onclose({ code: 1006 }); });
-  await p.until('paused', 8000); eq('closed', await p.evaluate(() => window.micLive), 0);
+  await p.until('paused', 8000); eq('capture stays connected', await p.evaluate(() => window.micLive), 1);
 });

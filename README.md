@@ -5,7 +5,7 @@
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
 **Try it:** https://roz-thoda.onrender.com. 
-Allow the microphone to talk to it, or tap instead.
+Allow the microphone to talk to it, or tap instead. In voice mode it keeps listening through questions and instructions; speak to interrupt the coach. Use Mute mic whenever you want to stop capture.
 
 ![Four screens: the question "What's in the way today?", a five-minute plan built from "five minutes" and "office clothes", the coach counting a seated march, and the session getting lighter after someone says "थक गया", I'm tired](docs/app.png)
 
@@ -52,8 +52,18 @@ What it remembers stays in your browser: the date, your last moves and the day y
 - [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
 - If the mic is lost during a session, the coach pauses and says why, because "stop" would not be heard. It keeps trying to reconnect until you tap Resume, which goes on without the mic. This also covers a server or Saaras that stops answering while the connection stays open, and sound that is stuck on a slow network.
 - Five questions have recorded answers: am I doing it right, why this move, how do I do it, say that again, and what's next. The count then goes on where it was.
-- During a session, sentences our word lists do not know go to Sarvam 105B, unless they contain only words the coach uses. A context-aware interpreter understands natural requests, questions, equipment replies and completed posture confirmations; a separate limits extractor points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says in a session, as Saaras hears it, and those are ignored.
+- During a session, sentences our word lists do not know go to Sarvam 105B, unless they are identified as playback echo or counting. A context-aware interpreter understands natural requests, questions, equipment replies and completed posture confirmations; a separate limits extractor points at words such as "I need to sit". [public/change.js](public/change.js) then decides what to change. The coach's own voice comes back through the mic, so [public/echo.json](public/echo.json) lists every word it says in a session, as Saaras hears it, as an additional transcript fallback. Detected user speech is not discarded just because it shares words with the coach.
 
 Roz Thoda is general fitness guidance, not medical advice.
 
 Natural replies are interpreted through `/interpret` using the current screen, question, remembered sore area and required posture. [public/replies.js](public/replies.js) defines the allowed actions and validates evidence on both server and browser; [conversation.mjs](conversation.mjs) calls the existing Sarvam conversation model. Local safety detection still runs first. Readiness never skips the symptom question, and continuation after a leg-pain unloading prompt requires completed sitting, not a promise to sit. Unclear replies keep the question active, and pending interpretations are cancelled by new speech, microphone closure, buttons or navigation. The endpoint uses the same request protections and per-endpoint budgets as `/plan`. No new credentials are needed.
+
+## Continuous listening and interruption
+
+The microphone stream stays connected across the active voice flow, including safety questions, constraints, remembered pain, planning, exercise, recovery, help and profile screens. Prompt playback no longer stops the capture tracks or reconnects STT. Mute, finishing/returning home and leaving the page release capture. Medical eligibility and doctor restrictions still require the explicit on-screen choices.
+
+[public/speech-detector.js](public/speech-detector.js) detects activity locally in the AudioWorklet, before waiting for a transcript. Browser echo cancellation and a second input containing the actual coach playback help distinguish the user's voice from delayed speaker echo. The reference comes from both prompt audio and scheduled counting/instructions; it is not sent as an extra microphone channel to Sarvam. [public/voice-echo.js](public/voice-echo.js) provides scoped transcript filtering, including the safety question and whole-prompt/user overlaps.
+
+An interruption cancels the rest of the spoken prompt and holds the exercise clock. Handled ordinary questions/adaptations can continue from that position after the user finishes. Stop, pain, urgent symptoms, an unclear detected user turn, or loss of listening keep the session paused or end it according to the existing rules. A late answer cannot release a newer hold. STT reconnection and language changes preserve the same microphone track. Backgrounding pauses exercise, and the browser/OS may suspend audio; returning does not automatically resume motion.
+
+Regression checks include signal-level delayed echo plus overlapping speech, a real browser AudioWorklet, continuous capture counts, prompt interruption, rapid successive turns, delayed semantic answers, mute/unmute, language switching and safety priority. Speakerphone acoustics and device permissions remain dependent on the browser and hardware; these tests do not replace testing on the user's devices.

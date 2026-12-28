@@ -11,9 +11,9 @@ const safePlan = async (p, options) => {
 };
 
 const asksWhere = (p) => p.waitForFunction(() => document.querySelector('main').dataset.status === 'whereSore' && window.ws, null, { timeout: 7000 });
-flow('mic opens only after the question; answer sent once after a pause; start by voice', { lang: 'hi', long: 'ask', plan: () => L({ tired: true }, { tired: '<img src=x onerror=alert(1)>थक गया' }) }, async (p) => {
-  await p.enter(); await p.until('ask'); eq('mic closed during question', await p.evaluate(() => !!window.ws || window.micLive > 0), false); // not "never asked": on a slow computer it was open on the screen before
-  eq('ear quiet during question', await p.ear(), '');
+flow('mic stays open during the question; answer sent once after a pause; start by voice', { lang: 'hi', long: 'ask', plan: () => L({ tired: true }, { tired: '<img src=x onerror=alert(1)>थक गया' }) }, async (p) => {
+  await p.enter(); await p.until('ask'); eq('mic open during question', await p.evaluate(() => !!window.ws && window.micLive === 1), true); // not "never asked": on a slow computer it was open on the screen before
+  await p.on2(); eq('listening during question', (await p.ear()).includes('माइक'), true);
   await p.on2(); await p.evaluate(async () => {
     window.hear('बहुत', false); window.hear('बहुत थक', true);
     await new Promise((resolve) => setTimeout(resolve, 300)); window.hear('गया हूँ', true);
@@ -21,15 +21,13 @@ flow('mic opens only after the question; answer sent once after a pause; start b
   await p.waitForTimeout(300); eq('not sent early', p.asked, []);
   await p.until('plan'); eq('sent once, joined', p.asked, ['बहुत थक गया हूँ']);
   eq('quote is text', await p.locator('#list q').allTextContents(), ['<img src=x onerror=alert(1)>थक गया']);
-  await p.hear('शुरू करो'); await p.waitForTimeout(100); eq('start ignored while coach talks', await p.screen(), 'plan');
-  await p.waitForTimeout(2500); eq('spoken', (await played(p)).slice(-3), ['ask', 'plan', 'why_tired']);
-  await p.hear('शुरू करो'); await p.until('moving'); await p.waitForTimeout(300); eq('scheduled voice', await p.evaluate(() => window.scheduled > 5), true);
+  await p.hear('शुरू करो'); await p.until('moving'); eq('start interrupts plan narration', await p.screen(), 'moving'); await p.waitForTimeout(300); eq('scheduled voice', await p.evaluate(() => window.scheduled > 5), true);
   await p.snap('x-moving'); await p.hear('थोड़ा धीरे'); await p.hear('रुको'); await p.until('paused'); await p.hear('चलो'); await p.until('moving');
 });
 flow('danger and dizzy on ask, at once and while thinking', { plan: () => ({ ...L({ tired: true }), delay: 1500 }) }, async (p) => {
   await toAsk(p); await p.hear('आई एम टायर्ड'); await p.waitForFunction(() => document.querySelector('#ear').className === 'thinking'); await p.snap('x-thinking');
   await p.hear('चेस्ट पेन', false); await p.until('help', 1500); await p.waitForTimeout(2000); eq('stays on help', await p.screen(), 'help');
-  eq('mic off', await p.evaluate(() => window.micLive), 0);
+  eq('help remains interruptible', await p.evaluate(() => window.micLive), 1);
   await p.press(1); await p.until('check'); await p.press(0); await p.until('ask'); await p.on2(); await p.hear('चक्कर आ रहा है', false); await p.until('dizzy', 1500);
 });
 for (const [why, plan] of [['502', () => ({ status: 502, limits: {} })], ['timeout', () => ({ ...L({}), delay: 9000 })], ['empty', () => L({})]])
@@ -47,7 +45,7 @@ flow('nothing / everything hurts / knee', { plan: () => L({}) }, async (p) => {
   await toAsk(p); await p.hear('सब दर्द कर रहा है'); await p.waitForFunction(() => document.querySelector('main').dataset.status === 'whereSore' && window.ws); await p.snap('x-where');
   await p.hear('घुटना'); await p.until('plan'); eq('why', await p.locator('#list ul li').allTextContents(), ["We'll rest that leg."]);
   await p.hear('गर्दन, हाथ और पीठ में दर्द है'); await p.waitForFunction(() => document.querySelector('#title').textContent.startsWith('Rest is fine')); await p.snap('x-rest'); // standing moves need support a sore leg cannot use, and no seated move spares the neck too
-  eq('no session, mic closed', [await p.evaluate(() => window.micLive), await p.ear()], [0, '']);
+  eq('no session, still listening', await p.evaluate(() => window.micLive), 1);
   await p.press(1); await p.until('ask'); eq('kept', await p.locator(':checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreArm', 'soreBack', 'soreNeck']);
   for (const place of ['Leg', 'Arm', 'Back', 'Neck']) { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('.chips label', { hasText: place }).click(); await p.until('followup'); await p.press(0); await p.until('ask'); } // said aloud, so "better" is asked for
   eq('label', await p.locator('#actions button').first().textContent(), 'Nothing today, just start');

@@ -1,10 +1,11 @@
+import { playbackEcho, countingEcho, withoutPlayback } from './voice-echo.js';
 import { actionsFor, checkedReply, localReply, safetyMeaning } from './replies.js';
 import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment } from './coach.js';
 import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, parse, recall, record, store } from './memory.js';
-import { startMic, stopMic, wakeMic } from './mic.js';
+import { startMic, stopMic, wakeMic, setMicReference, setMicLanguage, hasMicCapture } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
 import { COACHES, TEXT } from './text.js';
@@ -16,6 +17,7 @@ const put = (el, text) => { if (el.textContent !== text) el.textContent = text; 
 const today = () => new Date().toDateString();
 // Something they said can change the screen just before their finger lands
 let tappedAt = -Infinity;
+let voiceAction = false;
 let surprise = false; // this screen was not opened by a tap
 addEventListener('click', () => { tappedAt = performance.now(); }, true);
 addEventListener('popstate', () => { tappedAt = performance.now(); }, true);
@@ -134,7 +136,7 @@ const SCREENS = {
   forget: (t) => ({ title: t.forgetTitle, note: t.forgetNote, buttons: [[t.forget, forgetAll, 'stop'], [t.back, () => show('profile'), 'soft']] }),
   health: (t) => {
     const on = main.dataset.screen === 'health' ? ticked() : health.ticked; // a new language draws this screen again, and must not lose an answer
-    return { title: t.healthTitle, note: t.healthNote, list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text, on.includes(id))), buttons: [[on.length ? t.next : t.none, healthDone], [t.back, () => show(after === 'profile' ? 'profile' : 'home'), 'quiet']] };
+    return { title: t.healthTitle, note: [t.healthNote, wantsMic && t.privacy].filter(Boolean).join('\n'), list: Object.entries(t.health).map(([id, text]) => option('checkbox', 'health', id, text, on.includes(id))), buttons: [[on.length ? t.next : t.none, healthDone], [t.back, () => show(after === 'profile' ? 'profile' : 'home'), 'quiet']] };
   },
   blocked: (t) => ({ title: t.blocked, note: t.blockedNote, buttons: [[t.call, call112, 'stop'], [t.doctorOk, () => show('doctor'), 'soft'], [t.edit, () => show('health'), 'soft'], [t.back, () => show('home'), 'quiet']] }),
   // The doctor must know which moves they say yes to
@@ -194,7 +196,8 @@ const SCREENS = {
 
 // The mic is open only on these screens. Lines marked micOff in lines.json play on the others.
 const HEARS = ['followup', 'ask', 'plan', 'moving', 'paused', 'where', 'eased'];
-const ASKS = ['followup', 'ask']; // here any words are an answer, so the mic opens after the coach's question
+const ASKS = ['followup', 'ask']; // answers are collected while the coach is interruptible
+const VOICE_END = ['home', 'done', 'broken'];
 const ALWAYS_SPOKEN = ['help', 'sit_or_lie', 'knee_unload', 'knee_sit', 'wall_unload', 'wall_sit']; // also when it must be quiet
 let shown = 0; // counts screens, so that slow work can tell its screen has gone
 let quoted = ''; // their words, shown above the buttons
@@ -209,21 +212,22 @@ function show(name) {
   }
   shown++;
   if (['help', 'blocked'].includes(main.dataset.screen)) put($('step'), ''); // what call112 said
-  micAway = false; // it was closed for the screen before
   loading = false;
   whereAsked = null;
   quoted = heardNow; // empty unless something they said opened this screen
   forgetAnswer();
-  if (!HEARS.includes(name) || ASKS.includes(name)) closeMic();
-  if (!HEARS.includes(name)) {
+  clearSpeechTurn();
+  if (VOICE_END.includes(name)) closeMic();
+  if (VOICE_END.includes(name)) {
     wantsMic = false;
     audio?.close();
     audio = null;
   }
   if (name === 'check' && way) { // they chose to talk, so this question can be answered aloud too
     wantsMic = true;
+    userMuted = false;
     askedTwice = false;
-    audio = newContext(); // in this tap, because a spoken answer is none
+    audio ??= newContext(); // unlock playback in the user's tap
   }
   $('me').setAttribute('aria-label', TEXT[lang].profile);
   if (name === 'home') { limits = { ...NO_LIMITS }; way = picked = null; reask = false; after = 'check'; }
@@ -240,7 +244,7 @@ function show(name) {
   const again = main.dataset.screen === name; // in another language
   main.dataset.screen = name;
   shownAt = performance.now();
-  surprise = shown > 1 && shownAt - tappedAt > 100;
+  surprise = voiceAction || (shown > 1 && shownAt - tappedAt > 100);
   document.documentElement.lang = lang;
   if (lang !== 'en') loadFont('Devanagari'); // 700 KB, so not for the two language buttons alone
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
@@ -265,11 +269,13 @@ function show(name) {
   clearTimeout(waking); // the timer of the screen before must not end the wait on this one
   if (main.inert) waking = setTimeout(() => { main.inert = false; ((again && $('list').querySelector('[name=lang]:checked')) || $('title')).focus({ preventScroll: true }); }, surprise && !['help', 'dizzy'].includes(name) ? SETTLE : 500); // help must not wait: there only "by mistake" does
   else $('actions').firstChild.focus({ preventScroll: true }); // so that Space stops on a laptop
+  openMic();
   afterSpeaking(name, speakLines(limits.quiet ? speak.filter((key) => ALWAYS_SPOKEN.includes(key)) : speak));
 }
 
 function setButtons(buttons) {
   $('actions').replaceChildren(...buttons.filter(Boolean).map(button));
+  if (main.dataset.screen === 'ask' && status === 'thinking' && $('actions').firstElementChild) $('actions').firstElementChild.disabled = true;
 }
 
 // text can be a node too
@@ -280,31 +286,17 @@ function button([text, onclick, style = '']) {
 }
 
 async function afterSpeaking(name, spoken) {
-  if (name === 'plan') {
-    ready = false;
-    const mine = shown;
-    setTimeout(() => { if (mine === shown) ready = true; }, 1500); // the end of their answer must not start it
-    if (plan.moves.length || (limits.noChair && !limits.unwell && makeToday({ noChair: false }).moves.length)) openMic();
-    else { closeMic(); showEar(); }
-  }
-  if (!(await spoken)) return;
-  if (name === 'check' && wantsMic) {
-    const mine = shown;
-    await new Promise((r) => { setTimeout(r, 800); }); // the question has danger words and a "no" in it: its last sound must be gone
-    if (mine !== shown) return;
-    openMic();
-    nudge = setTimeout(() => { if (hearing) askOnceMore(); }, SILENCE);
-  }
-  if (ASKS.includes(name)) openMic();
+  const mine = shown;
+  if (name === 'plan') ready = true;
+  if (!(await spoken) || mine !== shown) return;
+  if (name === 'check' && wantsMic) nudge = setTimeout(() => { if (hearing) askOnceMore(); }, SILENCE);
   if (name === 'ask' && wantsMic) nudge = setTimeout(() => { if (hearing) tell('example'); }, SILENCE);
 }
 
-// A line in the middle of a question. The mic is closed meanwhile, so the coach does not answer itself
+// A clarification is interruptible and uses the same microphone connection.
 async function tell(key) {
   if (limits.quiet) return;
-  const mine = shown;
-  closeMic();
-  if (await speakLines([key]) && mine === shown) openMic();
+  return speakLines([key]);
 }
 
 // One choice in a list, with a picture if it has one
@@ -462,24 +454,76 @@ function card(id) {
   return item;
 }
 
-const player = new Audio(); // one for every line, because iPhones only keep playing what a tap once started
+const player = new Audio();
 let speech = 0;
-const hush = () => { speech++; player.pause(); };
-
-// Gives true when every line has been heard, false when something else came first
+let currentClip = null;
+let speechOutput = null;
+const playbackReferences = new WeakMap();
+let spoken = [];
+function referenceFor(ctx) {
+  let destination = playbackReferences.get(ctx);
+  if (!destination) { destination = ctx.createMediaStreamDestination(); playbackReferences.set(ctx, destination); }
+  return destination.stream;
+}
+function speechContext() {
+  if (!speechOutput) {
+    speechOutput = newContext();
+    const source = speechOutput.createMediaElementSource(player);
+    source.connect(speechOutput.destination);
+    // Connect the exact output to the detector, independently of the exercise clock.
+    referenceFor(speechOutput);
+    source.connect(playbackReferences.get(speechOutput));
+  }
+  speechOutput.resume().catch(() => {});
+  return speechOutput;
+}
+const hush = () => {
+  speech++;
+  player.pause();
+  currentClip?.finish(false);
+};
+function recentPrompts() {
+  const now = performance.now();
+  spoken = spoken.filter((record) => now - record.until < 1600 && ((record.screen === main.dataset.screen && record.shown === shown) || now - record.until < 500));
+  return spoken;
+}
+async function waitToSpeak(mine, waitForCapture) {
+  // No first-question blind spot: connect capture before speaking, then keep it.
+  const until = performance.now() + 12000;
+  while (waitForCapture && mine === speech && wantsMic && !userMuted && hearing === null && performance.now() < until) await new Promise((r) => setTimeout(r, 25));
+  while (mine === speech && userSpeaking) await new Promise((r) => setTimeout(r, 25));
+  return mine === speech;
+}
 async function speakLines(keys) {
   hush();
   const mine = speech;
+  if (!keys.length || !(await waitToSpeak(mine, !keys.some((key) => ALWAYS_SPOKEN.includes(key))))) return mine === speech;
+  setMicReference(referenceFor(speechContext()));
   for (const key of keys) {
-    await new Promise((done) => {
-      player.onended = player.onerror = done;
-      setTimeout(done, 10000); // a line that gets stuck must not keep the mic closed
+    if (mine !== speech || userSpeaking) return false;
+    const complete = await new Promise((resolve) => {
+      humanUntil = 0;
+      const record = { key, text: say(key), lang, screen: main.dataset.screen, shown, until: Infinity };
+      spoken.push(record);
+      let timer;
+      const clip = { key, finish: (done) => {
+        if (currentClip !== clip) return;
+        clearTimeout(timer);
+        record.until = performance.now();
+        currentClip = null;
+        player.onended = player.onerror = null;
+        resolve(done);
+      } };
+      currentClip = clip;
+      player.onended = player.onerror = () => clip.finish(true);
+      timer = setTimeout(() => clip.finish(true), 10000);
       player.src = `voice/${coach}/${lang}/${key}.mp3?v=${VOICE_VERSION}`;
-      player.play().catch(done); // the same words are on screen
+      player.play().catch(() => clip.finish(true));
     });
-    if (mine !== speech) return false;
+    if (!complete || mine !== speech) return false;
   }
   player.pause();
+  if (session?.ctx.state === 'running') setMicReference(referenceFor(session.ctx));
   return true;
 }
 
@@ -575,6 +619,7 @@ function loadVoice(ctx) {
 const keepAwake = () => navigator.wakeLock?.request('screen').then((w) => { if (session) wakeLock = w; else w.release(); }).catch(() => {});
 
 let wantsMic = false;
+let userMuted = false;
 let micOpen = false; // this screen may listen now
 let micStarting = null; // promise while the phone asks for permission
 let micStale = false; // closed while it was still starting
@@ -621,12 +666,17 @@ function ownWords(text, short = 3) {
 function showEar() {
   const t = TEXT[lang];
   const screen = main.dataset.screen;
-  const hint = screen !== 'eased' ? screen : !left.moves.length ? 'where' : left.unload ? 'sit' : 'eased';
+  const hint = screen === 'plan' && !plan.moves.length ? limits.noChair ? 'chair' : 'rest' : screen !== 'eased' ? screen : !left.moves.length ? 'where' : left.unload ? 'sit' : 'eased';
   const news = screen === 'moving' && session?.news;
   main.dataset.status = status;
+  if (screen === 'ask' && $('actions').firstElementChild) $('actions').firstElementChild.disabled = status === 'thinking';
   $('ear').className = status || (micOpen && hearing ? 'on' : '');
+  $('mic-toggle').hidden = !wantsMic;
+  $('mic-toggle').setAttribute('aria-label', t[userMuted ? 'unmuteMic' : 'muteMic']);
+  $('mic-toggle').title = t[userMuted ? 'unmuteMic' : 'muteMic'];
+  $('mic-toggle').setAttribute('aria-pressed', String(userMuted));
   $('ear').classList.toggle('answer', !status && !!news);
-  put($('ear'), status ? t[status] : news ? news.text : !micOpen ? '' : hearing === null ? t.micWait : hearing ? replyMessage || t.hears[hint] || t.listening : t.micOff);
+  put($('ear'), userMuted ? t.micMuted : status ? t[status] : news ? news.text : !micOpen ? '' : hearing === null ? t.micWait : hearing ? replyMessage || t.hears[hint] || t.listening : t.micOff);
   put($('heard'), news ? news.words : quoted);
   // Kept while the coach asks, so that the buttons do not jump when the mic opens
   $('voice').hidden = !$('ear').textContent && !$('heard').textContent && !(wantsMic && (screen === 'check' || ASKS.includes(screen)));
@@ -681,15 +731,14 @@ function watchDeaf() {
 let deafTold = false;
 
 function openMic() {
-  if (micOpen && hearing === false && !micStarting && !refused) closeMic(); // it was lost: try again from the start
-  if (!wantsMic || micOpen) return;
-  if (document.hidden && main.dataset.screen !== 'moving') { micAway = true; return; } // it opens when they look again
+  if (micOpen && hearing === false && !micStarting && !refused && !hasMicCapture()) micOpen = false;
+  if (!wantsMic || userMuted || micOpen) return;
   micOpen = true;
   if (refused) return setHearing(false);
   hearing = null;
   acted = null;
   showEar();
-  micStarting ??= startMic(lang, heard, setHearing)
+  micStarting ??= startMic(lang, heard, setHearing, speechActivity)
     .catch((e) => { refused = e.name === 'NotAllowedError'; setHearing(false); }) // refused or missing: the buttons still work
     .finally(() => {
       micStarting = null;
@@ -703,6 +752,7 @@ function openMic() {
 }
 
 function closeMic() {
+  userSpeaking = false; humanUntil = echoUntil = 0;
   cancelReply();
   stopMic();
   micStale = !!micStarting;
@@ -762,7 +812,14 @@ function newDay() {
 }
 
 function enter(how = null) {
+  speechContext();
+  if (!limits.quiet) {
+    player.src = `voice/${coach}/${lang}/safety_check.mp3?v=${VOICE_VERSION}`;
+    player.load();
+  }
   way = how;
+  wantsMic = how === true;
+  userMuted = false;
   refused = false;
   after = 'check';
   fetch(`voice/${coach}/${lang}/help.mp3?v=${VOICE_VERSION}`).catch(() => {}); // kept by the browser, in case the internet goes
@@ -770,12 +827,14 @@ function enter(how = null) {
 }
 
 function begin(withMic) {
+  speechContext();
   begunAt = new Date();
   deafTold = false;
   deafFor = 0;
   reported = new Set();
   byHand = new Set();
   wantsMic = withMic;
+  userMuted = false;
   limits = { ...NO_LIMITS, quiet: limits.quiet, ...picked }; // they may have started without sound
   // iPhones only play a line later if a tap once loaded the player. Without sound no tap has done that yet, and Help must be heard
   if (limits.quiet) { player.src = `voice/${coach}/${lang}/help.mp3?v=${VOICE_VERSION}`; player.load(); }
@@ -861,6 +920,7 @@ function hearSafety(text, final) {
   const { kind } = safetyMeaning(text, final);
   if (kind === 'danger' || kind === 'dizzy') return show('help');
   if (kind === 'sick') return show('dizzy');
+  if (final && wants(text) === 'again') return tell('safety_check');
   if (!plain(text)) return;
   clearTimeout(answerTimer);
   clearTimeout(nudge);
@@ -890,8 +950,6 @@ function askOnceMore() {
   clearTimeout(nudge);
   if (!askedTwice) {
     askedTwice = true;
-    closeMic();
-    micAway = false;
     afterSpeaking('check', speakLines(limits.quiet ? [] : ['safety_check']));
   }
 }
@@ -999,6 +1057,102 @@ function newContext() {
   return ctx;
 }
 
+// Capture and output have independent lifetimes. A user turn stops narration and
+// holds the exercise clock; only a handled ordinary request may release that hold.
+let userSpeaking = false;
+let humanUntil = 0;
+let echoUntil = 0;
+let speechTurn = null;
+let audioResumeEpoch = 0;
+const heldContexts = new WeakMap();
+let speechTurnTimer = null;
+function clearSpeechTurn(releasing = false) {
+  clearTimeout(speechTurnTimer); speechTurnTimer = null;
+  if (!releasing && speechTurn?.ctx && heldContexts.get(speechTurn.ctx) === speechTurn) heldContexts.delete(speechTurn.ctx);
+  speechTurn = null;
+}
+function beginSpeechTurn(verified = false) {
+  if (!wantsMic || userMuted || !micOpen) return null;
+  if (!speechTurn) {
+    const ctx = session && main.dataset.screen === 'moving' ? session.ctx : null;
+    speechTurn = { ctx, run, serial: 0, confirmed: false, final: false, verified, processed: false, canResume: false };
+    if (ctx) heldContexts.set(ctx, speechTurn);
+    if (ctx?.state === 'running') ctx.suspend().catch(() => {});
+  }
+  if (verified) speechTurn.verified = true;
+  hush();
+  clearTimeout(nudge);
+  if (loading) cancelStart();
+  replyMessage = TEXT[lang].yourTurn;
+  showEar();
+  return speechTurn;
+}
+function speechActivity(event) {
+  if (event.echo) echoUntil = performance.now() + 400;
+  const changed = userSpeaking !== event.speaking;
+  userSpeaking = event.speaking;
+  if (userSpeaking) {
+    humanUntil = Infinity;
+    if (changed) {
+      cancelReply();
+      showSound();
+      const turn = beginSpeechTurn(true);
+      if (turn) { turn.serial++; turn.final = false; turn.processed = false; turn.canResume = false; }
+    }
+  } else if (changed) {
+    humanUntil = performance.now() + 900;
+    const turn = speechTurn;
+    if (turn?.processed) finishSpeechTurn(turn, turn.serial);
+    clearTimeout(speechTurnTimer);
+    speechTurnTimer = setTimeout(() => {
+      if (speechTurn !== turn || !turn || userSpeaking || turn.final || turn.processed) return;
+      // Detected speech without an intelligible final answer never restarts motion.
+      if (turn.ctx && session?.ctx === turn.ctx && main.dataset.screen === 'moving') {
+        clearSpeechTurn(); pause(); put($('note'), TEXT[lang].speechRetry);
+      }
+    }, 2200);
+  }
+}
+async function finishSpeechTurn(turn, serial) {
+  if (!turn || speechTurn !== turn || turn.serial !== serial) return;
+  turn.processed = true;
+  if (userSpeaking) return;
+  if (!turn.ctx) { clearSpeechTurn(); return; }
+  if (session?.ctx !== turn.ctx || turn.run !== run || main.dataset.screen !== 'moving') return clearSpeechTurn();
+  if ((!turn.canResume && turn.verified) || hearing === false || document.hidden) {
+    const message = replyMessage || TEXT[lang].speechRetry;
+    clearSpeechTurn(); pause(); put($('note'), message); return;
+  }
+  const mine = shown;
+  turn.releasing = true;
+  humanUntil = 0;
+  clearSpeechTurn(true);
+  setMicReference(referenceFor(turn.ctx));
+  const epoch = ++audioResumeEpoch;
+  await turn.ctx.resume().catch(() => {});
+  const stillHeld = heldContexts.get(turn.ctx);
+  if (stillHeld === turn) heldContexts.delete(turn.ctx);
+  if (epoch !== audioResumeEpoch) return;
+  if ((stillHeld && stillHeld !== turn && !stillHeld.releasing) || mine !== shown || session?.ctx !== turn.ctx || main.dataset.screen !== 'moving') return turn.ctx.suspend().catch(() => {});
+  if (turn.ctx.state !== 'running') pause();
+}
+function coachRecords() {
+  const records = recentPrompts();
+  if (!session) return records;
+  const { t } = now();
+  return [...records, ...session.timeline.events.filter((e) => e.t <= t && t - e.t <= voiceLength(e.key) + 2).map((e) => ({ key: e.key, text: say(e.key), lang }))];
+}
+function toggleMic() {
+  cancelReply();
+  userMuted = !userMuted;
+  if (userMuted) {
+    hush();
+    if (session && main.dataset.screen === 'moving') pause();
+    clearSpeechTurn(); closeMic();
+  } else { refused = false; openMic(); }
+  showEar();
+}
+
 // A pending interpretation belongs to this exact utterance, screen and session.
 // New speech (including partial stop/pain), navigation, or a button cancels it.
 let replyRequest = null;
@@ -1095,8 +1249,8 @@ async function interpretReply(text, constraints = null) {
     return clarifyReply();
   }
   if (action === 'start') {
-    if (c.screen === 'plan' && (!ready || main.inert)) return;
-    if (c.screen === 'plan' && ready && !main.inert && plan.moves.length) return startPlan();
+    if (c.screen === 'plan' && !ready) return;
+    if (c.screen === 'plan' && ready && plan.moves.length) return startPlan();
     if (c.screen === 'paused') return resume();
     if (c.screen === 'eased' && !left.unload && left.moves.length && !loading) return goOn();
     return clarifyReply();
@@ -1113,7 +1267,7 @@ async function interpretReply(text, constraints = null) {
     const { rest } = now();
     if (action === 'count') return alter({ moves: rest, opening: countLine(rest.length - 1) }, text);
     if (action === 'skip') return alter({ moves: rest.slice(1), opening: 'skip_move' }, text, true);
-    return alter({ moves: rest, opening: answerTo(action === 'repeat' ? 'again' : action) }, text);
+    return answerDuringSession(answerTo(action === 'repeat' ? 'again' : action), text);
   }
   if (action === 'arrived') { replyMessage = TEXT[lang].arrival; showEar(); return; }
   if (action === 'change') {
@@ -1132,20 +1286,41 @@ const RANK = { danger: 5, dizzy: 4, sick: 3, pain: 2, stop: 1 };
 
 // Called again and again while the person is still speaking, then once with final set
 function heard(text, final) {
-  const own = !!echo && isEcho(text, ownWords(text));
+  if (!micOpen || userMuted || !plain(text) || (session && countingEcho(text))) return;
+  const human = userSpeaking || performance.now() < humanUntil;
+  const records = coachRecords();
+  if (playbackEcho(text, records, { human, echo: performance.now() < echoUntil && !userSpeaking })) return;
+  text = withoutPlayback(text, records);
+  if (!plain(text)) return;
+  const own = !human && !!session && !currentClip && !!echo && isEcho(text, ownWords(text));
   const urgent = ['danger', 'dizzy', 'sick', 'pain', 'stop'].includes(understand(text, final).kind);
-  // The counting voice keeps reaching STT while a reply is interpreted. Only new
-  // user speech or a safety report may cancel that reply, not a pure coach echo.
-  if (plain(text) && (!own || urgent)) {
+  if (!own || urgent) {
     cancelReply();
+    beginSpeechTurn();
+    humanUntil = performance.now() + 1200;
     replyMessage = '';
     showEar();
   }
-  if (micOpen && plain(text) && !own) showSound();
-  heardNow = final && text.trim().split(/\s+/).length <= 6 ? quotable(withoutCoach(text)) : '';
+  if (!own) showSound();
+  const turn = speechTurn;
+  if (turn) { turn.confirmed = !own || urgent; turn.serial++; if (final && turn.confirmed) turn.final = true; }
+  const serial = turn?.serial;
+  heardNow = final ? quotable(withoutCoach(text)) : '';
   soFar = final ? 0 : text.trim().split(/\s+/).length;
-  act(text, final);
-  if (final) oldWords = 0;
+  let result;
+  voiceAction = true;
+  try {
+    if (/^(?:mute (?:the )?(?:mic|microphone)|stop listening|turn off (?:the )?(?:mic|microphone))$/.test(plain(text))) result = toggleMic();
+    else if (!session && /^(?:stop|pause|wait|स्टॉप|रुको|रुकिए|थांब|थांबा)$/.test(plain(text))) {
+      forgetAnswer(); replyMessage = TEXT[lang].yourTurn; showEar();
+    } else result = act(text, final);
+  } finally { voiceAction = false; }
+  if (final) {
+    oldWords = 0;
+    Promise.resolve(result).then(() => finishSpeechTurn(turn, serial)).catch(() => {
+      if (speechTurn === turn && turn?.ctx && main.dataset.screen === 'moving') pause();
+    });
+  }
   heardNow = '';
 }
 
@@ -1165,10 +1340,17 @@ function enoughAfterCoach(text) {
 
 function act(text, final) {
   const screen = main.dataset.screen;
+  if (final && !session && /^(?:finish here|i m done|i am done|go home|end session)$/.test(plain(text))) return show('home');
   if (screen === 'check') return micOpen && hearSafety(text, final);
   let { kind, place } = screen === 'ask' ? inTheWay(text, final) : understand(text, final);
   if ((!kind || kind === 'slower') && final && session && enoughAfterCoach(text)) kind = 'stop'; // "Okay, slower" is the coach
-  if (!HEARS.includes(screen) || !micOpen) return;
+  if (!micOpen) return;
+  if (!HEARS.includes(screen)) {
+    if (kind === 'danger' && screen !== 'help') return session ? hurts('chest') : show('help');
+    if (kind === 'dizzy' && !['help', 'dizzy'].includes(screen)) return session ? hurts('dizzy') : show('dizzy');
+    if (kind === 'sick' && !['help', 'dizzy', 'rest'].includes(screen)) { rest(false); return show('home'); }
+    return final && navigateByVoice(text);
+  }
   // After Resume in the middle of a sentence, a second "stop" in it counts, the first one no longer does
   const later = oldWords && RANK[understand(text.trim().split(/\s+/).slice(oldWords).join(' '), final).kind];
   const fresh = !!later || (RANK[kind] ?? 0) > (RANK[acted] ?? 0);
@@ -1187,7 +1369,12 @@ function act(text, final) {
     noteSore(text);
     return restToday();
   }
+  if (final && !kind && !session && /^(?:go back|back|वापस|मागे)$/.test(plain(text)) && ['ask', 'plan', 'followup'].includes(screen)) {
+    if (screen === 'ask') return cry() || show('home');
+    return show(screen === 'plan' && (plan.moves.length || limits.noChair) ? 'ask' : 'home');
+  }
   if (ASKS.includes(screen)) return collect(text, final);
+  if (screen === 'moving' && speechTurn && isGo(text)) { speechTurn.canResume = true; return; }
   if (!final || (!kind && isOwnVoice(text, screen))) return;
   const theirs = session && kind === 'pain' ? withoutLines(text) : text; // "Turn your head" must not make the head sore
   if (theirs !== text) place = understand(theirs).place;
@@ -1196,8 +1383,8 @@ function act(text, final) {
       noteSore(text);
       restToday();
     } else if (kind !== 'pain') {
-      if (isGo(text)) { if (ready && !main.inert && plan.moves.length) startPlan(); }
-      else interpretReply(text);
+      if (isGo(text)) { if (ready && plan.moves.length) startPlan(); }
+      else return interpretReply(text);
     }
     else if (noteSore(text).length && !isElsewhere(text)) show('plan');
     else if (isElsewhere(text)) restToday();
@@ -1210,11 +1397,11 @@ function act(text, final) {
     if ((kind === 'pain' || screen === 'where') && isElsewhere(text)) {
       nowSore(places(text));
       restNow();
-    } else if (screen === 'where') { if (place) alsoHurts(places(text), isKnee(text)); else interpretReply(text); }
+    } else if (screen === 'where') { if (place) alsoHurts(places(text), isKnee(text)); else return interpretReply(text); }
     else if (!RANK[kind] && (left?.unload ? localReply(text, replyContext()) === 'seat_confirmed' : isGo(text)) && left?.moves.length && !loading) goOn();
     else if (kind === 'pain' && places(text).some((p) => !hurting.has(p))) alsoHurts(places(text), isKnee(text));
     else if (kind === 'pain' && !place && !left?.unload) show('where'); // while they stand on one leg, sitting down comes first
-    else interpretReply(text);
+    else return interpretReply(text);
   } else if ((kind === 'pain' || screen === 'where') && isElsewhere(theirs)) {
     nowSore(places(theirs));
     if (isKnee(theirs)) knee = true;
@@ -1226,13 +1413,13 @@ function act(text, final) {
     hurts(place);
   } else if (kind === 'pain') { session.ctx.suspend().catch(() => {}); show('where'); }
   else if (kind === 'slower' && ['moving', 'paused'].includes(screen)) slowDown(); // paused stays paused: it may be about the TV
-  else if (isGo(text) && screen === 'paused') resume();
-  else if (['moving', 'paused'].includes(screen) && [null, 'resume', 'seated'].includes(kind)) midway(text); // "the meeting is starting"
-  else if (screen === 'where') interpretReply(text);
+  else if (isGo(text) && screen === 'paused') return resume();
+  else if (['moving', 'paused'].includes(screen) && [null, 'resume', 'seated'].includes(kind)) return midway(text); // "the meeting is starting"
+  else if (screen === 'where') return interpretReply(text);
 }
 
 // "Turn your head slowly" can arrive just after we ask where it hurts. Only then, because "in my neck" is an answer
-const isOwnVoice = (text, screen) => screen === 'where' && performance.now() - shownAt < 2500 && !!echo && plain(text).split(' ').length > 2 && isEcho(text, ownWords(text));
+const isOwnVoice = (text, screen) => !speechTurn?.confirmed && screen === 'where' && performance.now() - shownAt < 2500 && !!echo && plain(text).split(' ').length > 2 && isEcho(text, ownWords(text));
 
 // Life gets in the way in the middle of a session too. Pain, danger and stop never come here
 async function midway(text, interpreted = false) {
@@ -1242,18 +1429,17 @@ async function midway(text, interpreted = false) {
   if (want) cancelReply();
   if (want === 'undo') return goBack(text);
   if (want === 'count') return alter({ moves: rest, opening: countLine(rest.length - 1) }, text);
-  if (QUESTIONS.includes(want)) return alter({ moves: rest, opening: answerTo(want) }, text);
+  if (QUESTIONS.includes(want)) return answerDuringSession(answerTo(want), text);
   if (want === 'skip') return alter({ moves: rest.slice(1), opening: 'skip_move' }, text, true);
   if (want === 'finish' && main.dataset.screen === 'paused') return endSession('done');
   if (want === 'finish' || want === 'rest') return main.dataset.screen === 'moving' && pause(); // "Finish here" is on that screen, so a wrong hearing costs one tap
   if (want) return ease({ [want]: true }, text);
-  if (!echo || isEcho(text, ownWords(text))) return;
+  if (!echo || (!speechTurn?.confirmed && isEcho(text, ownWords(text)))) return;
   if (!interpreted) {
     // Constraint extraction is monotonic: a later unrelated remark must not erase
     // a request to sit. It may adapt a paused session, but never resume it.
     const constraints = midway(text, true);
-    void interpretReply(text, constraints);
-    return constraints;
+    return Promise.all([constraints, interpretReply(text, constraints)]);
   }
   const mine = run;
   const answer = await askServer(text, new AbortController()); // more words must not cancel it: "I need to sit" still counts
@@ -1281,6 +1467,30 @@ async function midway(text, interpreted = false) {
 
 // The coach's answer, as a list of recorded lines. Then the count goes on where it was.
 // Before the first count the way there and the instruction are said again anyway, so then the list can be empty
+function answerDuringSession(keys, text) {
+  if (main.dataset.screen === 'paused') {
+    const current = now().current;
+    const answer = keys.length ? keys : current ? [MOVES[current].cue] : ['done'];
+    put($('note'), answer.map(say).join(' '));
+    if (!limits.quiet) return speakLines(answer);
+  }
+  return alter({ moves: now().rest, opening: keys }, text);
+}
+
+// Medical eligibility remains an explicit selection; voice navigation cannot
+// approve a doctor restriction or erase an emergency/rest decision.
+function navigateByVoice(text) {
+  const value = plain(text);
+  if (wants(text) === 'again') {
+    const key = main.dataset.screen === 'help' ? 'help' : ['rest', 'dizzy'].includes(main.dataset.screen) ? 'sit_or_lie' : null;
+    if (key) return tell(key);
+  }
+  if (/^(?:okay|ok|done|finish|go home|go back|back|ठीक है|ठीक आहे|वापस|मागे)$/.test(value)) return show('home');
+  if (/^(?:by mistake|i pressed (?:it|this) by mistake|गलती से|चुकून)$/.test(value) && ['help', 'dizzy'].includes(main.dataset.screen)) return byMistake();
+  replyMessage = TEXT[lang].useButtons;
+  showEar();
+}
+
 const QUESTIONS = ['right', 'why', 'how', 'again', 'next'];
 function answerTo(question) {
   const { t, segment, current, rest } = now();
@@ -1343,6 +1553,7 @@ function cancelStart() {
 
 async function start(moves, options) {
   cancelReply();
+  audioResumeEpoch++;
   main.inert = true;
   loading = true;
   status = 'loading';
@@ -1353,6 +1564,7 @@ async function start(moves, options) {
   ctx.resume();
   const { clips, need } = voice;
   if (!limits.quiet) await need([...FIRST.slice(2), ...moves, ...moves.map((id) => MOVES[id].cue)]);
+  while (userSpeaking && mine === shown) await new Promise((r) => setTimeout(r, 25));
   if (mine !== shown) return; // stop, pain or danger was heard while the voice loaded
   loading = false;
   audio = null;
@@ -1363,7 +1575,7 @@ async function start(moves, options) {
   run++;
   play(ctx, clips, moves, { at: limits.noChair ? 'stand' : 'seat', ...options });
   // Stop, a phone call or a locked phone all freeze this clock, and voice and figure freeze with it
-  ctx.onstatechange = () => { if (session?.ctx === ctx && ctx.state !== 'running' && main.dataset.screen === 'moving') {
+  ctx.onstatechange = () => { if (session?.ctx === ctx && ctx.state !== 'running' && main.dataset.screen === 'moving' && !heldContexts.has(ctx)) {
     pause();
     if (document.hidden) hideMic(); // a call, with the phone locked: nobody is following any more
   } };
@@ -1390,12 +1602,15 @@ function joinLate(clips, key) {
 function speakAt(ctx, buffer, when) {
   const source = new AudioBufferSourceNode(ctx, { buffer });
   source.connect(ctx.destination);
+  referenceFor(ctx);
+  source.connect(playbackReferences.get(ctx));
   source.start(when);
   return source;
 }
 
 let ending = null;
 function play(ctx, clips, moves, options) {
+  setMicReference(referenceFor(ctx));
   const timeline = timelineFor(moves, clips, { ...options, pace });
   timeline.segments[0].near = options?.near;
   const sources = [];
@@ -1427,6 +1642,7 @@ const from = (moves, segment, t, current) => (moves[0] === current ? carryOn(seg
 
 // Same clock and same count, new moves or timing from here on. opening says what changed, words are what they said
 function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, words = '', canUndo = false) {
+  if (speechTurn) speechTurn.canResume = true;
   const { ctx, clips, sources, timeline } = session;
   const { t, segment, current, rest, done } = now();
   if (segment.type === 'done') return;
@@ -1468,8 +1684,14 @@ async function resume() {
   if (newDay()) return;
   if (session.moves.some((id) => !fitsEquipment(id, limits))) return endSession('plan');
   const mine = shown;
+  const version = replyVersion;
+  while (userSpeaking && mine === shown && version === replyVersion) await new Promise((r) => setTimeout(r, 25));
+  if (mine !== shown || version !== replyVersion) return;
+  humanUntil = 0;
   const { ctx } = session;
+  const epoch = ++audioResumeEpoch;
   await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => { setTimeout(r, 2000); })]);
+  if (epoch !== audioResumeEpoch) return;
   if (mine !== shown) { // something was said meanwhile, or Resume was tapped twice
     if (main.dataset.screen !== 'moving') session?.ctx.suspend();
     return;
@@ -1590,9 +1812,10 @@ function tick() {
 }
 
 if (navigator.audioSession) navigator.audioSession.type = 'playback'; // plays even with the iPhone's silent switch on
-const setLang = (to) => { lang = store.lang = to; show(main.dataset.screen); };
+const setLang = (to) => { if (session && main.dataset.screen === 'moving') pause(); lang = store.lang = to; setMicLanguage(to); show(main.dataset.screen); };
 for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => setLang(b.dataset.lang);
-$('me').onclick = () => show('profile');
+$('me').onclick = () => { if (session && main.dataset.screen === 'moving') pause(); show('profile'); };
+$('mic-toggle').onclick = toggleMic;
 window.onpopstate = () => {
   if (history.state || !lines) return;
   const screen = main.dataset.screen;
@@ -1603,23 +1826,18 @@ window.onpopstate = () => {
   else pause();
 };
 addEventListener('pagehide', () => { if (session) tally(); }); // the voice goes on while the page is hidden, tick does not
-let micAway = false; // closed because nobody is looking. During the moves it stays open: people follow by voice
 function hideMic() {
-  if (!micOpen || micStarting) return;
-  micAway = true;
-  closeMic();
+  hush();
+  if (session && main.dataset.screen === 'moving') pause();
 }
 document.addEventListener('visibilitychange', () => {
   if (!lines) return;
-  if (document.hidden) {
-    if (main.dataset.screen !== 'moving') hideMic();
-    return;
-  }
-  if (micAway) openMic();
-  micAway = false;
+  if (document.hidden) { hideMic(); return; }
+  openMic();
   wakeMic();
   if (session) keepAwake();
-  if (main.dataset.screen === 'home') show('home'); // rest may be over, or started in another tab
+  if (main.dataset.screen === 'home') show('home');
   else if (main.dataset.screen !== 'moving') newDay();
 });
+addEventListener('pageshow', () => { openMic(); wakeMic(); });
 show(lines ? 'home' : 'broken');

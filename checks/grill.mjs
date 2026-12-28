@@ -77,8 +77,8 @@ flow('slow: grill: a frozen server pauses the coach', {}, async (p) => { await g
 flow('slow: grill: hearing that comes and goes pauses the coach', {}, async (p) => { await go(p); await p.evaluate(() => { window.flap = setInterval(() => { if (window.ws) window.ws.onclose({ code: 1006 }); }, 1900); }); await p.until('paused', 16000); });
 flow('grill: sound stuck on the way is not listening', {}, async (p) => { await go(p); await p.evaluate(() => { window.stuck = true; }); await p.waitForFunction(() => document.querySelector('#ear').className !== 'on', null, { timeout: 7000 }); });
 flow('grill: resume without the mic leaves the mic off', {}, async (p) => { await go(p); await p.evaluate(() => { window.deaf = true; window.ws.onclose({ code: 1006 }); }); await p.until('paused', 8000); eq('the promise', /without the mic/.test(await note(p)), true); await p.press(0); await p.until('moving'); await p.waitForTimeout(1500); eq('mic', await p.evaluate(() => window.micLive), 0); });
-flow('grill: the mic does not open while nobody looks', {}, async (p) => {
-  await p.enter(); await p.until('ask'); await p.evaluate(() => { window.away = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.away }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(1500); eq('closed', await p.evaluate(() => window.micLive), 0);
+flow('grill: backgrounding does not recreate the microphone', {}, async (p) => {
+  await p.enter(); await p.until('ask'); await p.evaluate(() => { window.away = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.away }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(1500); eq('capture preserved', await p.evaluate(() => window.micLive), 1);
   await p.evaluate(() => { window.away = false; document.dispatchEvent(new Event('visibilitychange')); }); await p.on2();
 });
 flow('grill: moves without a mic that is still starting', { mic: 'slow' }, async (p) => { await p.enter(); await p.until('ask'); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.until('paused', 7000); });

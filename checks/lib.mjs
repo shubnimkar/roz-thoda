@@ -53,7 +53,8 @@ export async function open(browser, o = {}) {
   p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
   if (o.noVoice) await p.route('**/voice/**/*.mp3*', (r) => r.fulfill({ status: 404, body: '' }));
   await p.addInitScript((o) => {
-    window.played = []; window.scheduled = 0; window.micLive = 0;
+    window.played = []; window.scheduled = 0; window.micLive = 0; window.pausedClips = [];
+    const Worklet = window.AudioWorkletNode; window.AudioWorkletNode = class extends Worklet { constructor(...args) { super(...args); window.micNode = this; } };
     if (o.speed) { // a long session in less time: the sound clock runs faster
       const clock = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'currentTime').get;
       Object.defineProperty(BaseAudioContext.prototype, 'currentTime', { get() { return clock.call(this) * o.speed; } });
@@ -63,14 +64,14 @@ export async function open(browser, o = {}) {
     const real = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (to, ...r) { return to instanceof AudioDestinationNode ? to : real.call(this, to, ...r); };
     const st = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...a) { window.scheduled++; return st.apply(this, a); };
+    AudioBufferSourceNode.prototype.start = function (...a) { window.scheduled++; window.exerciseContext = this.context; return st.apply(this, a); };
     HTMLMediaElement.prototype.play = function () {
       const key = new URL(this.src).pathname.split('/').pop().replace('.mp3', '');
-      window.played.push(key); clearTimeout(this._t);
+      window.played.push(key); window.coachAudio = this; window.activeClip = key; clearTimeout(this._t);
       if ((o.missing ?? []).includes(key)) return Promise.reject(new Error('missing'));
-      this._t = setTimeout(() => this.onended?.(), key === o.long ? 1500 : o.clip ?? 400); return Promise.resolve();
+      this._t = setTimeout(() => { window.activeClip = null; this.onended?.(); }, key === o.long ? 1500 : o.clip ?? 400); return Promise.resolve();
     };
-    HTMLMediaElement.prototype.pause = function () { clearTimeout(this._t); };
+    HTMLMediaElement.prototype.pause = function () { if (window.activeClip) window.pausedClips.push(window.activeClip); window.activeClip = null; clearTimeout(this._t); };
     if (!sessionStorage.seeded) {
       sessionStorage.seeded = 1;
       Object.assign(localStorage, { coach: o.coach ?? 'aparna', pace: 'regular', lang: o.lang ?? 'en', health: JSON.stringify(o.health ?? { ticked: [], status: 'ok', on: new Date().toLocaleDateString('en-CA') }) });
@@ -118,6 +119,15 @@ export async function open(browser, o = {}) {
   p.until = (name, timeout = 9000) => p.waitForFunction((n) => document.querySelector('main')?.dataset.screen === n, name, { timeout });
   p.press = async (n = 0) => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#actions button').nth(n).click(); };
   p.on2 = () => p.waitForFunction(() => document.querySelector('#ear').className === 'on', null, { timeout: 9000 });
+  p.speech = (speaking) => p.evaluate((speaking) => {
+    const port = window.micNode.port;
+    if (window.controlledPort !== port) {
+      window.controlledPort = port;
+      window.activityHandler = port.onmessage;
+      port.onmessage = (event) => { if (event.data?.type !== 'activity') window.activityHandler(event); };
+    }
+    window.activityHandler({ data: { type: 'activity', speaking, echo: false } });
+  }, speaking);
   p.hear = (t, f) => p.evaluate(([t, f]) => window.hear(t, f), [t, f ?? true]);
   p.title = () => p.locator('#title').textContent();
   p.ear = () => p.locator('#ear').textContent();

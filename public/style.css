@@ -313,3 +313,8 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   button, #list label { border: 2px solid ButtonText; }
   #list label:has(:checked), .lang [aria-pressed=true] { border: 4px solid Highlight; }
 }
+
+.mic-toggle { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 10px; margin-left: auto; background: transparent; color: inherit; border-radius: 12px; }
+.mic-toggle svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mic-toggle .slash { display: none; } .mic-toggle[aria-pressed=true] .slash { display: block; }
+#voice > div { flex: 1; }

@@ -11,7 +11,7 @@ const PING_MS = 20000; // a locked phone or lost network must not hold a place
 const HERE_MS = 2000; // tells the app we are still there, see public/mic.js
 const BACK_MS = 60000; // a connection lost for less than this is the same session going on
 const MISSED = 2; // answers in a row that Sarvam may miss before we count it as frozen
-const OPENINGS_A_MINUTE = 20; // for each visitor. The app opens the mic again after each question
+const OPENINGS_A_MINUTE = 20; // for each visitor: reconnects and STT language changes, not question boundaries
 const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 
 // Hindi mode also hears English and writes it in Hindi letters, faster than English mode does, see public/words.js

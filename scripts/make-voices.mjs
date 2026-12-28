@@ -22,7 +22,7 @@ const TUNE = {
 };
 
 // The mic is open while lines play, so the coach must never say anything the app would act on.
-// Lines marked micOff are the exception: the app must close the mic before playing them.
+// Legacy micOff labels identify safety-sensitive prompts: these now use playback-reference echo filtering while capture stays open.
 // "Okay, slower" may trigger slower: by then we are already slow, and that does nothing.
 const ACTS = ['danger', 'dizzy', 'sick', 'pain', 'stop', 'slower'];
 

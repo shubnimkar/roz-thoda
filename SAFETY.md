@@ -17,7 +17,7 @@ One screen lists the points below, with a "None of these" button. Ask again if t
 | Fainted, or fell more than once, in the last year | Same, and seated moves only |
 | One fall, or feeling unsteady, in the last year | Seated moves only |
 
-Before every session: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" The mic is off while the coach asks. The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
+Before every session: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" In voice mode the mic stays on while the coach asks, and the person can interrupt. Playback-reference echo detection and scoped transcript filtering stop the coach’s own question being treated as the answer. The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
 
 People who chose to talk can also answer aloud (ours). Explicit health confirmation is required:
 
@@ -25,7 +25,7 @@ People who chose to talk can also answer aloud (ours). Explicit health confirmat
 - Code checks urgent symptoms before commands. At this pre-session question, a scoped explicit denial such as "no chest pain" is not itself an emergency, but it does not deny the other symptoms. The app asks for clarification. "No chest pain, but I am dizzy" still opens Help. During exercise the conservative urgent-word detection is unchanged. A bare "yes" still opens Help.
 - Longer natural replies may be interpreted by Sarvam using the current question. Clearance still requires a grounded, explicit general denial, checked in code; the model cannot turn readiness, uncertainty, or denial of one symptom into clearance.
 - A "yes" or an illness said aloud counts more than a tap on "No" just after it.
-- Unclear replies keep the safety question active. It is spoken once more, and the mic opens again afterward. Subsequent unclear replies leave the mic available and show the clarification; buttons remain available.
+- Unclear replies keep the safety question active. It is spoken once more without closing the mic. The person may interrupt it; subsequent unclear replies leave the mic available and show the clarification. Buttons remain available.
 
 Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
 
@@ -157,4 +157,12 @@ Literal stop, pain, dizziness and emergency detection still runs locally before 
 
 After a leg-pain unloading prompt, readiness cannot resume the session: the person must confirm they are already sitting. "I'm on the chair" is accepted; "I'm going to sit" and "I'm behind the chair" are not. Arrival during an ordinary location transition is acknowledged without skipping instructions or repetitions.
 
-A new utterance, partial safety report, button action, screen change, session change or microphone closure cancels pending interpretation. Late replies cannot resume after a stop or pain report. Unknown remembered-pain replies are clarified instead of being stored as soreness. On interpreter failure the screen stays active, the failure is explained, and known local commands and buttons remain usable. Existing origin checks, request bounds, timeouts and rate limits also protect the interpretation endpoint. Transcripts are not logged or persisted by it.
+A new user speech turn, partial safety report, button action, screen change, session change or microphone closure cancels pending interpretation. Pure playback echo and delayed counting do not steal a pending user turn. Late replies cannot resume after a stop or pain report. Unknown remembered-pain replies are clarified instead of being stored as soreness. On interpreter failure the screen stays active, the failure is explained, and known local commands and buttons remain usable. Existing origin checks, request bounds, timeouts and rate limits also protect the interpretation endpoint. Transcripts are not logged or persisted by it.
+
+## Interruptible playback (ours)
+
+Voice mode uses one capture stream across prompts and active screens. Local speech detection uses the echo-cancelled microphone and the actual coach playback reference. A user turn cancels prompt playback immediately and suspends the exercise clock. Echo/noise without a user transcript never grants safety clearance. For an overlapping transcript, only an entire known prompt may be removed; a lone symptom or ambiguous short prefix is preserved. New symptom/stop words outside the playback phrase still go through the local safety checks, even when acoustic echo is present.
+
+An ordinary handled request may release only its own exercise hold after speech ends and processing finishes. A newer interruption, stop, pain, emergency screen, muted/lost microphone or navigation prevents an older answer from restarting exercise. Detected user speech without a complete intelligible answer leaves exercise paused. Paused users can hear a requested explanation without starting the exercise clock.
+
+Explicit Mute mic releases capture and pauses movement. Unmute is an explicit action; finishing, returning home or leaving the page also releases capture. A language change reconnects STT without acquiring a second microphone stream. On a hidden page, exercise pauses while capture stays connected where the browser permits; browser/OS suspension is treated as a loss of listening. No background motion is automatically resumed on return.
