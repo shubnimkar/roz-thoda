@@ -1,3 +1,4 @@
+import { SpeechGate } from './speech-gate.js';
 // The microphone. onText(text, final) gets the words, onState(true or false) says if we can hear.
 const BYTES_PER_SECOND = 32000;
 const MAX_LATE = 1.5; // seconds of sound that may wait to be sent
@@ -11,6 +12,7 @@ let playback = null;
 export async function startMic(lang, onText, onState, onActivity = () => {}) {
   if (mic) return;
   const mine = ++generation;
+  const activity = new SpeechGate(onActivity);
   if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   if (mine !== generation) { for (const track of stream.getTracks()) track.stop(); return; }
@@ -27,7 +29,7 @@ export async function startMic(lang, onText, onState, onActivity = () => {}) {
     // Sound that waits here would make "stop" arrive late. Better to say we cannot hear than to act on old words
     node.port.onmessage = ({ data }) => {
       if (mic !== me) return;
-      if (data?.type === 'activity') { onActivity(data); return; }
+      if (data?.type === 'activity') { activity.local(data); return; }
       if (data === 'sound') { me.sound = true; if (ready) tell(); return; } // before that it is still connecting, not broken
       if (!me.sound && ++me.pieces === MUTED_AFTER * 10 && ready) tell();
       const { socket } = me;
@@ -56,6 +58,7 @@ export async function startMic(lang, onText, onState, onActivity = () => {}) {
   const connect = () => {
     clearTimeout(me.timer);
     if (mic !== me) return;
+    activity.reset();
     const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/listen?lang=${me.lang}`);
     me.socket = socket;
     me.late = me.behind = false;
@@ -68,6 +71,7 @@ export async function startMic(lang, onText, onState, onActivity = () => {}) {
       socket.close();
       ready = false;
       onState(false);
+      activity.reset();
       clearTimeout(me.timer);
       me.terminal = code === 4000;
       if (code !== 4000) me.timer = setTimeout(connect, Math.min(10000, 1000 * ++me.retry)); // 4000: the time limit is used up
@@ -78,13 +82,14 @@ export async function startMic(lang, onText, onState, onActivity = () => {}) {
     socket.onmessage = ({ data }) => {
       if (mic !== me || me.socket !== socket) return;
       const message = JSON.parse(data);
+      if (typeof message.activity === 'boolean') { activity.remote(message.activity, message.confidence); return; }
       if (message.here) {
         const behind = me.sent - message.got > MAX_BEHIND * BYTES_PER_SECOND; // a slow network: "stop" would arrive too late
         if (behind !== me.behind) { me.behind = behind; tell(); }
         if (ready) waitFor(SILENT_MS); // before that, the first wait counts
         return;
       }
-      if (message.ready) { waitFor(SILENT_MS); me.retry = 0; ready = true; tell(); } else onText(message.text, message.final);
+      if (message.ready) { waitFor(SILENT_MS); me.retry = 0; ready = true; tell(); } else if (typeof message.text === 'string') onText(message.text, message.final);
     };
     socket.onclose = ({ code }) => lost(code);
   };

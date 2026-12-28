@@ -6,7 +6,7 @@ let seed = 71;
 const noise = (gain) => Float32Array.from({ length: 800 }, () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return ((seed >>> 0) / 2 ** 31 - 1) * gain; });
 const silent = new Float32Array(800);
 
-test('local speech detection starts within 100 ms and ends after the hangover', () => {
+test('local acoustic activity starts within 100 ms and ends after the hangover', () => {
   const d = new SpeechDetector();
   assert.equal(d.process(noise(0.15)).speaking, false);
   assert.equal(d.process(noise(0.15)).speaking, true);

@@ -1089,6 +1089,7 @@ function beginSpeechTurn(verified = false) {
   return speechTurn;
 }
 function speechActivity(event) {
+  if (event.residual) echoUntil = 0;
   if (event.echo) echoUntil = performance.now() + 400;
   const changed = userSpeaking !== event.speaking;
   userSpeaking = event.speaking;
