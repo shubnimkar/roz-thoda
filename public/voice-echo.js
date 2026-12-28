@@ -39,7 +39,7 @@ export function playbackEcho(text, records, { human = false, echo = false } = {}
 
 // Counting along (or a delayed count transcript) is not a new conversational
 // turn. Keep "one minute", "two left?" and symptom/stop phrases available.
-export const countingEcho = (text) => /^(?:(?:[0-9০-৯౦-౯]+|এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|ఒకటి|రెండు|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది|పది|one|two|three|four|five|six|seven|eight|nine|ten|वन|टू|थ्री|फोर|फाइव|सिक्स|सेवन|एट|नाइन|टेन|एक|दो|तीन|चार|पांच|छह|दोन|पाच|सहा)(?: |$))+$/.test(plain(text));
+export const countingEcho = (text) => /^(?:(?:[0-9૦-૯০-৯౦-౯]+|એક|બે|ત્રણ|ચાર|પાંચ|છ|સાત|આઠ|નવ|દસ|এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|ఒకటి|రెండు|మూడు|నాలుగు|ఐదు|ఆరు|ఏడు|ఎనిమిది|తొమ్మిది|పది|one|two|three|four|five|six|seven|eight|nine|ten|वन|टू|थ्री|फोर|फाइव|सिक्स|सेवन|एट|नाइन|टेन|एक|दो|तीन|चार|पांच|छह|दोन|पाच|सहा)(?: |$))+$/.test(plain(text));
 
 // If STT combines a whole spoken prompt with the user's answer, remove only the
 // complete known prompt. Never strip a lone symptom or an ambiguous short prefix.

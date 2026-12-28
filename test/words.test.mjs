@@ -50,7 +50,7 @@ test('Marathi, from real Saaras output', () => {
 
 test('every screen text exists in every language', () => {
   const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${p}${k}.`) : `${p}${k}`)).sort();
-  for (const lang of ['hi', 'mr', 'bn', 'te']) assert.deepEqual(keys(TEXT[lang]), keys(TEXT.en), lang);
+  for (const lang of ['hi', 'mr', 'bn', 'te', 'gu']) assert.deepEqual(keys(TEXT[lang]), keys(TEXT.en), lang);
 });
 
 test('every sore place named, and which ones are knees', () => {

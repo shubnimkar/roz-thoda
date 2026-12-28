@@ -1,10 +1,10 @@
 # Language support
 
-The app supports English (`en`), Hindi (`hi`), Marathi (`mr`), Bengali (`bn`) and Telugu (`te`). `public/languages.js` is the shared list of language codes, labels, recognition modes and font families. Bengali and Telugu use `bn-IN` and `te-IN` for Saaras; English retains the existing Hindi recognition mode.
+The app supports English (`en`), Hindi (`hi`), Marathi (`mr`), Bengali (`bn`), Telugu (`te`) and Gujarati (`gu`). `public/languages.js` is the shared list of language codes, labels, recognition modes and font families. Bengali, Telugu and Gujarati use `bn-IN`, `te-IN` and `gu-IN` for Saaras; English retains the existing Hindi recognition mode.
 
 Bengali and Telugu include all 159 screen strings and 144 narration lines. Screen text is in `public/text-bn-te.js`, merged into `TEXT` in `public/text.js`; coach names are also localized. All 24 exercises and the standing neck variant have translated names, instructions and explanations in `public/lines.json`.
 
-Both coaches have recordings in all five languages. The new languages use the existing English coach personas with the appropriate language code: Bulbul v4 Flash personas are multilingual. `scripts/make-voices.mjs` measures the longest recording for every line across all coaches/languages, so session timing accommodates the new audio. These measurements are shared across languages, so adding a longer translation can also change the number of exercises that fit an existing-language session.
+Gujarati screen text is in `public/text-gu.js`, and the exercise names, instructions and explanations are in `public/lines.json` too. Both coaches have recordings in all six languages. The new languages use the existing English coach personas with the appropriate language code: Bulbul v4 Flash personas are multilingual. `scripts/make-voices.mjs` measures the longest recording for every line across all coaches/languages, so session timing accommodates the new audio. These measurements are shared across languages, so adding a longer translation can also change the number of exercises that fit an existing-language session.
 
 Immediate stop, pain, dizziness, illness and emergency checks remain local in `public/words.js`. Bengali and Telugu also have local start/resume, common exercise questions, safety-denial and completed-sitting replies. `public/replies.js` preserves the existing guards: readiness cannot clear the health check, uncertain improvement cannot clear soreness, and future sitting cannot confirm the user is already seated. Longer replies and exercise constraints use the existing Sarvam interpreter and planner.
 
@@ -26,7 +26,11 @@ Automated tests check screen-key and placeholder completeness, audio files, part
 
 Bengali and Telugu translations were initially generated with Sarvam Translate and edited for exercise context, terminology and safety. Fluent-speaker review of both text and pronunciation is still pending. This work does not add a clinical review of the exercises or health guidance.
 
-## Validation for this addition
+## Gujarati
+
+Unit tests, the voice file check and the browser checks cover Gujarati. A saved Saaras replay of the Gujarati narration (2,744 transcript fragments, 28 December) read as a command only for the "Okay, slower" line itself. Fluent-speaker and real-device review are still pending.
+
+## Validation for the Bengali and Telugu addition
 
 - The final unit/integration suite passed all 231 tests (`npm test -- --test-concurrency=2`).
 - Browser checks covered all 25 exercise variants across the five languages, actual planner selections in each language, narrow Bengali/Telugu home/profile screens, persisted language selection and safety flows. A recovery fixture explicitly includes a safe remaining exercise because the new maximum audio lengths can change the default planner selection.

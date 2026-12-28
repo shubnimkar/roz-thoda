@@ -5,5 +5,6 @@ export const LANGUAGES = {
   mr: { label: 'मराठी', code: 'mr-IN', listening: 'mr-IN', font: 'Devanagari' },
   bn: { label: 'বাংলা', code: 'bn-IN', listening: 'bn-IN', font: 'Bangla' },
   te: { label: 'తెలుగు', code: 'te-IN', listening: 'te-IN', font: 'Telugu' },
+  gu: { label: 'ગુજરાતી', code: 'gu-IN', listening: 'gu-IN', font: 'Gujarati' },
 };
 export const LANGUAGE_CODES = Object.keys(LANGUAGES);

@@ -12,8 +12,8 @@ const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.met
 const LANGS = Object.fromEntries(Object.entries(LANGUAGES).map(([lang, value]) => [lang, value.code]));
 // Marathi uses dedicated voices. Bengali/Telugu use the same multilingual coach personas as English; Bulbul v4 personas support every listed language.
 const VOICES = {
-  aparna: { en: 'aparna_en_companion', hi: 'aparna_hi_customer', mr: 'ishita_mr_conversational', bn: 'aparna_en_companion', te: 'aparna_en_companion' },
-  shubh: { en: 'shubh_en_narration_gentle', hi: 'aditya_hi_conversational', mr: 'soham_mr_narration', bn: 'shubh_en_narration_gentle', te: 'shubh_en_narration_gentle' },
+  aparna: { en: 'aparna_en_companion', hi: 'aparna_hi_customer', mr: 'ishita_mr_conversational', bn: 'aparna_en_companion', te: 'aparna_en_companion', gu: 'aparna_en_companion' },
+  shubh: { en: 'shubh_en_narration_gentle', hi: 'aditya_hi_conversational', mr: 'soham_mr_narration', bn: 'shubh_en_narration_gentle', te: 'shubh_en_narration_gentle', gu: 'shubh_en_narration_gentle' },
 };
 // Evens the voices out with the female coach: as long as her lines, and no louder. Others are pace 0.9 as recorded
 const TUNE = {

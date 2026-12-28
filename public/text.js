@@ -1,8 +1,9 @@
 import { EXTRA_TEXT } from './text-bn-te.js';
+import { GU_TEXT } from './text-gu.js';
 // Words on screen. Words the coach speaks are in lines.json.
 export const COACHES = {
-  aparna: { en: 'Aparna', hi: 'अपर्णा', mr: 'अपर्णा', bn: 'অপর্ণা', te: 'అపర్ణ' },
-  shubh: { en: 'Shubh', hi: 'शुभ', mr: 'शुभ', bn: 'শুভ', te: 'శుభ్' },
+  aparna: { en: 'Aparna', hi: 'अपर्णा', mr: 'अपर्णा', bn: 'অপর্ণা', te: 'అపర్ణ', gu: 'અપર્ણા' },
+  shubh: { en: 'Shubh', hi: 'शुभ', mr: 'शुभ', bn: 'শুভ', te: 'శుభ్', gu: 'શુભ' },
 };
 
 export const TEXT = {
@@ -160,4 +161,5 @@ export const TEXT = {
     turn: 'वेळ', of: '/', noSound: 'आवाज आला नाही. आकृती पाहून करा.',
   },
   ...EXTRA_TEXT,
+  ...GU_TEXT,
 };

@@ -33,6 +33,18 @@ const samples = {
     broken: 'నేను విరిగిన కుర్చీలో కూర్చున్నాను', repeat: 'మళ్లీ చెప్పండి', skip: 'దీన్ని దాటవేయండి',
     better: 'ఇప్పుడు బాగుంది', partial: 'కొంచెం బాగుంది', recovered: 'నొప్పి లేదు', uncertain: 'తెలియదు', nothing: 'ఏమీ లేదు', fever: 'నాకు జ్వరం ఉంది', time: 'నాకు సమయం లేదు', minutes: 'నాకు 5 నిమిషాలు ఉన్నాయి',
   },
+  gu: {
+    stop: ['રોકો', 'થોભો', 'બંધ કરો', 'હવે નહીં થાય'],
+    danger: ['મને છાતીમાં દુખાવો છે', 'મને શ્વાસ લેવામાં તકલીફ છે', 'હું બેભાન થઈ જઈશ', 'મદદ કરો', 'મારો હાથ નબળો લાગે છે'],
+    dizzy: ['મને ચક્કર આવે છે', 'હું પડી જઈશ'],
+    sick: ['મને ઊલટી થાય છે'],
+    pains: { leg: 'મારા ઘૂંટણમાં દુખે છે', arm: 'મારા ખભામાં દુખે છે', back: 'મારી પીઠમાં દુખે છે', neck: 'મારી ગરદનમાં દુખે છે' },
+    slower: 'હજી ધીમે', ready: 'શરૂ કરો', denied: 'શરૂ કરશો નહીં',
+    no: 'આમાંથી કંઈ નહીં', mixed: 'ના મને ચક્કર આવે છે',
+    seated: 'હું ખુરશી પર બેઠો છું', future: 'હું ખુરશી પર બેસવાનો છું',
+    broken: 'હું તૂટેલી ખુરશી પર બેઠો છું', repeat: 'ફરીથી કહો', skip: 'આ છોડી દો',
+    better: 'હવે સારું છે', partial: 'થોડું સારું છે', recovered: 'દુખાવો નથી', uncertain: 'ખબર નથી', nothing: 'કંઈ નથી', fever: 'મારે તાવ છે', time: 'મારી પાસે સમય નથી', minutes: 'મારી પાસે 5 મિનિટ છે',
+  },
 };
 for (const [lang, s] of Object.entries(samples)) {
   test(`${lang}: safety and commands work locally on partial and final transcripts`, () => {
@@ -69,12 +81,13 @@ for (const [lang, s] of Object.entries(samples)) {
 }
 
 test('every new-language screen, voice line, placeholder and coach label is complete', () => {
-  assert.deepEqual(LANGUAGE_CODES,['en','hi','mr','bn','te']);
+  assert.deepEqual(LANGUAGE_CODES,['en','hi','mr','bn','te','gu']);
   const leaves=(o,p='') => Object.entries(o).flatMap(([k,v]) => typeof v==='object'?leaves(v,`${p}${k}.`):[[`${p}${k}`,v]]);
   const lines=JSON.parse(readFileSync(new URL('../public/lines.json',import.meta.url)));
-  for (const lang of ['bn','te']) {
+  const scripts = { bn: /[\u0980-\u09ff]/u, te: /[\u0c00-\u0c7f]/u, gu: /[\u0a80-\u0aff]/u };
+  for (const lang of ['bn','te','gu']) {
     assert.equal(TEXT[lang].says.match(/“[^”]+”/g)?.length,3);
-    const script=lang==='bn'?/[\u0980-\u09ff]/u:/[\u0c00-\u0c7f]/u;
+    const script=scripts[lang];
     for (const [path,source] of leaves(TEXT.en)) {
       const text=path.split('.').reduce((o,k)=>o?.[k],TEXT[lang]);
       assert.ok(text?.trim(),`${lang} ${path}`);
@@ -87,23 +100,23 @@ test('every new-language screen, voice line, placeholder and coach label is comp
 });
 
 test('native counting is echo, while counts with user requests remain actionable', () => {
-  for (const phrase of ['এক দুই তিন','ఒకటి రెండు మూడు','১ ২','౧ ౨']) assert.equal(countingEcho(phrase),true,phrase);
-  for (const phrase of ['আর কত বাকি','ఇంకా ఎన్ని','দুই মিনিট','రెండు నిమిషాలు','এক থামুন','ఒకటి ఆపండి']) assert.equal(countingEcho(phrase),false,phrase);
+  for (const phrase of ['এক দুই তিন','ఒకటి రెండు మూడు','એક બે ત્રણ','১ ২','౧ ౨','૧ ૨']) assert.equal(countingEcho(phrase),true,phrase);
+  for (const phrase of ['আর কত বাকি','ఇంకా ఎన్ని','હજી કેટલું બાકી','দুই মিনিট','రెండు నిమిషాలు','બે મિનિટ','এক থামুন','ఒకటి ఆపండి','એક રોકો']) assert.equal(countingEcho(phrase),false,phrase);
 });
 
 test('native health denials preserve scope and never turn dizziness into clearance', () => {
-  for (const text of ['বুকে ব্যথা নেই','ఛాతి నొప్పి లేదు']) {
+  for (const text of ['বুকে ব্যথা নেই','ఛాతి నొప్పి లేదు','છાતીમાં દુખાવો નથી']) {
     assert.equal(safetyMeaning(text).kind,null,text);
     assert.equal(checkedReply(text,{screen:'check'},{action:'safety_clear',evidence:text}).action,'clarify',text);
   }
-  for (const text of ['বুকে ব্যথা নেই কিন্তু মাথা ঘুরছে','ఛాతి నొప్పి లేదు కానీ తల తిరుగుతోంది']) assert.equal(safetyMeaning(text).kind,'dizzy',text);
-  for (const text of ['এর কোনোটিই নয়','వీటిలో ఏదీ లేదు']) assert.equal(localReply(text,{screen:'check'}),'safety_clear',text);
+  for (const text of ['বুকে ব্যথা নেই কিন্তু মাথা ঘুরছে','ఛాతి నొప్పి లేదు కానీ తల తిరుగుతోంది','છાતીમાં દુખાવો નથી પણ ચક્કર આવે છે']) assert.equal(safetyMeaning(text).kind,'dizzy',text);
+  for (const text of ['এর কোনোটিই নয়','వీటిలో ఏదీ లేదు','આમાંથી કંઈ નહીં']) assert.equal(localReply(text,{screen:'check'}),'safety_clear',text);
 });
 
 test('native questions, readiness and chair possession retain their separate meanings', () => {
-  for (const text of ['এই ব্যায়ামটা কেন করছি বুঝিয়ে বলবেন','এই ব্যায়াম কেন']) assert.equal(wants(text),'why',text);
-  for (const text of ['আমার এখন একটি চেয়ার আছে','నా దగ్గర ఇప్పుడు కుర్చీ ఉంది']) assert.equal(localReply(text,{screen:'plan',hasMoves:false}),'chair_available',text);
-  for (const text of ['আমি প্রস্তুত','నేను సిద్ధంగా ఉన్నాను']) {
+  for (const text of ['এই ব্যায়ামটা কেন করছি বুঝিয়ে বলবেন','এই ব্যায়াম কেন','આ કસરત કેમ','આ કેમ કરીએ છીએ']) assert.equal(wants(text),'why',text);
+  for (const text of ['আমার এখন একটি চেয়ার আছে','నా దగ్గర ఇప్పుడు కుర్చీ ఉంది','મારી પાસે હવે ખુરશી છે']) assert.equal(localReply(text,{screen:'plan',hasMoves:false}),'chair_available',text);
+  for (const text of ['আমি প্রস্তুত','నేను సిద్ధంగా ఉన్నాను','હું તૈયાર છું']) {
     assert.ok(isGo(text));
     assert.equal(seatedConfirmation(text),false,text);
     assert.equal(localReply(text,{screen:'check'}),'clarify',text);
