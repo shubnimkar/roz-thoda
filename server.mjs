@@ -20,9 +20,11 @@ const HEADERS = {
 };
 
 const plan = planning();
+const interpret = planning({ conversation: true });
 const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
   if (req.url === '/plan') return plan(req, res);
+  if (req.url === '/interpret') return interpret(req, res);
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = join(ROOT, normalize(path.endsWith('/') ? `${path}index.html` : path));

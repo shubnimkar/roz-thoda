@@ -1,5 +1,6 @@
+import { actionsFor, checkedReply, localReply, safetyMeaning } from './replies.js';
 import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment } from './coach.js';
-import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=2';
+import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, parse, recall, record, store } from './memory.js';
@@ -200,6 +201,8 @@ let quoted = ''; // their words, shown above the buttons
 let ready = false; // on the plan: they have had time to see it. Nothing the coach says here sounds like "start"
 
 function show(name) {
+  cancelReply();
+  replyMessage = '';
   if (name === 'check') { // whatever led here: no session on a rest day or without the health answers. Read again, another tab may have changed them
     health = healthNow(store.health, new Date());
     name = resting() ? 'home' : { ok: 'check', again: 'health' }[health.status] ?? health.status;
@@ -271,7 +274,7 @@ function setButtons(buttons) {
 
 // text can be a node too
 function button([text, onclick, style = '']) {
-  const b = Object.assign(document.createElement('button'), { onclick, className: style });
+  const b = Object.assign(document.createElement('button'), { onclick: (...args) => { cancelReply(); return onclick(...args); }, className: style });
   b.append(text);
   return b;
 }
@@ -281,7 +284,7 @@ async function afterSpeaking(name, spoken) {
     ready = false;
     const mine = shown;
     setTimeout(() => { if (mine === shown) ready = true; }, 1500); // the end of their answer must not start it
-    if (plan.moves.length) openMic();
+    if (plan.moves.length || (limits.noChair && !limits.unwell && makeToday({ noChair: false }).moves.length)) openMic();
     else { closeMic(); showEar(); }
   }
   if (!(await spoken)) return;
@@ -623,7 +626,7 @@ function showEar() {
   main.dataset.status = status;
   $('ear').className = status || (micOpen && hearing ? 'on' : '');
   $('ear').classList.toggle('answer', !status && !!news);
-  put($('ear'), status ? t[status] : news ? news.text : !micOpen ? '' : hearing === null ? t.micWait : hearing ? t.hears[hint] ?? t.listening : t.micOff);
+  put($('ear'), status ? t[status] : news ? news.text : !micOpen ? '' : hearing === null ? t.micWait : hearing ? replyMessage || t.hears[hint] || t.listening : t.micOff);
   put($('heard'), news ? news.words : quoted);
   // Kept while the coach asks, so that the buttons do not jump when the mic opens
   $('voice').hidden = !$('ear').textContent && !$('heard').textContent && !(wantsMic && (screen === 'check' || ASKS.includes(screen)));
@@ -700,12 +703,14 @@ function openMic() {
 }
 
 function closeMic() {
+  cancelReply();
   stopMic();
   micStale = !!micStarting;
   micOpen = false;
   hearing = null;
   soFar = oldWords = 0;
   stopWatch();
+  showEar();
 }
 
 // What we know from last time. Sore places from today count without asking.
@@ -845,7 +850,7 @@ function collect(text, final) {
     if (main.dataset.screen === 'ask') showChoices();
   }
   if (waiting) return;
-  answerTimer = setTimeout(() => (main.dataset.screen === 'ask' ? think(all) : answer(feeling(all, questions[0].place) === 'better')), PAUSE);
+  answerTimer = setTimeout(() => (main.dataset.screen === 'ask' ? think(all) : interpretReply(all)), PAUSE);
 }
 
 // The safety question, answered aloud. Plain code only, and only a clear no goes on
@@ -853,7 +858,7 @@ let askedTwice = false;
 let saidNo = false;
 let unheard = ''; // what they have said so far
 function hearSafety(text, final) {
-  const { kind } = understand(text, final);
+  const { kind } = safetyMeaning(text, final);
   if (kind === 'danger' || kind === 'dizzy') return show('help');
   if (kind === 'sick') return show('dizzy');
   if (!plain(text)) return;
@@ -865,10 +870,7 @@ function hearSafety(text, final) {
   if (!final) { nudge = setTimeout(askOnceMore, SILENCE); return; }
   said.push(text);
   answerTimer = setTimeout(() => { // "No... wait, yes" must not go on
-    const answered = safetyAnswer(said.join(' '));
-    if (notWell(answered)) return;
-    if (answered === 'no') { saidNo = true; begin(true); }
-    else askOnceMore();
+    interpretReply(said.join(' '));
   }, PAUSE);
 }
 function notWell(answered) {
@@ -880,14 +882,18 @@ function notWell(answered) {
 // "Yes", and then a tap on No before we worked it out: the careful one counts
 const tappedNo = (withMic) => notWell(unheard && safetyAnswer(unheard)) || begin(withMic);
 function askOnceMore() {
-  closeMic();
-  micAway = false; // coming back to the page must not open it while the question is spoken
+  // Keep listening after an unclear reply; never strand a voice-only user.
   said = [];
   unheard = quoted = '';
+  replyMessage = TEXT[lang].safetyClarify;
   showEar();
-  if (askedTwice) return; // from here on they tap
-  askedTwice = true;
-  afterSpeaking('check', speakLines(limits.quiet ? [] : ['safety_check']));
+  clearTimeout(nudge);
+  if (!askedTwice) {
+    askedTwice = true;
+    closeMic();
+    micAway = false;
+    afterSpeaking('check', speakLines(limits.quiet ? [] : ['safety_check']));
+  }
 }
 
 // Sore places are found by plain code, so they count even when the server does not answer
@@ -944,6 +950,7 @@ function urgent() {
 async function think(text, tapped = 0, noPain = false) {
   if (urgent()) return;
   const starts = understand(text).kind === 'resume';
+  if (!unplaced() && localReply(text, replyContext()) === 'no_limits') return show('plan');
   if (isNothing(text) && !(starts && unplaced())) return show('plan'); // "start" does not say what hurts
   noteSore(text);
   status = 'thinking';
@@ -966,6 +973,7 @@ async function think(text, tapped = 0, noPain = false) {
   const pains = noteSore(unread);
   if (!pains.length && !noPain && (hasPain(unread) || unplaced())) return askWhere();
   if (found.length || ((answer || whereAsked !== null) && pains.length) || (answer && (starts || noPain))) return show('plan');
+  if (answer && !found.length && !pains.length && whereAsked === null) return interpretReply(text);
   forgetAnswer();
   status = answer ? 'retry' : 'failed'; // our side failed, so saying it again would not help
   shownAt = performance.now();
@@ -991,11 +999,149 @@ function newContext() {
   return ctx;
 }
 
+// A pending interpretation belongs to this exact utterance, screen and session.
+// New speech (including partial stop/pain), navigation, or a button cancels it.
+let replyRequest = null;
+let replyVersion = 0;
+let replyMessage = '';
+function cancelReply() {
+  replyVersion++;
+  replyRequest?.abort();
+  replyRequest = null;
+  if (status === 'replyWait') status = '';
+}
+function replyContext() {
+  const screen = main.dataset.screen;
+  const segment = session ? now().segment : null;
+  return {
+    screen, prompt: [$('title').textContent, $('note').textContent].join(' ').slice(0, 300),
+    place: screen === 'followup' ? questions[0]?.place : null,
+    hasMoves: screen === 'plan' ? !!plan?.moves.length : !!left?.moves.length,
+    needsSeat: screen === 'eased' && !!left?.unload,
+    target: segment?.to ?? null,
+  };
+}
+function clarifyReply(failed = false) {
+  status = '';
+  const c = replyContext();
+  if (c.screen === 'followup') { said = []; unread = ''; }
+  if (c.screen === 'ask') { forgetAnswer(); status = failed ? 'failed' : 'retry'; showChoices(); }
+  replyMessage = TEXT[lang][failed ? 'replyFailed' : c.screen === 'check' ? 'safetyClarify' : c.needsSeat ? 'seatClarify' : c.screen === 'followup' ? 'followupClarify' : 'replyClarify'];
+  showEar();
+  if (['ask', 'followup'].includes(c.screen)) tell('retry');
+}
+async function interpretReply(text, constraints = null) {
+  cancelReply();
+  const c = replyContext();
+  if (text.length > 300) return c.screen === 'check' ? askOnceMore() : clarifyReply();
+  const version = replyVersion;
+  const mine = shown;
+  const currentRun = run;
+  const initialNews = session?.news;
+  const local = localReply(text, c);
+  let result;
+  let failed = false;
+  if (local && local !== 'clarify' && actionsFor(c).includes(local)) {
+    result = checkedReply(text, c, { action: local, evidence: text });
+  } else if (c.screen === 'check' && (isGo(text) || /^(?:okay|ok|i m fine|i am fine)$/.test(plain(text)))) {
+    // Readiness alone never grants health clearance.
+    result = { action: 'clarify' };
+  } else {
+    const controller = replyRequest = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    if (c.screen !== 'moving') { status = 'replyWait'; showEar(); }
+    try {
+      const response = await fetch('interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text.slice(0, 300), context: c }), signal: controller.signal });
+      if (!response.ok) throw new Error('interpretation unavailable');
+      result = checkedReply(text, c, await response.json());
+    } catch { failed = true; result = { action: 'clarify' }; }
+    finally { clearTimeout(timer); }
+  }
+  if (version !== replyVersion || mine !== shown || currentRun !== run) return;
+  if (!micOpen && !(c.screen === 'check' && result.action === 'clarify')) return;
+  replyRequest = null;
+  if (status === 'replyWait') status = '';
+  const action = result.action;
+  if (action === 'safety_clear') { saidNo = true; return begin(true); }
+  if (action === 'danger') return session ? hurts('chest') : show('help');
+  if (action === 'dizzy') return session ? hurts('dizzy') : show('dizzy');
+  if (action === 'ill') return c.screen === 'check' ? notWell('ill') : session ? restNow() : restToday();
+  if (action.startsWith('pain_')) {
+    const place = action.slice(5);
+    if (place === 'elsewhere') return restNow();
+    if (place === 'unknown') {
+      if (!session && ['plan', 'ask', 'followup'].includes(c.screen)) { show('ask'); return askWhere(); }
+      if (session) session.ctx.suspend().catch(() => {});
+      return show('where');
+    }
+    // Semantic pain reports follow the same planner and recovery rules as literal ones.
+    if (isKnee(text)) knee = true;
+    if (session) return hurts(place);
+    if (c.screen === 'check') return clarifyReply();
+    if (c.screen === 'ask' || c.screen === 'followup' || c.screen === 'plan') {
+      if (c.screen === 'followup' && place === c.place) return answer(false);
+      limits[SORE_LIMIT[place]] = true;
+      nowSore([place]);
+      return c.screen === 'followup' ? restToday() : show('plan');
+    }
+    return alsoHurts([place]);
+  }
+  if (action === 'better' || action === 'sore') return answer(action === 'better');
+  if (action === 'no_limits') return unplaced() ? askWhere() : show('plan');
+  if (action === 'seat_confirmed') return left?.unload && left.moves.length && !loading && goOn();
+  if (action === 'chair_available') {
+    if (limits.noChair && !plan.moves.length) { limits.noChair = false; return show('plan'); }
+    return clarifyReply();
+  }
+  if (action === 'start') {
+    if (c.screen === 'plan' && (!ready || main.inert)) return;
+    if (c.screen === 'plan' && ready && !main.inert && plan.moves.length) return startPlan();
+    if (c.screen === 'paused') return resume();
+    if (c.screen === 'eased' && !left.unload && left.moves.length && !loading) return goOn();
+    return clarifyReply();
+  }
+  if (action === 'repeat' && (!session || c.screen === 'where')) {
+    const key = c.screen === 'followup' ? `${last.when === 'yesterday' ? 'yesterday' : 'last'}_${questions[0].part}` : c.screen === 'where' ? 'which_part' : c.screen === 'ask' ? 'ask' : c.screen === 'eased' ? left.unload ? (left.at === 'wall' ? 'wall_sit' : 'knee_sit') : 'skip_move' : 'plan';
+    return tell(key);
+  }
+  if (action === 'finish') return session ? endSession('done') : show('done');
+  if (action === 'stop') return c.screen === 'moving' ? pause() : clarifyReply();
+  if (action === 'slower') { slowDown(); return; }
+  if (action === 'undo') return session ? goBack(text) : show('eased');
+  if (session && ['repeat', 'how', 'why', 'right', 'next', 'count', 'skip'].includes(action)) {
+    const { rest } = now();
+    if (action === 'count') return alter({ moves: rest, opening: countLine(rest.length - 1) }, text);
+    if (action === 'skip') return alter({ moves: rest.slice(1), opening: 'skip_move' }, text, true);
+    return alter({ moves: rest, opening: answerTo(action === 'repeat' ? 'again' : action) }, text);
+  }
+  if (action === 'arrived') { replyMessage = TEXT[lang].arrival; showEar(); return; }
+  if (action === 'change') {
+    if (session && !constraints) return midway(text, true);
+    if (c.screen === 'plan') { show('ask'); return collect(text, true); }
+  }
+  if (c.screen === 'check') return askOnceMore();
+  if (constraints) {
+    await constraints;
+    if (version !== replyVersion || mine !== shown || currentRun !== run || session?.news !== initialNews) return;
+  }
+  clarifyReply(failed);
+}
+
 const RANK = { danger: 5, dizzy: 4, sick: 3, pain: 2, stop: 1 };
 
 // Called again and again while the person is still speaking, then once with final set
 function heard(text, final) {
-  if (micOpen && plain(text) && !(echo && isEcho(text, ownWords(text)))) showSound();
+  const own = !!echo && isEcho(text, ownWords(text));
+  const urgent = ['danger', 'dizzy', 'sick', 'pain', 'stop'].includes(understand(text, final).kind);
+  // The counting voice keeps reaching STT while a reply is interpreted. Only new
+  // user speech or a safety report may cancel that reply, not a pure coach echo.
+  if (plain(text) && (!own || urgent)) {
+    cancelReply();
+    replyMessage = '';
+    showEar();
+  }
+  if (micOpen && plain(text) && !own) showSound();
   heardNow = final && text.trim().split(/\s+/).length <= 6 ? quotable(withoutCoach(text)) : '';
   soFar = final ? 0 : text.trim().split(/\s+/).length;
   act(text, final);
@@ -1036,7 +1182,7 @@ function act(text, final) {
   if (RANK[kind]) acted = kind;
   if (session) half = !final && kind === 'pain' ? withoutLines(text) : '';
   if (final) acted = null;
-  // Only yes or no is asked here, and no server, so this must be plain code
+  // New illness or pain elsewhere must not be interpreted as improvement.
   if (screen === 'followup' && final && (kind === 'sick' || hasFever(text) || (kind === 'pain' && isElsewhere(text)))) {
     noteSore(text);
     return restToday();
@@ -1049,7 +1195,10 @@ function act(text, final) {
     if (hasFever(text)) {
       noteSore(text);
       restToday();
-    } else if (kind !== 'pain') { if (isGo(text) && ready && !main.inert) startPlan(); }
+    } else if (kind !== 'pain') {
+      if (isGo(text)) { if (ready && !main.inert && plan.moves.length) startPlan(); }
+      else interpretReply(text);
+    }
     else if (noteSore(text).length && !isElsewhere(text)) show('plan');
     else if (isElsewhere(text)) restToday();
     else { show('ask'); askWhere(); }
@@ -1061,10 +1210,11 @@ function act(text, final) {
     if ((kind === 'pain' || screen === 'where') && isElsewhere(text)) {
       nowSore(places(text));
       restNow();
-    } else if (screen === 'where') { if (place) alsoHurts(places(text), isKnee(text)); }
-    else if ((left?.unload ? kind === 'seated' : isGo(text)) && left?.moves.length && !loading) goOn();
+    } else if (screen === 'where') { if (place) alsoHurts(places(text), isKnee(text)); else interpretReply(text); }
+    else if (!RANK[kind] && (left?.unload ? localReply(text, replyContext()) === 'seat_confirmed' : isGo(text)) && left?.moves.length && !loading) goOn();
     else if (kind === 'pain' && places(text).some((p) => !hurting.has(p))) alsoHurts(places(text), isKnee(text));
     else if (kind === 'pain' && !place && !left?.unload) show('where'); // while they stand on one leg, sitting down comes first
+    else interpretReply(text);
   } else if ((kind === 'pain' || screen === 'where') && isElsewhere(theirs)) {
     nowSore(places(theirs));
     if (isKnee(theirs)) knee = true;
@@ -1078,16 +1228,18 @@ function act(text, final) {
   else if (kind === 'slower' && ['moving', 'paused'].includes(screen)) slowDown(); // paused stays paused: it may be about the TV
   else if (isGo(text) && screen === 'paused') resume();
   else if (['moving', 'paused'].includes(screen) && [null, 'resume', 'seated'].includes(kind)) midway(text); // "the meeting is starting"
+  else if (screen === 'where') interpretReply(text);
 }
 
 // "Turn your head slowly" can arrive just after we ask where it hurts. Only then, because "in my neck" is an answer
 const isOwnVoice = (text, screen) => screen === 'where' && performance.now() - shownAt < 2500 && !!echo && plain(text).split(' ').length > 2 && isEcho(text, ownWords(text));
 
 // Life gets in the way in the middle of a session too. Pain, danger and stop never come here
-async function midway(text) {
+async function midway(text, interpreted = false) {
   const { rest, segment } = now();
   // The coach says "sit down" too, but only on the way to the chair
   const want = wants(text) ?? (segment.type === 'move' && /^(?:sit|sit down|सिट|सिट डाउन|बैठना|बैठ जाऊं|बसू|बसू का)$/.test(plain(text)) ? 'seated' : null);
+  if (want) cancelReply();
   if (want === 'undo') return goBack(text);
   if (want === 'count') return alter({ moves: rest, opening: countLine(rest.length - 1) }, text);
   if (QUESTIONS.includes(want)) return alter({ moves: rest, opening: answerTo(want) }, text);
@@ -1095,7 +1247,14 @@ async function midway(text) {
   if (want === 'finish' && main.dataset.screen === 'paused') return endSession('done');
   if (want === 'finish' || want === 'rest') return main.dataset.screen === 'moving' && pause(); // "Finish here" is on that screen, so a wrong hearing costs one tap
   if (want) return ease({ [want]: true }, text);
-  if (!echo || !/\S\s+\S/.test(text) || isEcho(text, ownWords(text))) return;
+  if (!echo || isEcho(text, ownWords(text))) return;
+  if (!interpreted) {
+    // Constraint extraction is monotonic: a later unrelated remark must not erase
+    // a request to sit. It may adapt a paused session, but never resume it.
+    const constraints = midway(text, true);
+    void interpretReply(text, constraints);
+    return constraints;
+  }
   const mine = run;
   const answer = await askServer(text, new AbortController()); // more words must not cancel it: "I need to sit" still counts
   const screen = main.dataset.screen;
@@ -1183,6 +1342,7 @@ function cancelStart() {
 }
 
 async function start(moves, options) {
+  cancelReply();
   main.inert = true;
   loading = true;
   status = 'loading';
@@ -1294,6 +1454,7 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
 }
 
 function slowDown() {
+  cancelReply();
   if (pace !== 'gentle') alter({ moves: now().rest, pace: 'gentle', opening: 'slower' }, '', true);
 }
 
@@ -1303,6 +1464,7 @@ function pause() {
 }
 
 async function resume() {
+  cancelReply();
   if (newDay()) return;
   if (session.moves.some((id) => !fitsEquipment(id, limits))) return endSession('plan');
   const mine = shown;

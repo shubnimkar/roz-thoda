@@ -193,7 +193,7 @@ flow('arm pain offers Get help, and pain elsewhere says sit down', {}, async (p)
   await p.hear('my head hurts'); await p.until('rest'); eq('written too', /Sit or lie down now/.test(await note(p)), true);
 });
 flow('"I am done" pauses, then finishes', {}, async (p) => { await go(p); await p.hear("I'm done"); await p.until('paused'); await p.on2(); await p.hear('finish here'); await p.until('done'); });
-flow('good news about the back does not clear the knee', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.enter(); await p.until('followup'); await p.on2(); await p.hear('my back is fine'); await p.until('ask'); eq('knee kept', (await last(p)).sore.length, 1); });
+flow('good news about the back does not clear the knee', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.enter(); await p.until('followup'); await p.on2(); await p.hear('my back is fine'); await p.waitForTimeout(1800); eq('still asks about knee', await p.screen(), 'followup'); await p.on2(); await p.hear('still sore'); await p.until('ask'); eq('knee kept', (await last(p)).sore.length, 1); });
 
 flow('a lost mic pauses once and says why, and it is kept if it comes back before Resume', {}, async (p) => {
   await go(p); await p.evaluate(() => { window.deaf = true; window.ws.onclose({ code: 1006 }); }); await p.until('paused', 8000); eq('why', /can't hear you now/.test(await note(p)), true);

@@ -1,7 +1,7 @@
 // Chooses today's moves. Plain rules, never a model: the same answers always give the same session.
 import { MOVES, buildTimeline, fitsEquipment } from './coach.js';
 import { SORE, allowedMoves } from './safety.js';
-import { voiceLength } from './voice-lengths.js?v=2';
+import { voiceLength } from './voice-lengths.js?v=3';
 
 export const NO_LIMITS = {
   minutes: null, seated: false, noChair: false, noWall: false, clothes: false, tired: false, quiet: false, unwell: false,

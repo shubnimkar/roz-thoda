@@ -77,7 +77,7 @@ flow('danger while the voice loads', {}, async (p) => {
 flow('followup: better, sore, unclear', { last: { day: day(3), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }, { place: 'back', part: 'back' }, { place: 'arm', part: 'arm' }] } }, async (p) => {
   await p.enter(); await p.until('followup'); eq('title', await p.title(), 'Last time we rested your knee. How is it today?'); await p.on2(); await p.hear('अब ठीक है');
   await p.waitForFunction(() => document.querySelector('#title').textContent.includes('back')); eq('knee gone', (await last(p)).sore.map((s) => s.part), ['back', 'arm']);
-  await p.on2(); await p.hear('आज मौसम सुहाना'); await p.waitForFunction(() => document.querySelector('#title').textContent.includes('arm')); await p.press(1); await p.until('ask');
+  await p.on2(); await p.hear('आज मौसम सुहाना'); await p.waitForTimeout(1800); eq('unclear keeps the back question', (await p.title()).includes('back'), true); await p.on2(); await p.hear('still sore'); await p.waitForFunction(() => document.querySelector('#title').textContent.includes('arm')); await p.press(1); await p.until('ask');
   eq('resting', await p.locator('#list :checked').evaluateAll((x) => x.map((y) => y.value)), ['soreArm', 'soreBack']); await p.snap('x-locked');
   await p.press(0); await p.until('plan'); eq('why, and lighter because the knee is only just better', await p.locator('#list ul li').allTextContents(), ['Gentle and short today.', "We'll rest that arm.", "We'll rest your back."]);
 });

@@ -22,16 +22,16 @@ flow('a question while paused is answered in writing', { lang: 'hi', moves }, as
   await go(p); await p.hear('रुको'); await p.until('paused'); await p.hear('अगला क्या है'); await p.waitForTimeout(300); eq('written', (await note(p)).includes('इसके बाद है: छोटे स्क्वाट।'), true); eq('still paused', await p.screen(), 'paused');
 });
 flow('safety aloud: no goes on', {}, async (p) => {
-  await talk(p); eq('hint', await p.ear(), 'Listening. Say “yes” or “no”.'); await p.snap('a-check'); await p.hear('नो'); await p.until('ask', 4000); await p.on2(); eq('said back', (await played(p)).slice(-2), ['safety_ok', 'ask']);
+  await talk(p); eq('hint', await p.ear(), 'Listening. Tell me whether you have any of these symptoms.'); await p.snap('a-check'); await p.hear('नो'); await p.until('ask', 4000); await p.on2(); eq('said back', (await played(p)).slice(-2), ['safety_ok', 'ask']);
   await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving');
 });
 flow('safety aloud: no, wait, yes', {}, async (p) => { await talk(p); await p.hear('नो'); await p.hear('वेट यस'); await p.waitForTimeout(1800); eq('not gone on', await p.screen(), 'check'); eq('asked again', await times(p, 'safety_check'), 2); });
-flow('safety aloud: danger does not wait', {}, async (p) => { await talk(p); await p.hear('नो चेस्ट पेन', false); await p.until('help', 500); });
+flow('safety aloud: danger does not wait', {}, async (p) => { await talk(p); await p.hear('माय चेस्ट हर्ट्स', false); await p.until('help', 500); });
 flow('safety aloud: yes', { lang: 'hi' }, async (p) => { await talk(p); await p.hear('हाँ'); await p.until('help', 3000); eq('rests', await resting(p), true); });
 flow('safety aloud: a cold', { lang: 'mr' }, async (p) => { await talk(p); await p.hear('सर्दी झाली आहे'); await p.until('home', 3000); eq('rests', await resting(p), true); });
-flow('safety aloud: unclear twice, then only taps', {}, async (p) => {
+flow('safety aloud: unclear twice keeps listening', {}, async (p) => {
   await talk(p); await p.hear('स्टार्ट'); await p.waitForFunction(() => !window.ws, null, { timeout: 3000 }); await p.on2(); eq('asked again', await times(p, 'safety_check'), 2);
-  await p.hear('ओके'); await p.waitForFunction(() => !window.ws, null, { timeout: 3000 }); await p.waitForTimeout(1500); eq('mic stays closed', [await p.screen(), await p.evaluate(() => !!window.ws), await times(p, 'safety_check')], ['check', false, 2]);
+  await p.hear('ओके'); await p.waitForTimeout(1800); await p.on2(); eq('mic stays available', [await p.screen(), await p.evaluate(() => !!window.ws), await times(p, 'safety_check')], ['check', true, 2]);
   await p.press(0); await p.until('ask'); await p.on2(); eq('nothing said back after a tap', (await played(p)).includes('safety_ok'), false);
 });
 flow('safety: no mic for those who tap', {}, async (p) => { await p.press(1); await p.until('check'); await p.waitForTimeout(2000); eq('never asked', await p.evaluate(() => window.micAsked ?? 0), 0); });
