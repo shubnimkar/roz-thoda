@@ -1,7 +1,8 @@
+import { EXTRA_TEXT } from './text-bn-te.js';
 // Words on screen. Words the coach speaks are in lines.json.
 export const COACHES = {
-  aparna: { en: 'Aparna', hi: 'अपर्णा', mr: 'अपर्णा' },
-  shubh: { en: 'Shubh', hi: 'शुभ', mr: 'शुभ' },
+  aparna: { en: 'Aparna', hi: 'अपर्णा', mr: 'अपर्णा', bn: 'অপর্ণা', te: 'అపర్ణ' },
+  shubh: { en: 'Shubh', hi: 'शुभ', mr: 'शुभ', bn: 'শুভ', te: 'శుభ్' },
 };
 
 export const TEXT = {
@@ -158,4 +159,5 @@ export const TEXT = {
     restNote: 'आज आणखी व्यायाम नको. जास्त त्रास झाला, तर डॉक्टरांशी बोला.',
     turn: 'वेळ', of: '/', noSound: 'आवाज आला नाही. आकृती पाहून करा.',
   },
+  ...EXTRA_TEXT,
 };

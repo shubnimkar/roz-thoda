@@ -80,7 +80,7 @@ flow('followup: better, sore, unclear', { last: { day: day(3), moves: ['neck_tur
   await p.press(0); await p.until('plan'); eq('why, and lighter because the knee is only just better', await p.locator('#list ul li').allTextContents(), ['Gentle and short today.', "We'll rest that arm.", "We'll rest your back."]);
 });
 flow('corrupt memory', { last: '{"day":5,' }, async (p) => { await p.enter(); await p.until('ask'); });
-flow('knee pain by voice, go on seated, finish, reload', {}, async (p) => {
+flow('knee pain by voice, go on seated, finish, reload', { moves: ['seated_march', 'neck_turn'] }, async (p) => {
   await toAsk(p); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(500);
   await p.hear('माझा गुडघा दुख', false); await p.until('paused', 300); await p.hear('माझा गुडघा दुखतोय'); await p.until('eased'); await p.snap('x-eased'); const l = await last(p); eq('saved', [l.day, l.sore, l.moves.length], [day(0), [{ place: 'leg', part: 'knee' }], 0]); // stopped before the first full count, so no move was done
   await p.press(0); await p.until('moving'); await p.waitForTimeout(500); await p.press(0); await p.until('paused'); await p.press(await p.locator('#actions button').count() - 1); await p.until('done'); eq('still knee', (await last(p)).sore, [{ place: 'leg', part: 'knee' }]);

@@ -9,6 +9,7 @@ import { startMic, stopMic, wakeMic, setMicReference, setMicLanguage, hasMicCapt
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
 import { COACHES, TEXT } from './text.js';
+import { LANGUAGES, LANGUAGE_CODES } from './languages.js';
 import { aboutSitting, feeling, hasFever, hasPain, inTheWay, isEcho, isElsewhere, isGo, isKnee, isNothing, places, plain, understand, isEnough, safetyAnswer, ownFever, wants, withoutLine } from './words.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@ const lines = await load('lines.json');
 // A broken value counts as none
 for (const [key, known] of [['lang', TEXT], ['coach', COACHES], ['pace', PACES]]) if (!Object.hasOwn(known, store[key] ?? '')) delete store[key];
 if (!store.room) store.room = ' '.repeat(500);
-let lang = store.lang ?? ['hi', 'mr'].find((l) => navigator.language.startsWith(l)) ?? 'en';
+let lang = store.lang ?? LANGUAGE_CODES.find((l) => navigator.language.startsWith(l)) ?? 'en';
 let coach = store.coach ?? 'aparna';
 let pace = store.pace ?? 'regular'; // "slower" changes it for one session only
 if (store.restDay) { // saved by an earlier version, which did not say why
@@ -112,7 +113,7 @@ const SCREENS = {
     if (rested) return { figure: SITTING, title: heading('rest_day'), note: t.restNote, buttons: [help, !rested.serious && [t.mistake, () => { delete store.rest; show('check'); }, 'quiet']] };
     if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [help, [t.howNow, askAgain, 'quiet']] };
     return {
-      figure: idleFigure(), sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', [sameBubble(t), ...t.says.match(/“[^”]+”/g).map(bubble)].filter(Boolean).slice(0, 3))].filter(Boolean),
+      figure: idleFigure(), sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', [sameBubble(t), ...(t.says.match(/“[^”]+”/g) ?? []).map(bubble)].filter(Boolean).slice(0, 3))].filter(Boolean),
       buttons: [[talkLabel(t), () => enter(true), 'talk'], [t.tap, () => enter(false), 'soft'], [t.startQuiet, () => { limits.quiet = true; enter(); }, 'quiet']],
     };
   },
@@ -246,7 +247,7 @@ function show(name) {
   shownAt = performance.now();
   surprise = voiceAction || (shown > 1 && shownAt - tappedAt > 100);
   document.documentElement.lang = lang;
-  if (lang !== 'en') loadFont('Devanagari'); // 700 KB, so not for the two language buttons alone
+  loadFont(LANGUAGES[lang].font); // Load only the selected script's font.
   for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
   $('figure').dataset.coach = coach;
   main.classList.toggle('sunny', sunny);

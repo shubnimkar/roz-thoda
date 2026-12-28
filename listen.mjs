@@ -1,5 +1,6 @@
 // Passes the microphone from the browser to Sarvam and the heard words back. The API key never leaves this server.
 import { WebSocket, WebSocketServer } from 'ws';
+import { LANGUAGES } from './public/languages.js';
 
 const MAX_SECONDS = 15 * 60; // of audio in one session, Sarvam bills by audio length
 const MAX_AT_ONCE = 10; // more hits Sarvam's own limit: 6 to 10 worked, 20 did not
@@ -18,6 +19,8 @@ const BYTES_PER_SECOND = 32000; // 16 kHz, 16-bit, mono
 const MODES = {
   'hi-IN': ['रुको', 'रुकिए', 'स्टॉप', 'दर्द', 'घुटना', 'चक्कर'],
   'mr-IN': ['थांब', 'थांबा', 'स्टॉप', 'दुखतंय', 'गुडघा', 'चक्कर'],
+  'bn-IN': ['থামুন', 'থামো', 'ব্যথা', 'হাঁটু', 'মাথা ঘুরছে', 'শ্বাসকষ্ট'],
+  'te-IN': ['ఆపు', 'ఆపండి', 'నొప్పి', 'మోకాలు', 'తల తిరుగుతోంది', 'ఊపిరి'],
 };
 const sarvamUrl = (mode) => `wss://api.sarvam.ai/speech-to-text-realtime/ws?${new URLSearchParams({
   model: 'saaras:v4',
@@ -67,7 +70,7 @@ export function addListening(server, { url = sarvamUrl, key = process.env.SARVAM
     if (day !== today) { day = today; total = 0; each.clear(); gone.clear(); }
     let origin;
     try { origin = new URL(req.headers.origin).host; } catch { /* no origin: refused below */ }
-    const mode = { '/listen?lang=mr': 'mr-IN', '/listen?lang=hi': 'hi-IN', '/listen?lang=en': 'hi-IN' }[req.url];
+    const mode = Object.entries(LANGUAGES).find(([lang]) => req.url === `/listen?lang=${lang}`)?.[1].listening;
     if (!mode) return refuse('404 Not Found');
     if (origin !== req.headers.host) return refuse('403 Forbidden'); // other websites must not spend our credits
     if (!key) return refuse('503 Service Unavailable');

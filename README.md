@@ -1,6 +1,6 @@
 # Roz Thoda
 
-"A little every day." A hands-free voice fitness coach in English, Hindi and Marathi.
+"A little every day." A hands-free voice fitness coach in English, Hindi, Marathi, Bengali and Telugu.
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
@@ -16,9 +16,9 @@ Allow the microphone to talk to it, or tap instead. In voice mode it keeps liste
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Immediate safety checks never wait for a model, and fixed recovery rules decide what happens next. See [SAFETY.md](SAFETY.md).
 - **Remembers a little.** The main screen says what is resting, and shows your last moves where there is room. Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
 - **Shows you what it knows.** One profile page holds your coach, pace, language, whether you do seated moves only, and what it remembers. You can make it forget everything.
-- **Works your way.** Three languages, two coaches, two paces, with or without sound. The main choices have buttons too, so it also works without the mic.
+- **Works your way.** Five languages, two coaches, two paces, with or without sound. The main choices have buttons too, so it also works without the mic.
 
-**Status:** working and live. A fluent speaker has checked the Hindi and Marathi. No doctor or physiotherapist has checked the moves yet.
+**Status:** working and live. A fluent speaker has checked the Hindi and Marathi. Bengali and Telugu have translated screens, recorded voices and automated checks; fluent-speaker review is still pending. No doctor or physiotherapist has checked the moves yet.
 
 ## Setup
 
@@ -38,7 +38,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a paid [Rend
 2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
 3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain words are matched by our own code, whatever the model says. The model may add a sore place when our code knows the body part but missed the pain, and can never remove one.
 4. It only shows reasons that are true for this session. Your own words are shown beside it. English is heard in Hindi letters, so Sarvam's transliteration puts it back into English spelling.
-5. Sarvam Bulbul is the coach's voice in all three languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
+5. Sarvam Bulbul is the coach's voice in all five languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 
@@ -48,7 +48,8 @@ What it remembers stays in your browser: the date, your last moves and the day y
 
 - The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
 - To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. Once half of that is used, a visitor who has had 20 minutes cannot start again, but a session that has begun goes on, also when the connection is lost for up to a minute. Only a visitor's own 2 hours, or everyone's 10, can end in the middle of a session, and then the coach pauses and says so. Each of planning and reply interpretation is limited too: 200 a day and 20 a minute for each visitor, 4 at the same time, and 1000 a day in all. One session can listen for 15 minutes. 10 people can be heard at once, of whom 6 from one address, and a visitor can turn the mic on 20 times a minute. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again at midnight in India and whenever the server restarts.
-- Saaras listens in Marathi mode for Marathi, and in Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
+- Language maintenance and review status: [docs/LANGUAGES.md](docs/LANGUAGES.md).
+- Saaras uses dedicated Bengali, Telugu and Marathi modes, and Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
 - [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
 - If the mic is lost during a session, the coach pauses and says why, because "stop" would not be heard. It keeps trying to reconnect until you tap Resume, which goes on without the mic. This also covers a server or Saaras that stops answering while the connection stays open, and sound that is stuck on a slow network.
 - Five questions have recorded answers: am I doing it right, why this move, how do I do it, say that again, and what's next. The count then goes on where it was.
