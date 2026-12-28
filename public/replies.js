@@ -36,6 +36,7 @@ export function safetyMeaning(heard, final = true) {
     .replace(/(?:^| )(?:नो|नोप|डोंट हैव|डू नॉट हैव) (?:एनी )?(?:चेस्ट पेन|डिजीनेस|डिज़ीनेस|ट्रबल ब्रीदिंग|ब्रीदिंग प्रॉब्लम्स|ब्रेथलेसनेस)(?= |$)/g, ' ')
     .replace(/(?:सीने में दर्द|छाती में दर्द|चक्कर|सांस (?:लेने में )?(?:तकलीफ|दिक्कत)) नहीं(?: है)?|(?:छातीत दुखत|चक्कर येत|श्वासाचा त्रास) नाही/g, ' ')
     .replace(/कोई (?:तकलीफ|लक्षण) नहीं(?: है)?|(?:कसलाच|कसलीच|काहीच) (?:त्रास|लक्षण) नाही(?:त)?/g, ' ')
+    .replace(/(?:বুকে ব্যথা|বুক ব্যথা|মাথা ঘোরা|শ্বাসকষ্ট) (?:নেই|হচ্ছে না)|(?:ఛాతి నొప్పి|తల తిరగడం|శ్వాస ఇబ్బంది) లేదు/g, ' ')
     .replace(/\b(?:not|never) (?:feeling )?(?:dizzy|ill|sick|unwell|breathless)\b/g, ' ');
   if (!final && /(?:^| )(?:no|not|don t have|do not have|नो|डोंट हैव) (?:chest|dizz|breath|trouble|चेस्ट|डिजी|ब्रीद|ट्रबल)(?:pain)?$/.test(plain(heard))) return { kind: null, place: null };
   return understand(text, final);
@@ -43,11 +44,12 @@ export function safetyMeaning(heard, final = true) {
 
 const READY_TAIL = /(?:[,;.!]|\s)+(?:and )?(?:(?:let s|lets) go|(?:i m |i am )?ready(?: to (?:start|begin))?|can we (?:start|begin)|we can (?:start|begin)|लेट्स गो|आई एम रेडी|आय एम रेडी|चलो|चला|शुरू करो|सुरू करा)[.! ]*$/i;
 const withoutReady = (text) => plain(text).replace(READY_TAIL, '').trim();
-const NOT_DONE = /\b(?:no|not|don t|dont|can t|cant|cannot|haven t|havent|will|going to|need to|want to|have to|about to|trying to|when|if)\b|नहीं|नही|नाही|नको|नॉट|कांट|कैनॉट|हैवंट|विल|गोइंग टू|नीड टू|हैव टू|बैठूंगा|बैठूंगी|बैठने (?:वाला|वाली)|बसणार|बसेन|बसायच/;
-const UNSAFE_CHAIR = /\b(?:broken|unstable|wobbly|rolling|wheels?)\b|टूटी|टूटा|तुटल|खराब|डगमग|ब्रोकन/;
+const NOT_DONE = /(?<=^| )(?:না|নেই|নয়|নয়|পরে|বসব|বসতে যাচ্ছি|లేదు|కాదు|వద్దు|కూర్చోబోతున్నాను|కూర్చుంటాను|తరువాత)(?= |$)|\b(?:no|not|don t|dont|can t|cant|cannot|haven t|havent|will|going to|need to|want to|have to|about to|trying to|when|if)\b|नहीं|नही|नाही|नको|नॉट|कांट|कैनॉट|हैवंट|विल|गोइंग टू|नीड टू|हैव टू|बैठूंगा|बैठूंगी|बैठने (?:वाला|वाली)|बसणार|बसेन|बसायच/;
+const UNSAFE_CHAIR = /ভাঙা|নড়বড়ে|চাকাওয়ালা|విరిగిన|అస్థిరమైన|చక్రాలున్న|\b(?:broken|unstable|wobbly|rolling|wheels?)\b|टूटी|टूटा|तुटल|खराब|डगमग|ब्रोकन/;
 export function seatedConfirmation(heard) {
   const text = plain(heard);
   if (NOT_DONE.test(text) || UNSAFE_CHAIR.test(text)) return false;
+  if (/^(?:আমি )?(?:চেয়ারে )?(?:বসে আছি|বসে গেছি|বসেছি)$|^(?:నేను )?(?:కుర్చీలో |కుర్చీపై )?(?:కూర్చున్నాను|కూర్చుని ఉన్నాను)$/.test(text)) return true;
   return /\b(?:i m|im|i am|already|now) (?:back |already |now )?(?:sitting|seated|sat|on (?:the |my |a )?chair)\b|\b(?:sitting|seated) (?:down|now|on (?:the |my |a )?chair)\b|^(?:seated|sitting)$|(?:आई|आय) (?:एम|अॅम) (?:सिटिंग|सीटेड|ऑन (?:द )?चेयर)|बैठ (?:गया|गई)|बैठा हूं|बैठी हूं|बसलो|बसले|बसली/.test(text);
 }
 
@@ -58,11 +60,12 @@ function recoveryText(text) {
     .replace(/\b(?:doesn t|does not|isn t|is not) (?:hurt(?:ing)?|sore|painful)(?: (?:any ?more|at all|now))?\b/g, 'healed')
     .replace(/\bno longer (?:hurts?|hurting|sore|painful)\b/g, 'healed')
     .replace(/\b(?:there is |there s |i have |i feel )?no (?:more )?pain(?: (?:at all|now|any ?more))?\b/g, 'healed')
+    .replace(/ব্যথা নেই|ব্যথা আর নেই|আর ব্যথা নেই|నొప్పి లేదు|ఇప్పుడు నొప్పి లేదు/g, 'healed')
     .replace(/दर्द नहीं(?: है)?|दुखत नाही(?:ये)?/g, 'healed');
 }
-const PARTIAL_RECOVERY = /\b(?:as much|less|sometimes|occasionally|on and off)\b|कभी|कमी|थोड|थोड़ा|थोडा/;
-const HESITANT = /\b(?:not|no|still|same|worse|but|little|bit|slightly|almost|maybe|perhaps|unsure|yesterday|tomorrow)\b|नहीं|नाही|अभी भी|अजून|थोड|लेकिन|मगर|पण|स्टिल|नॉट|लिटिल|बट|ऑलमोस्ट|मेबी|येस्टरडे|टुमॉरो/;
-const UNCERTAIN = /\b(?:not sure|unsure|don t know|do not know|no idea|maybe|perhaps|i think|hard to tell)\b|पता नहीं|माहित नाही|शायद|कदाचित/;
+const PARTIAL_RECOVERY = /একটু|কিছুটা|মাঝে মাঝে|కొంచెం|అప్పుడప్పుడు|\b(?:as much|less|sometimes|occasionally|on and off)\b|कभी|कमी|थोड|थोड़ा|थोडा/;
+const HESITANT = /(?<=^| )(?:না|নেই|নয়|নয়|এখনও|এখনো|কিন্তু|গতকাল|আগামীকাল|లేదు|కాదు|ఇంకా|కానీ|నిన్న|రేపు)(?= |$)|\b(?:not|no|still|same|worse|but|little|bit|slightly|almost|maybe|perhaps|unsure|yesterday|tomorrow)\b|नहीं|नाही|अभी भी|अजून|थोड|लेकिन|मगर|पण|स्टिल|नॉट|लिटिल|बट|ऑलमोस्ट|मेबी|येस्टरडे|टुमॉरो/;
+const UNCERTAIN = /জানি না|নিশ্চিত নই|হয়তো|తెలియదు|ఖచ్చితంగా తెలియదు|బహుశా|\b(?:not sure|unsure|don t know|do not know|no idea|maybe|perhaps|i think|hard to tell)\b|पता नहीं|माहित नाही|शायद|कदाचित/;
 export function localReply(text, c) {
   const p = plain(text);
   if (c.screen === 'check') {
@@ -81,7 +84,7 @@ export function localReply(text, c) {
     if (value === 'sore' && (HESITANT.test(recoveryText(p)) || ['pain', 'danger', 'dizzy'].includes(understand(recoveryText(p)).kind))) return 'sore';
     return null;
   }
-  if (c.screen === 'plan' && !c.hasMoves && !NOT_DONE.test(p) && /\b(?:i have|i ve got|i found|there is) (?:a |the |my )?(?:sturdy |stable )?chair\b|(?:कुर्सी|खुर्ची) (?:अब )?(?:है|आहे)/.test(p)) return 'chair_available';
+  if (c.screen === 'plan' && !c.hasMoves && !NOT_DONE.test(p) && /\b(?:i have|i ve got|i found|there is) (?:a |the |my )?(?:sturdy |stable )?chair\b|(?:कुर्सी|खुर्ची) (?:अब )?(?:है|आहे)|^(?:আমার )?(?:এখন )?(?:মজবুত |একটি )?চেয়ার আছে$|^(?:నా దగ్గర )?(?:ఇప్పుడు )?(?:దృఢమైన )?కుర్చీ ఉంది$/.test(p)) return 'chair_available';
   if (c.screen === 'eased' && c.needsSeat && seatedConfirmation(p)) return 'seat_confirmed';
   if (['plan', 'paused', 'eased'].includes(c.screen) && isGo(p)) return 'start';
   if (['plan', 'paused', 'eased'].includes(c.screen) && /^(?:please )?(?:can|could|shall|may) (?:we|i) (?:please )?(?:start|begin|continue|resume)(?: (?:now|please|the session|the workout))?$/.test(p)) return 'start';

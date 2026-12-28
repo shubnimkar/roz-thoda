@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { flow, eq } from './lib.mjs';
 import { MOVES } from '../public/coach.js';
+import { LANGUAGE_CODES } from '../public/languages.js';
 
 const lines = JSON.parse(readFileSync(new URL('../public/lines.json', import.meta.url), 'utf8'));
 
@@ -14,7 +15,7 @@ flow('catalogue: quiet with unavailable recordings still fits three minutes', { 
 
 // Each movement uses the real app, recordings, count clock, renderer and pause/resume controls.
 for (const [i, id] of Object.keys(MOVES).entries()) {
-  const lang = ['en', 'hi', 'mr'][i % 3];
+  const lang = LANGUAGE_CODES[i % LANGUAGE_CODES.length];
   flow(`catalogue: ${id} ${lang}`, { moves: [id], lang, coach: i % 2 ? 'shubh' : 'aparna', speed: 4, size: i % 2 ? { width: 740, height: 360 } : { width: 390, height: 844 } }, async (p) => {
     await p.enter(false); await p.until('ask'); await p.press(0); await p.until('plan');
     eq('one exercise', await p.locator('#list ol li').count(), 1);
@@ -29,12 +30,12 @@ for (const [i, id] of Object.keys(MOVES).entries()) {
   });
 }
 
-for (const [lang, chips] of [['en', ['Must stay seated', 'Tired or no mood']], ['hi', []], ['mr', []]]) {
+for (const [lang, chips] of [['en', ['Must stay seated', 'Tired or no mood']], ['hi', []], ['mr', []], ['bn', []], ['te', []]]) {
   flow(`catalogue: real planner ${lang}`, { lang }, async (p) => {
     await p.enter(false); await p.until('ask');
     for (const label of chips) await p.locator('.chips label', { hasText: label }).click();
     await p.press(0); await p.until('plan');
-    const names = await p.locator('#list ol li').allTextContents();
+    const names = (await p.locator('#list ol li').allTextContents()).map(name => name.replace(/\u2011/g, '-')); // typography may keep a compound word on one line
     eq('nonempty real selection', names.length > 0, true);
     eq('all selections known', names.every((name) => Object.keys(MOVES).some((id) => name.includes(lines[id][lang].replace(/[.।]$/, '')))), true);
     if (chips.length) eq('only seated easy', names.every((name) => Object.entries(MOVES).some(([id, move]) => move.at === 'seat' && !move.effort && name.includes(lines[id][lang].replace(/[.।]$/, '')))), true);

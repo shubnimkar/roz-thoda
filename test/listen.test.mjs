@@ -295,3 +295,18 @@ test('a fatal error from Sarvam ends the connection, another error does not', as
   error(true);
   await once(browser, 'close', { signal: AbortSignal.timeout(2000) });
 });
+
+test('Bengali and Telugu select their own recognition modes', async (t) => {
+  const { sarvam, open } = await setUp(t);
+  for (const lang of ['bn', 'te']) {
+    const connected = once(sarvam, 'connection');
+    const browser = open(`/listen?lang=${lang}`);
+    const [upstream, req] = await connected;
+    assert.equal(req.url, `/${lang}-IN`);
+    const received = once(browser, 'message');
+    upstream.send(JSON.stringify({ event: 'session.begin' }));
+    await received;
+    browser.close();
+    await once(browser, 'close');
+  }
+});

@@ -1,3 +1,4 @@
+import { LANGUAGE_CODES } from '../public/languages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ test('every narration line has measured, nonempty recordings for both coaches in
   assert.deepEqual(Object.keys(VOICE_LENGTHS).sort(), Object.keys(lines).sort());
   for (const key of Object.keys(lines)) {
     assert.ok(Number.isFinite(voiceLength(key)) && voiceLength(key) > 0, key);
-    for (const coach of ['aparna', 'shubh']) for (const lang of ['en', 'hi', 'mr']) {
+    for (const coach of ['aparna', 'shubh']) for (const lang of LANGUAGE_CODES) {
       const audio = readFileSync(new URL(`../public/voice/${coach}/${lang}/${key}.mp3`, import.meta.url));
       assert.ok(audio.length > 100, `${coach}/${lang}/${key}`);
       assert.ok(audio.subarray(0, 3).toString() === 'ID3' || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0), `${coach}/${lang}/${key} is MP3`);

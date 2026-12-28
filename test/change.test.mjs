@@ -1,3 +1,4 @@
+import { LANGUAGE_CODES } from '../public/languages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -57,13 +58,13 @@ test('the coach never answers its own voice, whole or cut off', () => {
   const known = read('echo.json');
   for (const [key, line] of Object.entries(lines)) {
     if (line.micOff) continue;
-    for (const lang of ['en', 'hi', 'mr']) {
+    for (const lang of LANGUAGE_CODES) {
       const words = line[lang].split(' ');
       for (let a = 0; a < words.length; a++) for (let b = a + 1; b <= words.length; b++) if (!['why_tired', 'finish_early'].includes(key)) assert.equal(wants(words.slice(a, b).join(' ')), null, `${key} ${lang}`);
     }
   }
   const sets = Object.fromEntries(Object.entries(known).map(([lang, words]) => [lang, new Set(words)]));
-  for (const lang of ['en', 'hi', 'mr']) assert.ok(isEcho(lines.check_yourself[lang], new Set([...known[lang], ...known[`${lang}_answers`]])), lang);
+  for (const lang of LANGUAGE_CODES) assert.ok(isEcho(lines.check_yourself[lang], new Set([...known[lang], ...known[`${lang}_answers`]])), lang);
   for (const p of ['होल्ड द चेयर', 'शोल्डर्स डाउन']) assert.ok(isEcho(p, sets.en), p); // real Saaras output
   // and what people say still gets through
   for (const [lang, phrases] of Object.entries({ en: ['टू मिनट्स लेफ्ट', 'फाइव मिनट्स', 'बॉस इज कॉलिंग'], hi: ['पाँच मिनट हैं', 'दीवार नहीं है'], mr: ['पाच मिनिटं आहेत', 'भिंत नाही'] })) for (const p of phrases) assert.ok(!isEcho(p, sets[lang]), p);
