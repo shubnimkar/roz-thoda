@@ -3,19 +3,21 @@ import { TEXT } from '../public/text.js';
 const cases = {
   bn: { clear:'এগুলোর কোনোটাই নেই', start:'শুরু করুন', stop:'থামুন', pain:'আমার হাঁটুতে ব্যথা', danger:'আমার শ্বাসকষ্ট হচ্ছে' },
   te: { clear:'ఈ లక్షణాలు ఏవీ లేవు', start:'ప్రారంభించండి', stop:'ఆపండి', pain:'నా మోకాలికి నొప్పి', danger:'నాకు ఊపిరి ఆడటం లేదు' },
+  gu: { clear:'આમાંથી કંઈ નહીં', start:'શરૂ કરો', stop:'રોકો', pain:'મારા ઘૂંટણમાં દુખે છે', danger:'મને શ્વાસ લેવામાં તકલીફ છે' },
 };
 for (const [lang, words] of Object.entries(cases)) {
   flow(`languages: ${lang} mobile profile, persistence and safety`, { lang, size:{width:320,height:740}, moves:['seated_march','neck_turn'] }, async p => {
     const t=TEXT[lang];
     await p.until('home');
     eq('document language',await p.evaluate(()=>document.documentElement.lang),lang);
-    eq('all language buttons',await p.locator('[data-lang]').count(),5);
+    eq('all language buttons',await p.locator('[data-lang]').count(),6);
     eq('no horizontal overflow',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await p.snap(`${lang}-home-320`);
     await p.profile(); await p.waitForTimeout(600);
     await p.snap(`${lang}-profile-320`);
     eq('profile translated',await p.title(),t.profile);
-    eq('language choices',await p.locator('input[name=lang]').count(),5);
+    eq('language choices',await p.locator('input[name=lang]').count(),6);
+    eq('language names that do not fit',await p.evaluate(()=>[...document.querySelectorAll('input[name=lang]')].filter(i=>i.parentElement.scrollWidth>i.parentElement.clientWidth).map(i=>`${i.value} ${i.parentElement.scrollWidth}/${i.parentElement.clientWidth}`)),[]);
     await p.press(0); await p.until('home');
     await p.reload(); await p.until('home');
     eq('language persisted',await p.evaluate(()=>localStorage.lang),lang);

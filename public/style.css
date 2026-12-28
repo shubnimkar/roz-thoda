@@ -18,7 +18,7 @@
 [data-coach=aparna] { --top: light-dark(#8d4a75, #b9739e); --top-far: light-dark(#713a5e, #985a80); }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.35 "Anek Latin", "Anek Devanagari", "Anek Bangla", "Anek Telugu", sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.35 "Anek Latin", "Anek Devanagari", "Anek Bangla", "Anek Telugu", "Anek Gujarati", sans-serif; }
 main {
   --wide: 280px; --gut: max(20px, calc(50% - var(--wide))); --field: var(--bg);
   min-height: 100dvh; display: flex; flex-direction: column; background: var(--field);
@@ -33,9 +33,12 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-s
 .lang { display: flex; flex-wrap: wrap; gap: 2px; }
 .lang button { background: none; font-size: 16px; padding: 4px 10px; border-radius: 10px; }
 .lang [aria-pressed=true] { background: var(--ink); color: var(--bg); }
+/* Six languages do not fit beside the name on a phone: they take their own rows, three each */
+header { container-type: inline-size; }
+@container (max-width: 480px) { .lang { order: 1; flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); } }
 
 h1 { font-size: 34px; line-height: 1.04; font-weight: 800; font-stretch: 85%; margin: 0; text-wrap: balance; outline: none; }
-:is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) h1 { line-height: 1.16; }
+:is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) h1 { line-height: 1.16; }
 p { margin: 0; white-space: pre-line; text-wrap: pretty; } button { text-wrap: balance; }
 h2 { margin: 0; font-size: 20px; line-height: 1.2; }
 #step { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -60,7 +63,7 @@ main.sunny { --field: var(--work); }
 .sunny > .words { order: -1; padding-block: 14px 0; }
 .sunny > header { order: -2; }
 .sunny h1 { font-size: clamp(36px, 12.5vw, 52px); line-height: .98; font-stretch: 80%; }
-:is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) .sunny h1 { font-size: clamp(34px, 11.5vw, 46px); line-height: 1.12; }
+:is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: clamp(34px, 11.5vw, 46px); line-height: 1.12; }
 .sunny #note { font-size: 20px; font-weight: 600; line-height: 1.25; }
 .sunny #figure { --far: #2f5f52; --line: #8a5c00; --shoe: #0f3d33; }
 .sunny .floor { display: none; }
@@ -134,6 +137,8 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 #list input { flex: none; width: 24px; height: 24px; accent-color: var(--ink); }
 #list fieldset { border: 0; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; } #list legend { font-weight: 700; padding: 0 0 8px; }
 #list .either { grid-auto-flow: column; grid-auto-columns: 1fr; } #list .either label { justify-content: center; text-align: center; font-weight: 600; padding: 8px; }
+#list .either:has([name=lang]) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+#list .either:has([name=lang]) label { padding-inline: 2px; overflow-wrap: anywhere; } /* other scripts come from the phone's own font, which can be wide */
 #list .either input, #list .coaches input { position: absolute; opacity: 0; } #list .either label, #list .coaches label { position: relative; }
 #list .either label:has(:checked) { background: var(--ink); color: var(--bg); outline: none; }
 #list .coaches label:has(:checked) { background: var(--work); color: #0f3d33; color-scheme: light; } #list .coaches label:has(:checked)::after { content: '✓'; position: absolute; top: 8px; right: 12px; font-size: 22px; }
@@ -213,7 +218,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   main.sunny > .words { grid-column: 1; grid-row: 2; align-self: start; }
   main.sunny > #stage { grid-row: 3 / -1; height: auto; min-height: 0; }
   main.sunny > #list { grid-row: 1 / 4; align-self: end; } main[data-screen=done] > #list { align-self: center; }
-  .sunny h1 { font-size: clamp(30px, 5vw, 64px); } :is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) .sunny h1 { font-size: clamp(28px, 4.6vw, 56px); }
+  .sunny h1 { font-size: clamp(30px, 5vw, 64px); } :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: clamp(28px, 4.6vw, 56px); }
 }
 @media (orientation: landscape) and (width < 900px), (orientation: landscape) and (height < 460px) {
   main.sunny[data-screen=home] { grid-template: auto auto minmax(0, 1fr) auto / 1fr 1fr; }
@@ -267,7 +272,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   main:is([data-screen=help], [data-screen=blocked], [data-screen=doctor], [data-screen=broken], [data-screen=forget], [data-screen=loading]) .words { margin-block: 0; }
 
   h1, main:is([data-screen=ask], [data-screen=plan], [data-screen=paused], [data-screen=eased]) h1 { font-size: 48px; font-stretch: 85%; }
-  .sunny h1, :is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) .sunny h1 { font-size: 68px; font-stretch: 80%; } :is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) .sunny h1 { font-size: 58px; }
+  .sunny h1, :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: 68px; font-stretch: 80%; } :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: 58px; }
   main[data-screen=check] h1, main[data-screen=followup] h1 { font-size: 40px; }
   #list .chips.sore { margin-top: 12px; }
   #voice { margin-inline: var(--gut); padding-inline: 20px; border-radius: 16px; }
@@ -296,7 +301,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   body { font-size: 17px; } main > header { padding-top: 8px; min-height: 48px; }
   main > .words, main.sunny > .words { padding-block: 8px; } main > #list, main.sunny > #list { padding-block: 4px 6px; }
   h1, main:is([data-screen=ask], [data-screen=plan], [data-screen=paused], [data-screen=eased], [data-screen=check], [data-screen=followup]) h1 { font-size: 32px; }
-  .sunny h1, :is(:lang(hi), :lang(mr), :lang(bn), :lang(te)) .sunny h1 { font-size: 42px; } #note, [data-screen=plan] #note, .sunny #note { font-size: 17px; }
+  .sunny h1, :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: 42px; } #note, [data-screen=plan] #note, .sunny #note { font-size: 17px; }
   .actions { padding-block: 6px; gap: 8px; } .actions button, .actions button.quiet { min-height: 46px; font-size: 18px; } #voice { min-height: 46px; padding-block: 6px; }
   main.sunny[data-screen=home] > #list { padding-block: 4px 10px; gap: 10px; } .sunny[data-screen=home] #list ul button { min-height: 44px; font-size: 18px; }
   .sunny .actions .talk { padding-block: 10px; } .talk svg { width: 56px; padding: 13px; } .sunny .talk strong { font-size: 26px; }

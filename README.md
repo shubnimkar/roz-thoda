@@ -1,6 +1,6 @@
 # Roz Thoda
 
-"A little every day." A hands-free voice fitness coach in English, Hindi, Marathi, Bengali and Telugu.
+"A little every day." A hands-free voice fitness coach in English, Hindi, Marathi, Bengali, Telugu and Gujarati.
 
 Most fitness apps ask your goal. This one asks what's in the way: no time, no mood, the wrong clothes, a sore knee. Then it finds the few minutes that still fit.
 
@@ -18,7 +18,7 @@ Allow the microphone to talk to it, or tap instead. In voice mode it keeps liste
 - **Shows you what it knows.** One profile page holds your coach, pace, language, whether you do seated moves only, and what it remembers. You can make it forget everything.
 - **Works your way.** Five languages, two coaches, two paces, with or without sound. The main choices have buttons too, so it also works without the mic.
 
-**Status:** working and live. A fluent speaker has checked the Hindi and Marathi. Bengali and Telugu have translated screens, recorded voices and automated checks; fluent-speaker review is still pending. No doctor or physiotherapist has checked the moves yet.
+**Status:** working and live. A fluent speaker has checked the Hindi and Marathi. Bengali, Telugu and Gujarati have translated screens, recorded voices and automated checks; fluent-speaker review is still pending. No doctor or physiotherapist has checked the moves yet.
 
 ## Setup
 
@@ -49,7 +49,7 @@ What it remembers stays in your browser: the date, your last moves and the day y
 - The browser sends sound to our small server, which passes it to Sarvam Saaras. The key stays on the server. Neither sound nor words are saved or logged by us.
 - To protect the Sarvam credits, each visitor gets 2 hours of listening a day and everyone together gets 10 hours. Once half of that is used, a visitor who has had 20 minutes cannot start again, but a session that has begun goes on, also when the connection is lost for up to a minute. Only a visitor's own 2 hours, or everyone's 10, can end in the middle of a session, and then the coach pauses and says so. Each of planning and reply interpretation is limited too: 200 a day and 20 a minute for each visitor, 4 at the same time, and 1000 a day in all. One session can listen for 15 minutes. 10 people can be heard at once, of whom 6 from one address, and a visitor can turn the mic on 20 times a minute. After that the buttons still work. To count this, the server keeps visitors' internet addresses in memory only. The count starts again at midnight in India and whenever the server restarts.
 - Language maintenance and review status: [docs/LANGUAGES.md](docs/LANGUAGES.md).
-- Saaras uses dedicated Bengali, Telugu and Marathi modes, and Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
+- Saaras uses dedicated Bengali, Telugu, Gujarati and Marathi modes, and Hindi mode for Hindi and English. Hindi mode writes English in Hindi letters, so "stop" arrives as "स्टॉप".
 - [public/words.js](public/words.js) matches the words while you are still speaking. Stop, pain and danger never wait for a model.
 - If the mic is lost during a session, the coach pauses and says why, because "stop" would not be heard. It keeps trying to reconnect until you tap Resume, which goes on without the mic. This also covers a server or Saaras that stops answering while the connection stays open, and sound that is stuck on a slow network.
 - Five questions have recorded answers: am I doing it right, why this move, how do I do it, say that again, and what's next. The count then goes on where it was.

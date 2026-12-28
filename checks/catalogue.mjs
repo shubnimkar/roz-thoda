@@ -30,7 +30,7 @@ for (const [i, id] of Object.keys(MOVES).entries()) {
   });
 }
 
-for (const [lang, chips] of [['en', ['Must stay seated', 'Tired or no mood']], ['hi', []], ['mr', []], ['bn', []], ['te', []]]) {
+for (const [lang, chips] of [['en', ['Must stay seated', 'Tired or no mood']], ['hi', []], ['mr', []], ['bn', []], ['te', []], ['gu', []]]) {
   flow(`catalogue: real planner ${lang}`, { lang }, async (p) => {
     await p.enter(false); await p.until('ask');
     for (const label of chips) await p.locator('.chips label', { hasText: label }).click();

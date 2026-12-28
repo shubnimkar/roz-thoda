@@ -298,7 +298,7 @@ test('a fatal error from Sarvam ends the connection, another error does not', as
 
 test('Bengali and Telugu select their own recognition modes', async (t) => {
   const { sarvam, open } = await setUp(t);
-  for (const lang of ['bn', 'te']) {
+  for (const lang of ['bn', 'te', 'gu']) {
     const connected = once(sarvam, 'connection');
     const browser = open(`/listen?lang=${lang}`);
     const [upstream, req] = await connected;

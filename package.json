@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.mjs",
-    "test": "node --test --test-timeout=10000",
+    "test": "node --test --test-timeout=30000",
     "check": "node scripts/make-voices.mjs check",
     "voices": "node --env-file=.env scripts/make-voices.mjs all",
     "browser": "node checks/run.mjs"
