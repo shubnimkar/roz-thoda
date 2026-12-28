@@ -19,12 +19,13 @@ One screen lists the points below, with a "None of these" button. Ask again if t
 
 Before every session: "Any chest pain, dizziness, trouble breathing, or feeling ill today?" The mic is off while the coach asks. The answer is good for two hours, also past midnight (ours). Either answer below means no exercise today. Chest pain, dizziness or breathlessness opens the Help screen. Only feeling ill, such as a cold, opens the rest screen.
 
-People who chose to talk can also answer aloud (ours). Plain code decides, never a model:
+People who chose to talk can also answer aloud (ours). Explicit health confirmation is required:
 
-- Only a whole sentence that clearly says no goes on, such as "no", "नहीं, सब ठीक है" or "नाही". The coach says "Okay, none of those today", so that a mishearing is noticed.
-- Any danger word or dizziness opens Help at once, also in "no chest pain". So does a bare "yes".
+- A clear general denial goes on, such as "no", "नहीं, सब ठीक है", "नाही", or "I don't have any of those symptoms". Readiness alone ("let's go", "ready", "I'm fine") never clears this question. The coach says "Okay, none of those today", so that a mishearing is noticed.
+- Code checks urgent symptoms before commands. At this pre-session question, a scoped explicit denial such as "no chest pain" is not itself an emergency, but it does not deny the other symptoms. The app asks for clarification. "No chest pain, but I am dizzy" still opens Help. During exercise the conservative urgent-word detection is unchanged. A bare "yes" still opens Help.
+- Longer natural replies may be interpreted by Sarvam using the current question. Clearance still requires a grounded, explicit general denial, checked in code; the model cannot turn readiness, uncertainty, or denial of one symptom into clearance.
 - A "yes" or an illness said aloud counts more than a tap on "No" just after it.
-- Anything else, such as "okay", "start" or "I'm fine", or 15 seconds of silence, is asked once more. After that the mic closes and only a tap counts.
+- Unclear replies keep the safety question active. It is spoken once more, and the mic opens again afterward. Subsequent unclear replies leave the mic available and show the clarification; buttons remain available.
 
 Rest lasts until the next morning and at least 12 hours (ours). Rest after Help or dizziness cannot be undone from the main screen. "I pressed this by mistake" is offered only on the Help and dizzy screens themselves.
 
@@ -149,3 +150,11 @@ The 24-move catalogue keeps the original eight IDs in order, followed by seated 
 - Shoulder rolls, shoulder-blade movement, seated sideways reach, supported marching and supported leg work: [Kingston and Richmond home exercise programme](https://www.kingstonandrichmond.nhs.uk/patients-and-families/patient-leaflets/home-exercise-programme-falls-prevention).
 - Sideways/backward leg lifts: [NHS strength exercises](https://www.nhs.uk/live-well/exercise/strength-exercises/).
 - Neck tilt: [NHS flexibility exercises](https://www.nhs.uk/live-well/exercise/flexibility-exercises/), adapted without hand pressure.
+
+## Natural replies and asynchronous interpretation (ours)
+
+Literal stop, pain, dizziness and emergency detection still runs locally before any network interpretation, including partial transcripts. Context-aware interpretation is a fallback for natural start/resume requests, instruction questions, remembered-pain replies, equipment availability and posture confirmations. It returns a bounded action and a verbatim evidence quote, never exercise instructions or a new plan. Both server and browser validate the action against the current screen. Existing planner, health restrictions and pain recovery rules still choose the moves.
+
+After a leg-pain unloading prompt, readiness cannot resume the session: the person must confirm they are already sitting. "I'm on the chair" is accepted; "I'm going to sit" and "I'm behind the chair" are not. Arrival during an ordinary location transition is acknowledged without skipping instructions or repetitions.
+
+A new utterance, partial safety report, button action, screen change, session change or microphone closure cancels pending interpretation. Late replies cannot resume after a stop or pain report. Unknown remembered-pain replies are clarified instead of being stored as soreness. On interpreter failure the screen stays active, the failure is explained, and known local commands and buttons remain usable. Existing origin checks, request bounds, timeouts and rate limits also protect the interpretation endpoint. Transcripts are not logged or persisted by it.

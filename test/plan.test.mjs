@@ -286,3 +286,34 @@ test('words that are not about time are never the time they have', () => {
   for (const [text, words] of [['yes I am tired', 'yes'], ['मूड नहीं है यार', 'यार'], ['माझा गुडघा', 'माझा'], ['I have office clothes', 'office clothes'], ...['minor pain', 'secret', 'lately tired', 'बसून'].map((w) => [w, w])]) assert.equal(minutes(text, words), undefined, words);
   for (const words of ['half an hour', 'आधा घंटा', 'अर्धा तास', 'पाँच मिनट', 'give me five', 'जल्दी निकलना है', 'बॉस का कॉल है', 'सिक्स', 'पाच', 'leaving soon', 'क्वार्टर ऑफ एन आवर', 'थोड़ा सा समय', 'दहा वाजता निघायचंय', 'bus at nine', 'छः', 'बारह', 'दोनच', 'पाचच', 'बारा', 'twelve', 'not long', 'I have to go', 'lunch break', 'फिफ्टीन', 'ट्वेंटी', '5 mins', 'दो मिनट', 'मिनिटं', 'बस पकडायचीय', 'running late']) assert.equal(minutes(words, words), 5, words);
 });
+
+test('conversation endpoint interprets context with bounded actions and grounded evidence', async (t) => {
+  const { seen, post } = await setUp(t, { conversation: true, sarvam: (req, res) => res.end(reply({ action: 'start', evidence: 'carry on' })) });
+  const response = await post({ text: 'Could we carry on with the exercise?', context: { screen: 'paused', prompt: 'Take a break', actions: ['erase_everything'] } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { action: 'start', evidence: 'carry on' });
+  const sent = seen[0].body;
+  assert.ok(sent.messages[0].content.includes('Health reports take priority'));
+  assert.ok(!sent.messages.at(-1).content.includes('erase_everything'));
+  assert.ok(!sent.response_format.json_schema.schema.properties.action.enum.includes('safety_clear'));
+});
+
+test('conversation endpoint fails closed for fabricated, wrong-screen or unsafe interpretations', async (t) => {
+  let answer = { action: 'start', evidence: 'start' };
+  const { post } = await setUp(t, { conversation: true, sarvam: (req, res) => res.end(reply(answer)) });
+  const ask = async (text, context) => (await post({ text, context })).json();
+  assert.equal((await ask('hello', { screen: 'plan', hasMoves: true })).action, 'clarify');
+  assert.equal((await ask('start', { screen: 'where' })).action, 'clarify');
+  answer = { action: 'safety_clear', evidence: "let's go" };
+  assert.equal((await ask("let's go", { screen: 'check' })).action, 'clarify');
+  answer = { action: 'seat_confirmed', evidence: 'I will sit' };
+  assert.equal((await ask('I will sit', { screen: 'eased', hasMoves: true, needsSeat: true })).action, 'clarify');
+  answer = { action: 'start', evidence: 'start' };
+  assert.equal((await ask('start but my knee hurts', { screen: 'paused' })).action, 'clarify');
+});
+
+test('conversation endpoint validates screen context before making an upstream request', async (t) => {
+  const { post, seen } = await setUp(t, { conversation: true });
+  for (const context of [null, {}, { screen: 'doctor' }, { screen: ['paused'] }]) assert.equal((await post({ text: 'go', context })).status, 400);
+  assert.equal(seen.length, 0);
+});

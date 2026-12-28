@@ -1,5 +1,7 @@
 // Turns what a person says is in the way today into limits for the planner. The API key never leaves this server.
 // The model only points at the person's own words. Plain code checks those words are really there, and decides pain.
+import { interpretFrom } from './conversation.mjs';
+import { contextOf } from './public/replies.js';
 import { dayInIndia, visitorOf } from './listen.mjs';
 import { NO_LIMITS } from './public/planner.js';
 import { aboutSitting, feeling, hasFever, hasPain, inTheWay, mustLeave, noTime, places, plain, usesWheelchair } from './public/words.js';
@@ -175,7 +177,7 @@ async function readBody(req) {
   return Buffer.concat(parts).toString();
 }
 
-export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, atOnce = MAX_AT_ONCE, ...upstream } = {}) {
+export function planning({ conversation = false, key = process.env.SARVAM_API_KEY, visitor = visitorOf, daily = DAILY, atOnce = MAX_AT_ONCE, ...upstream } = {}) {
   key = key?.trim();
   let day = '';
   let total = 0;
@@ -194,13 +196,16 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     if (!key) return refuse(503);
     let text;
     let lang;
+    let context;
     try {
       const body = await readBody(req);
       if (body === null) return refuse(413);
-      ({ text, lang } = JSON.parse(body));
+      ({ text, lang, context } = JSON.parse(body));
     } catch { return refuse(400); } // also when the visitor hung up halfway
     if (typeof text !== 'string' || !plain(text)) return refuse(400);
     if (text.length > MAX_TEXT) return refuse(413);
+
+    if (conversation && !(context = contextOf(context))) return refuse(400);
 
     const today = dayInIndia();
     if (day !== today) { day = today; total = 0; each.clear(); }
@@ -217,8 +222,8 @@ export function planning({ key = process.env.SARVAM_API_KEY, visitor = visitorOf
     open++;
     openEach.set(who, (openEach.get(who) ?? 0) + 1);
     try {
-      const answer = await limitsFrom(text, { key, ...upstream });
-      if (lang === 'en') answer.quotes = await inEnglish(answer.quotes, { key, ...upstream });
+      const answer = conversation ? await interpretFrom(text, context, { key, ...upstream }) : await limitsFrom(text, { key, ...upstream });
+      if (!conversation && lang === 'en') answer.quotes = await inEnglish(answer.quotes, { key, ...upstream });
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(answer));
     } catch (e) {
       // Only our own message: a JSON error's message can contain what the person said

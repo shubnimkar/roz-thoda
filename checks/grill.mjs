@@ -94,7 +94,7 @@ flow('grill: go back does not bring back a sore move', { moves: ['neck_turn', 'w
   await p.hear('टायर्ड'); await p.waitForTimeout(500); await p.hear('गो बैक'); await p.waitForTimeout(400); const text = await voice(p); eq('back', /back to how it was/.test(text), true); eq('no press-ups', /press-ups|twist/i.test(text), false);
 });
 flow('slow: grill: silence is never a no', { clip: 100 }, async (p) => {
-  await p.press(0); await p.until('check'); await p.waitForTimeout(34000); eq('still asking', await p.screen(), 'check'); eq('asked twice', (await played(p)).filter((k) => k === 'safety_check').length, 2); eq('mic off', await p.evaluate(() => window.micLive), 0);
+  await p.press(0); await p.until('check'); await p.waitForTimeout(34000); eq('still asking', await p.screen(), 'check'); eq('asked twice', (await played(p)).filter((k) => k === 'safety_check').length, 2); eq('mic remains available', await p.evaluate(() => window.micLive), 1);
 });
 flow('grill: a condition means a doctor first', {}, async (p) => { await p.health(); await p.locator('input[value=condition]').click(); await p.press(0); await p.until('doctor'); await p.locator('#actions button', { hasText: 'Not yet' }).click(); await p.until('home'); await p.waitForTimeout(600); await p.press(0); await p.waitForTimeout(700); eq('no session', await p.screen(), 'doctor'); });
 flow('grill: half a sentence about the chest stops the moves', {}, async (p) => { await go(p); await p.hear('सीने में', false); await p.until('help', 1500); eq('112', (await labels(p))[0], 'Call 112'); });

@@ -48,7 +48,7 @@ export async function runAll(browsers, width, only) {
 export async function open(browser, o = {}) {
   const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata' });
   const p = await ctx.newPage();
-  p.problems = []; p.asked = [];
+  p.problems = []; p.asked = []; p.interpreted = [];
   p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.problems.push(m.text()); });
   p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
   if (o.noVoice) await p.route('**/voice/**/*.mp3*', (r) => r.fulfill({ status: 404, body: '' }));
@@ -88,6 +88,12 @@ export async function open(browser, o = {}) {
     window.WebSocket = WS;
     window.hear = (text, final = true) => { if (!window.ws) return false; window.ws.onmessage({ data: JSON.stringify({ text, final }) }); return true; };
   }, { ...o, plan: undefined });
+  await p.route('**/interpret', async (r) => {
+    const body = r.request().postDataJSON(); p.interpreted.push(body);
+    const a = o.interpret?.(body.text, body.context) ?? { action: 'clarify', evidence: '' };
+    if (a.delay) await new Promise((resolve) => setTimeout(resolve, a.delay));
+    await r.fulfill({ status: a.status ?? 200, json: { action: a.action, evidence: a.evidence } }).catch(() => {});
+  });
   await p.route('**/plan', async (r) => {
     const { text } = r.request().postDataJSON(); p.asked.push(text);
     const a = o.plan?.(text) ?? { limits: {}, quotes: {} };

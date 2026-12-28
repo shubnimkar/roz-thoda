@@ -6,6 +6,7 @@ export const COACHES = {
 
 export const TEXT = {
   en: {
+    replyWait: "Understanding your reply…", replyClarify: "I didn’t understand that reply. Say what you want to do, or use a button.", replyFailed: "I couldn’t understand that right now. Please try again, or use a button.", safetyClarify: "Before we start, do you have any of those symptoms today? Please confirm none, or tell me what you feel.", seatClarify: "Please sit down first. Tell me when you are sitting on the chair, or tap the seated button.", followupClarify: "How does that sore area feel today? Tell me whether it is better or still sore.", arrival: "Thanks. Stay steady and follow the next instruction.",
     talk: 'Tap and talk', talkFirst: "A short health check first, then the mic turns on.", same: "Same again:", evenWith: "You did it even with:", tomorrow: "See you tomorrow.", talkNote: 'One safety question first, then the mic turns on.', tap: 'Choose by tapping', when: { today: 'Today', yesterday: 'Yesterday', earlier: 'Last time' }, doneToday: 'Done for today. See you tomorrow.', resting: 'Resting:', parts: { knee: 'Knee', leg: 'Leg', arm: 'Arm', back: 'Back', neck: 'Neck' }, howNow: 'How is it now?', locked: 'Resting today. Better now? Tap it.', profile: 'Profile', language: 'Language', healthNow: 'Your health', seatedOnly: 'Seated moves only', allMoves: 'All moves', memory: 'What I remember', noMoves: 'No session yet.', forget: 'Forget everything on this phone', forgetTitle: 'Forget everything?', forgetNote: 'Your last session, health answers, coach, pace and language. We will ask about your health again. What rests today stays resting until tomorrow.', outOf: 'of #',
     says: '“No time”, “Office clothes”, “My knee is sore”',
     loading: 'Getting ready…', broken: 'Roz Thoda did not load.', brokenNote: 'Check your internet, then try again.', tryAgain: 'Try again',
@@ -18,7 +19,7 @@ export const TEXT = {
     about: 'About # minutes', aboutOne: 'About one minute', edit: 'Change', haveChair: 'I have a chair now',
     unwellNote: 'No exercise today. If you feel worse, speak to a doctor.', soreNote: 'Too much is sore for a safe session today.',
     micWait: 'Turning the mic on…',
-    hears: { check: 'Listening. Say “yes” or “no”.', ask: 'Listening. Take your time.', followup: 'Listening. Say “better” or “still sore”.', plan: 'Listening. Say “start” when you are ready.', paused: 'Listening. Say “start” to go on.', where: 'Listening. Say where it hurts.', eased: 'Listening. Say “start” to go on.', sit: 'Listening. Say “I am seated” when you are.' },
+    hears: { check: 'Listening. Tell me whether you have any of these symptoms.', ask: 'Listening. Take your time.', followup: 'Listening. Tell me how that area feels today.', plan: 'Listening. Tell me when you are ready.', paused: 'Listening. Tell me when you want to continue.', where: 'Listening. Say where it hurts.', eased: 'Listening. Tell me when you want to continue.', sit: 'Listening. Tell me when you are sitting on the chair.' },
     space: 'Choose a clear space where you feel steady. Equipment depends on your session.',
     chair: 'Sit on a sturdy chair with no wheels and no arms.',
     setup: 'Choose your coach', pace: 'Pace', paces: { regular: 'Regular', gentle: 'Gentle: slower, and fewer times' }, slower: 'Make it slower',
@@ -55,6 +56,7 @@ export const TEXT = {
     turn: 'Turn', of: 'of', noSound: 'The voice did not load. Follow the figure.',
   },
   hi: {
+    replyWait: "आपकी बात समझ रहे हैं…", replyClarify: "यह बात समझ नहीं आई। बताइए क्या करना है, या बटन दबाइए।", replyFailed: "अभी आपकी बात समझ नहीं पाए। फिर से कहिए, या बटन दबाइए।", safetyClarify: "शुरू करने से पहले, आज इनमें से कोई तकलीफ़ है? कोई नहीं है तो साफ़ बताइए, या अपनी तकलीफ़ कहिए।", seatClarify: "पहले बैठ जाइए। कुर्सी पर बैठ जाने पर बताइए, या बैठने वाला बटन दबाइए।", followupClarify: "आज उस हिस्से में कैसा लग रहा है? बेहतर है या अब भी दर्द है, बताइए।", arrival: "ठीक है। स्थिर रहिए और अगला निर्देश सुनिए।",
     talk: 'बोलकर बताइए', talkFirst: "पहले सेहत के कुछ सवाल, फिर माइक चालू होगा।", same: "पिछली बार जैसा:", evenWith: "इसके बावजूद आपने किया:", tomorrow: "कल मिलेंगे।", talkNote: 'पहले सुरक्षा का एक सवाल, फिर माइक चालू होगा।', tap: 'चुनकर बताइए', when: { today: 'आज', yesterday: 'कल', earlier: 'पिछली बार' }, doneToday: 'आज का हो गया। कल मिलेंगे।', resting: 'आराम पर:', parts: { knee: 'घुटना', leg: 'पैर', arm: 'हाथ', back: 'पीठ', neck: 'गर्दन' }, howNow: 'अब कैसा है?', locked: 'आज इसे आराम दे रहे हैं। अब ठीक है? इस पर टैप कीजिए।', profile: 'प्रोफ़ाइल', language: 'भाषा', healthNow: 'आपकी सेहत', seatedOnly: 'सिर्फ़ बैठकर वाली कसरत', allMoves: 'सभी कसरत', memory: 'मुझे क्या याद है', noMoves: 'अभी तक कोई कसरत नहीं।', forget: 'इस फ़ोन से सब कुछ भुला दें', forgetTitle: 'सब कुछ भुला दें?', forgetNote: 'पिछली कसरत, सेहत के जवाब, कोच, रफ़्तार और भाषा। सेहत के बारे में हम फिर से पूछेंगे। जिसे आज आराम देना है, उसे कल तक आराम मिलेगा।', outOf: '# में से',
     says: '“समय नहीं है”, “ऑफ़िस के कपड़े हैं”, “घुटने में दर्द है”',
     loading: 'तैयारी हो रही है…', broken: 'रोज़ थोड़ा खुल नहीं पाया।', brokenNote: 'इंटरनेट देख लीजिए, फिर दोबारा कोशिश कीजिए।', tryAgain: 'फिर कोशिश करें',
@@ -67,7 +69,7 @@ export const TEXT = {
     about: 'क़रीब # मिनट', aboutOne: 'क़रीब एक मिनट', edit: 'बदलें', haveChair: 'अब कुर्सी है',
     unwellNote: 'आज कसरत नहीं। तबीयत और बिगड़े, तो डॉक्टर से बात कीजिए।', soreNote: 'आज कई जगह दर्द है, इसलिए कसरत ठीक नहीं रहेगी।',
     micWait: 'माइक चालू हो रहा है…',
-    hears: { check: 'माइक चालू है। “हाँ” या “नहीं” कहिए।', ask: 'माइक चालू है। आराम से बताइए।', followup: 'माइक चालू है। “अब ठीक है” या “अभी भी दर्द है” कहिए।', plan: 'माइक चालू है। तैयार हों, तो “शुरू करो” कहिए।', paused: 'माइक चालू है। आगे बढ़ने के लिए “शुरू करो” कहिए।', where: 'माइक चालू है। बताइए कहाँ दर्द है।', eased: 'माइक चालू है। आगे बढ़ने के लिए “शुरू करो” कहिए।', sit: 'माइक चालू है। बैठ जाएँ, तो “मैं बैठ गई” या “मैं बैठ गया” कहिए।' },
+    hears: { check: 'माइक चालू है। बताइए, आज इनमें से कोई तकलीफ़ है क्या।', ask: 'माइक चालू है। आराम से बताइए।', followup: 'माइक चालू है। बताइए, आज उस हिस्से में कैसा लग रहा है।', plan: 'माइक चालू है। तैयार होने पर बताइए।', paused: 'माइक चालू है। आगे बढ़ना चाहें तो बताइए।', where: 'माइक चालू है। बताइए कहाँ दर्द है।', eased: 'माइक चालू है। आगे बढ़ना चाहें तो बताइए।', sit: 'माइक चालू है। कुर्सी पर बैठ जाने पर बताइए।' },
     space: 'ऐसी ख़ाली जगह चुनिए जहाँ आप स्थिर रह सकें। सामान आपके सत्र पर निर्भर है।',
     chair: 'बिना पहियों और बिना हत्थों वाली मज़बूत कुर्सी पर बैठिए।',
     setup: 'अपना कोच चुनिए', pace: 'रफ़्तार', paces: { regular: 'सामान्य', gentle: 'आराम से: धीमी, और कम बार' }, slower: 'रफ़्तार धीमी करें',
@@ -104,6 +106,7 @@ export const TEXT = {
     turn: 'बारी', of: '/', noSound: 'आवाज़ नहीं आई। आकृति देखकर कीजिए।',
   },
   mr: {
+    replyWait: "तुमचं बोलणं समजून घेत आहे…", replyClarify: "हे समजलं नाही. काय करायचं आहे ते सांगा, किंवा बटण दाबा.", replyFailed: "आत्ता तुमचं बोलणं समजलं नाही. पुन्हा सांगा, किंवा बटण दाबा.", safetyClarify: "सुरू करण्याआधी, आज यापैकी काही त्रास आहे का? काहीच नसेल तर स्पष्ट सांगा, किंवा काय होतंय ते सांगा.", seatClarify: "आधी बसा. खुर्चीवर बसल्यावर सांगा, किंवा बसल्याचं बटण दाबा.", followupClarify: "आज त्या दुखऱ्या भागाला कसं वाटतंय? बरं आहे की अजून दुखतंय, ते सांगा.", arrival: "ठीक आहे. स्थिर राहा आणि पुढची सूचना ऐका.",
     talk: 'बोलून सांगा', talkFirst: "आधी तब्येतीचे काही प्रश्न, मग माइक सुरू होईल.", same: "मागच्या वेळेसारखंच:", evenWith: "हे असूनही तुम्ही केलंत:", tomorrow: "उद्या भेटू.", talkNote: 'आधी सुरक्षेचा एक प्रश्न, मग माइक सुरू होईल.', tap: 'निवडून सांगा', when: { today: 'आज', yesterday: 'काल', earlier: 'मागच्या वेळी' }, doneToday: 'आजचं झालं. उद्या भेटू.', resting: 'आराम सुरू:', parts: { knee: 'गुडघा', leg: 'पाय', arm: 'हात', back: 'पाठ', neck: 'मान' }, howNow: 'आता कसं आहे?', locked: 'आज याला आराम देत आहोत. आता बरं आहे? त्यावर टॅप करा.', profile: 'प्रोफाइल', language: 'भाषा', healthNow: 'तुमची तब्येत', seatedOnly: 'फक्त बसून करायचे व्यायाम', allMoves: 'सगळे व्यायाम', memory: 'मला काय आठवतं', noMoves: 'अजून एकही व्यायाम नाही.', forget: 'या फोनवरचं सगळं विसरा', forgetTitle: 'सगळं विसरायचं?', forgetNote: 'मागचा व्यायाम, तब्येतीची उत्तरं, कोच, वेग आणि भाषा. तब्येतीबद्दल आम्ही पुन्हा विचारू. ज्याला आज आराम द्यायचा आहे, त्याला उद्यापर्यंत आराम मिळेल.', outOf: '# पैकी',
     says: '“वेळ नाही”, “ऑफिसचे कपडे आहेत”, “गुडघा दुखतोय”',
     loading: 'तयारी सुरू आहे…', broken: 'रोज थोडा उघडलं नाही.', brokenNote: 'इंटरनेट तपासा, मग पुन्हा प्रयत्न करा.', tryAgain: 'पुन्हा प्रयत्न करा',
@@ -116,7 +119,7 @@ export const TEXT = {
     about: 'साधारण # मिनिटं', aboutOne: 'साधारण एक मिनिट', edit: 'बदला', haveChair: 'आता खुर्ची आहे',
     unwellNote: 'आज व्यायाम नको. जास्त त्रास झाला, तर डॉक्टरांशी बोला.', soreNote: 'आज बऱ्याच ठिकाणी दुखतंय, म्हणून व्यायाम नको.',
     micWait: 'माइक सुरू होत आहे…',
-    hears: { check: 'माइक चालू आहे. “हो” किंवा “नाही” म्हणा.', ask: 'माइक चालू आहे. सावकाश सांगा.', followup: 'माइक चालू आहे. “आता बरं आहे” किंवा “अजून दुखतंय” म्हणा.', plan: 'माइक चालू आहे. तयार झालात की “सुरू करा” म्हणा.', paused: 'माइक चालू आहे. पुढे जायला “सुरू करा” म्हणा.', where: 'माइक चालू आहे. कुठे दुखतंय ते सांगा.', eased: 'माइक चालू आहे. पुढे जायला “सुरू करा” म्हणा.', sit: 'माइक चालू आहे. बसलात की “मी बसले” किंवा “मी बसलो” म्हणा.' },
+    hears: { check: 'माइक चालू आहे. आज यापैकी काही त्रास आहे का ते सांगा.', ask: 'माइक चालू आहे. सावकाश सांगा.', followup: 'माइक चालू आहे. आज त्या भागाला कसं वाटतंय ते सांगा.', plan: 'माइक चालू आहे. तयार झाल्यावर सांगा.', paused: 'माइक चालू आहे. पुढे जायचं असेल तेव्हा सांगा.', where: 'माइक चालू आहे. कुठे दुखतंय ते सांगा.', eased: 'माइक चालू आहे. पुढे जायचं असेल तेव्हा सांगा.', sit: 'माइक चालू आहे. खुर्चीवर बसल्यावर सांगा.' },
     space: 'स्थिर राहता येईल अशी मोकळी जागा निवडा. साधनं तुमच्या सत्रावर अवलंबून आहेत.',
     chair: 'चाकं आणि हात नसलेल्या मजबूत खुर्चीवर बसा.',
     setup: 'तुमचा कोच निवडा', pace: 'वेग', paces: { regular: 'नेहमीचा', gentle: 'आरामात: सावकाश, आणि कमी वेळा' }, slower: 'वेग कमी करा',
