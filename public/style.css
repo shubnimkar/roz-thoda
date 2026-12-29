@@ -1,9 +1,10 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fbfcf8, #0b211c);
-  --ink: light-dark(#0f3d33, #eaf4ee);
-  --soft: light-dark(#dfe9e1, #1a4038);
-  --line: light-dark(#8fae9f, #4d7568);
+  --bg: light-dark(#f8f6ef, #0b211c);
+  --ink: light-dark(#103d32, #eaf4ee);
+  --soft: light-dark(#e5ece2, #1a4038);
+  --line: light-dark(#9cb6a6, #4d7568);
+  --card: light-dark(#fffefa, #183c32);
   --far: light-dark(#4b7467, #9dbfb1);
   --skin: #b97a52;
   --skin-far: #9c6240;
@@ -11,7 +12,7 @@
   --top: light-dark(#3f8f78, #4fa58b);
   --top-far: light-dark(#2f7361, #3a7f6b);
   --shoe: light-dark(#7a9a8c, #6f9788);
-  --work: #ffb000;
+  --work: #f4b137;
   --strip: light-dark(#0f3d33, #1a4038);
   --stop: #c1301c;
 }
@@ -25,17 +26,18 @@ main {
   padding-top: env(safe-area-inset-top);
 }
 header, .words, #list, #voice, .actions { padding-inline: var(--gut); }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-block: 10px 0; min-height: 54px; font-weight: 700; }
+header { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: space-between; align-items: center; padding-block: 10px; min-height: 64px; font-weight: 700; }
 main:not([data-screen=loading], [data-screen=home], [data-screen=health], [data-screen=broken]) header, main:not([data-screen=home]) #me { display: none; }
 #me { width: 44px; padding: 10px; border-radius: 50%; background: var(--bg); } #me svg { display: block; fill: var(--ink); }
 button { font: inherit; font-weight: 700; color: inherit; border: 0; border-radius: 16px; min-height: 44px; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--bg); }
-.lang { display: flex; flex-wrap: wrap; gap: 2px; }
-.lang button { background: none; font-size: 16px; padding: 4px 10px; border-radius: 10px; }
-.lang [aria-pressed=true] { background: var(--ink); color: var(--bg); }
-/* Six languages do not fit beside the name on a phone: they take their own rows, three each */
-header { container-type: inline-size; }
-@container (max-width: 480px) { .lang { order: 1; flex-basis: 100%; display: grid; grid-template-columns: repeat(3, 1fr); } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.lang-control { position: relative; margin-left: auto; flex: 0 1 auto; }
+.lang-control::after { content: '▾'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--ink); }
+.lang-control select { appearance: none; width: min(40vw, 158px); min-height: 44px; padding: 6px 34px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; text-overflow: ellipsis; }
+.lang-control select:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
+.sunny .lang-control select { color-scheme: light; background: #fffdfa; color: #103d32; border-color: transparent; }
+.sunny .lang-control::after { color: #103d32; }
 
 h1 { font-size: 34px; line-height: 1.04; font-weight: 800; font-stretch: 85%; margin: 0; text-wrap: balance; outline: none; }
 :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) h1 { line-height: 1.16; }
@@ -51,21 +53,29 @@ main:not(.no-figure) { --field: var(--soft); }
 main:not(.no-figure, .sunny) > .words, main:not(.no-figure) > #list, .foot { background: var(--bg); }
 #stage { flex: 1 1 0; min-height: 170px; display: flex; flex-direction: column; }
 .no-figure #stage { display: none; }
-#figure { display: block; flex: 1 1 0; min-height: 0; width: 100%; }
+#figure, #art { display: block; flex: 1 1 0; min-height: 0; width: 100%; }
+#art, .painted #figure { display: none; }
+.painted #art { display: block; }
+#who { display: none; }
+#art .halo { fill: var(--soft); }
+:is([data-screen=moving], [data-screen=paused]) #art .halo { fill: color-mix(in srgb, var(--soft), var(--line) 18%); }
+#art .move { display: none; mix-blend-mode: normal; }
+:is([data-screen=moving], [data-screen=paused]) #art .move { display: inline; }
+#art .moving-part { fill: url(#glow); mix-blend-mode: screen; transition: opacity .25s ease; }
+#art text { fill: var(--ink); font-size: 72px; font-weight: 800; text-anchor: middle; }
 main:not([data-screen=moving], [data-screen=paused]) #prog { display: none; }
 #prog { list-style: none; margin: 0; padding: 14px 20px 0; display: flex; gap: 5px; }
 #prog li { flex: 1; height: 10px; border-radius: 5px; background: light-dark(#b4cabd, #35594f); overflow: hidden; }
 #prog span { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
 
-/* Marigold marks the start and the finish. Always in daytime colours, so the drawing keeps its contrast */
-main.sunny { --field: var(--work); }
-.sunny > :is(header, .words, #stage) { color-scheme: light; color: var(--ink); }
+/* The start and the finish: calm, with a dark green bar on top */
+main.sunny { --field: var(--bg); }
+.sunny > header { color-scheme: dark; background: var(--strip); color: var(--ink); padding-bottom: 8px; }
 .sunny > .words { order: -1; padding-block: 14px 0; }
 .sunny > header { order: -2; }
 .sunny h1 { font-size: clamp(36px, 12.5vw, 52px); line-height: .98; font-stretch: 80%; }
 :is(:lang(hi), :lang(mr), :lang(bn), :lang(te), :lang(gu)) .sunny h1 { font-size: clamp(34px, 11.5vw, 46px); line-height: 1.12; }
 .sunny #note { font-size: 20px; font-weight: 600; line-height: 1.25; }
-.sunny #figure { --far: #2f5f52; --line: #8a5c00; --shoe: #0f3d33; }
 .sunny .floor { display: none; }
 .sunny > #list { padding-top: 14px; }
 .sunny #list p { line-height: 1.25; }
@@ -107,12 +117,12 @@ main:is(.sunny[data-screen=home], [data-screen=paused], [data-screen=followup]) 
 main:is([data-screen=moving], [data-screen=plan], [data-screen=eased], [data-screen=ask]) .actions { grid-template-columns: 3fr 2fr; }
 main:is([data-screen=paused], [data-screen=followup], [data-screen=moving], [data-screen=plan], [data-screen=eased], [data-screen=ask]) .actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* The main screen: the coach on the left, what you can say on the right, and the way to talk below */
-main.sunny[data-screen=home] { display: grid; grid-template: auto auto minmax(0, 1fr) auto / 9fr 11fr; }
+main.sunny[data-screen=home] { display: grid; grid-template: auto auto minmax(0, 1fr) auto / 1fr 1fr; }
 .sunny[data-screen=home] > :is(header, .words, .foot) { grid-column: 1 / -1; }
 .sunny[data-screen=home] > .words > div:last-child { display: flex; flex-direction: column; }
 .sunny[data-screen=home] #note { order: -1; margin: 0 0 6px; }
 main.sunny[data-screen=home] > #stage { padding-left: max(0px, var(--gut) - 20px); }
-main.sunny[data-screen=home] > #list { background: none; color-scheme: light; color: var(--ink); align-content: center; gap: 14px; padding: 8px var(--gut) 12px 0; }
+main.sunny[data-screen=home] > #list { background: none; color: var(--ink); align-content: center; gap: 14px; padding: 8px var(--gut) 12px 0; }
 .sunny[data-screen=home] #list ul { display: grid; grid-template-columns: 1fr; justify-items: end; gap: 10px; border: 0; margin: 0; padding: 0; }
 .sunny[data-screen=home] #list ul li { display: block; }
 #list ul button { position: relative; background: var(--bg); padding: 8px 14px; border-radius: 18px 18px 4px 18px; font-size: 18px; line-height: 1.2; text-align: right; }
@@ -263,7 +273,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
   main, main[data-screen=plan], main.sunny[data-screen=home] { --wide: 300px; display: grid; grid-template: auto 1fr auto auto auto 1fr / 5fr 6fr; background: var(--bg); }
   main > *, .sunny[data-screen=home] > :is(header, .words, .foot) { grid-column: 2; }
   main > #stage, .no-figure #stage, main.sunny[data-screen=home] > #stage { display: flex; position: fixed; inset: 0 auto 0 0; width: calc(500% / 11); height: auto; padding: 0 24px; background: var(--soft); }
-  main:is(.sunny, .sunny[data-screen=home], [data-screen=loading]) > #stage { background: var(--work); }
+  main:is(.sunny, .sunny[data-screen=home], [data-screen=loading]) > #stage { background: var(--soft); }
   .sunny > :is(header, .words, #list), main.sunny[data-screen=home] > #list { color-scheme: light dark; color: var(--ink); } .sunny #me { background: var(--soft); }
   main > header { grid-row: 1; padding-block: 20px 0; }
   main > .words, main.sunny > .words { grid-row: 3; order: 0; padding-block: 24px 16px; color: var(--ink); }
@@ -312,14 +322,65 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 }
 @media (min-width: 600px) and (min-height: 521px), (min-width: 900px) and (min-height: 460px) { .sunny .actions .talk { margin: 0 0 4px; padding: 18px 20px; border-radius: 16px; } }
 @media (min-width: 600px) and (width < 900px) and (min-height: 521px) { #list .last ol svg { height: 80px; } }
-@media (max-width: 340px) { #list .chips label { font-size: 16px; padding-inline: 9px; } #list .chips { gap: 6px; } header { padding-inline: 12px; } .lang button { padding-inline: 6px; } }
+@media (max-width: 340px) { #list .chips label { font-size: 16px; padding-inline: 9px; } #list .chips { gap: 6px; } header { padding-inline: 12px; } .lang-control select { font-size: 14px; padding-left: 8px; } }
 /* High contrast takes the colours away, so edges say what is chosen */
 @media (forced-colors: active) {
   button, #list label { border: 2px solid ButtonText; }
-  #list label:has(:checked), .lang [aria-pressed=true] { border: 4px solid Highlight; }
+  #list label:has(:checked) { border: 4px solid Highlight; }
+  .lang-control select { border: 2px solid ButtonText; }
 }
 
 .mic-toggle { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 10px; margin-left: auto; background: transparent; color: inherit; border-radius: 12px; }
+
+/* Shared finish for the painted coach screens. */
+header > span:first-child { font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
+#me { border: 1px solid color-mix(in srgb, var(--line), transparent 45%); }
+.sunny[data-screen=home] #stage { background: radial-gradient(circle at 52% 70%, var(--soft) 0 31%, transparent 31.5%); }
+.sunny[data-screen=home] #art .halo { opacity: .7; }
+.sunny[data-screen=home] #list ul { border: 0; }
+.sunny[data-screen=home] #list ul button { box-shadow: 0 3px 14px #103d3213; border: 1px solid color-mix(in srgb, var(--line), transparent 55%); }
+.actions button:not(.quiet) { box-shadow: 0 2px 0 #092e2414; }
+.actions button:active { transform: translateY(1px); box-shadow: none; }
+#list .panel { background: var(--card); border: 1px solid color-mix(in srgb, var(--line), transparent 45%); border-radius: 20px; padding: 18px; }
+#list .panel h2 { font-size: 21px; }
+#list .panel button { background: var(--soft); }
+#list .coaches label { background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+#list .coaches label:has(:checked) { background: var(--soft); }
+#list .coaches svg { height: 180px; }
+#list .coaches image { image-rendering: auto; }
+[data-screen=plan] #list ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+[data-screen=plan] #list ol li { background: var(--card); border: 1px solid color-mix(in srgb, var(--line), transparent 45%); border-radius: 18px; padding: 10px; font-size: 18px; font-weight: 750; }
+[data-screen=plan] #list ol svg { height: clamp(104px, 29vw, 136px); }
+[data-screen=plan] #list ul { background: var(--soft); border: 0; border-radius: 18px; padding: 14px; margin-block: 6px; }
+[data-screen=plan] #list ul li { font-size: 17px; }
+#legal-links { display: none; justify-content: center; align-items: center; gap: 12px; padding: 2px var(--gut) max(12px, env(safe-area-inset-bottom)); background: var(--bg); color: var(--far); font-size: 14px; }
+#legal-links a { color: inherit; text-underline-offset: 3px; }
+#legal-links a:focus-visible { outline: 3px solid var(--work); outline-offset: 3px; }
+main:is([data-screen=home], [data-screen=profile], [data-screen=done]) #legal-links { display: flex; }
+@media (max-width: 480px) {
+  .sunny[data-screen=home] > #stage { padding-left: 0; }
+}
+@media (max-height: 700px) { main[data-screen=home] #legal-links { display: none; } }
+@media (prefers-reduced-motion: reduce) { .actions button:active { transform: none; } }
 .mic-toggle svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .mic-toggle .slash { display: none; } .mic-toggle[aria-pressed=true] .slash { display: block; }
 #voice > div { flex: 1; }
+
+/* The session on an upright phone, laid out as in the mockup: bar, name of the move, progress, coach, count, how to do it */
+@media (orientation: portrait) and (min-height: 700px) and (max-width: 599px) {
+  main:is([data-screen=moving], [data-screen=paused]) { display: grid; grid-template: "head head" auto "title title" auto "stage stage" minmax(0, 1fr) "count of" auto "note note" auto "foot foot" auto / auto 1fr; height: 100dvh; }
+  main:is([data-screen=moving], [data-screen=paused]) > header { display: flex; grid-area: head; color-scheme: dark; background: var(--strip); color: var(--ink); padding-block: 10px; }
+  main:is([data-screen=moving], [data-screen=paused]) > header :is(.lang-control, #me) { display: none; }
+  main:is([data-screen=moving], [data-screen=paused]) #who { display: inline; font-size: 14px; font-weight: 600; }
+  main:is([data-screen=moving], [data-screen=paused]) :is(.words, .words > div) { display: contents; }
+  main:is([data-screen=moving], [data-screen=paused]) h1 { grid-area: title; margin: 14px var(--gut) 0; }
+  main:is([data-screen=moving], [data-screen=paused]) > #stage { grid-area: stage; min-height: 0; margin: 0 var(--gut) 8px; }
+  main:is([data-screen=moving], [data-screen=paused]) #prog { padding: 0; margin: 10px 0; }
+  main:is([data-screen=moving], [data-screen=paused]) :is(#art, #figure) { background: var(--soft); border-radius: 20px; }
+  main[data-screen=moving] #count { grid-area: count; margin: 0; padding-left: var(--gut); font-size: 74px; line-height: .9; }
+  main[data-screen=moving] #of { grid-area: of; justify-self: end; align-self: end; margin: 0 var(--gut) 0 0; }
+  main:is([data-screen=moving], [data-screen=paused]) #note { grid-area: note; margin: 10px var(--gut); padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 16px; }
+  main:is([data-screen=moving], [data-screen=paused]) #note:empty { display: none; }
+  main:is([data-screen=moving], [data-screen=paused]) > #list { display: none; }
+  main:is([data-screen=moving], [data-screen=paused]) > .foot { grid-area: foot; }
+}

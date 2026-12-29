@@ -7,11 +7,16 @@ Most fitness apps ask your goal. This one asks what's in the way: no time, no mo
 **Try it:** https://roz-thoda.onrender.com. 
 Allow the microphone to talk to it, or tap instead. In voice mode it keeps listening through questions and instructions; speak to interrupt the coach. Use Mute mic whenever you want to stop capture.
 
-![Four screens: the question "What's in the way today?", a five-minute plan built from "five minutes" and "office clothes", the coach counting a seated march, and the session getting lighter after someone says "थक गया", I'm tired](docs/app.png)
+[Privacy Policy](public/privacy.html) · [Terms of Use](public/terms.html)
+
+| Home | Your plan |
+| --- | --- |
+| ![Painted coach on the home screen](docs/home-painted.png) | ![Painted exercise cards on the plan screen](docs/plan-painted.png) |
 
 ## What it does
 
-- **Starts from your day.** Say what's in the way, and it builds a short session from 24 moves. It tells you why it chose them.
+- **Starts from your day.** Say what's in the way, and it builds a short session from 25 moves. It tells you why it chose them.
+- **Shows each movement.** Aparna and Shubh demonstrate every move with four illustrated poses, including seated, supported, standing, and wall exercises. [Review the full gallery](public/mockups/exercise-gallery.html).
 - **Listens while you move.** Say "stop", "रुको" or "जरा हळू" and it reacts. Say "थक गया", "two minutes left" or "the baby is asleep" and it changes the rest of the session within a few seconds, then tells you what changed.
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session. Immediate safety checks never wait for a model, and fixed recovery rules decide what happens next. See [SAFETY.md](SAFETY.md).
 - **Remembers a little.** The main screen says what is resting, and shows your last moves where there is room. Next time it asks how the sore part is, before choosing your moves. This stays in your browser.
@@ -38,7 +43,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a paid [Rend
 2. Sarvam 105B points at the words that matter, such as "five minutes" or "office clothes" ([plan.mjs](plan.mjs)).
 3. Our code checks that you really said those words, then picks moves that fit every limit ([public/planner.js](public/planner.js)). Pain words are matched by our own code, whatever the model says. The model may add a sore place when our code knows the body part but missed the pain, and can never remove one.
 4. It only shows reasons that are true for this session. Your own words are shown beside it. English is heard in Hindi letters, so Sarvam's transliteration puts it back into English spelling.
-5. Sarvam Bulbul is the coach's voice in all five languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
+5. Sarvam Bulbul is the coach's voice in all six languages. The lines are recorded ahead with [scripts/make-voices.mjs](scripts/make-voices.mjs), so they play without delay.
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 

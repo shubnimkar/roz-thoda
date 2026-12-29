@@ -40,9 +40,9 @@ flow('13 health answers survive a new language', {}, async (p) => {
   const st = () => p.evaluate(() => [document.querySelector('main').dataset.screen, [...document.querySelectorAll('#list :checked')].map((x) => x.value), document.querySelector('#actions button').textContent]);
   await p.health(); await p.waitForTimeout(600);
   const id = await p.locator('#list input').first().getAttribute('value'); await p.locator('#list label').first().click(); eq('ticked', await st(), ['health', [id], 'Continue']);
-  await p.locator('.lang button', { hasText: 'हिन्दी' }).click(); await p.waitForTimeout(600); const hi = await st(); eq('kept in Hindi', hi[1], [id]); eq('button is not "none"', hi[2] === 'इनमें से कुछ नहीं', false);
-  await p.locator('.lang button', { hasText: 'मराठी' }).click(); await p.waitForTimeout(600); eq('kept in Marathi', (await st())[1], [id]);
-  await p.locator('.lang button', { hasText: 'English' }).click(); await p.waitForTimeout(600); await p.press(0); await p.waitForTimeout(600); eq('no all-clear', [(await p.screen()) === 'check', await p.evaluate(() => JSON.parse(localStorage.health).status)], [false, 'wait']);
+  await p.locator('#lang-select').selectOption('hi'); await p.waitForTimeout(600); const hi = await st(); eq('kept in Hindi', hi[1], [id]); eq('button is not "none"', hi[2] === 'इनमें से कुछ नहीं', false);
+  await p.locator('#lang-select').selectOption('mr'); await p.waitForTimeout(600); eq('kept in Marathi', (await st())[1], [id]);
+  await p.locator('#lang-select').selectOption('en'); await p.waitForTimeout(600); await p.press(0); await p.waitForTimeout(600); eq('no all-clear', [(await p.screen()) === 'check', await p.evaluate(() => JSON.parse(localStorage.health).status)], [false, 'wait']);
   await p.locator('#actions button').last().click(); await p.until('home'); await p.waitForTimeout(600); tell('   ', await p.evaluate(() => document.querySelector('#actions').textContent));
 });
 flow('14 leaving the health question starts it fresh', {}, async (p) => {
@@ -137,7 +137,7 @@ for (const [name, lang, nexts, cue, words, sore] of [ // Explicit sequences isol
 });
 flow('15 lines.json does not load', { noisy: true }, async (p) => {
   await p.route('**/lines.json', (r) => r.abort()); await p.reload(); await p.until('broken'); eq('message', [await p.title(), await labels(p)], ['Roz Thoda did not load.', ['Try again']]);
-  await p.locator('.lang button', { hasText: 'हिन्दी' }).click(); await p.waitForTimeout(600); eq('in Hindi', await labels(p), ['फिर कोशिश करें']);
+  await p.locator('#lang-select').selectOption('hi'); await p.waitForTimeout(600); eq('in Hindi', await labels(p), ['फिर कोशिश करें']);
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); eq('coming back is safe', await p.screen(), 'broken');
   await p.unroute('**/lines.json'); await p.route('**/lines.json', (r) => r.fulfill({ body: '<html>' })); await p.press(0); await p.waitForTimeout(800); eq('bad file too', await p.screen(), 'broken');
   await p.unroute('**/lines.json'); await p.press(0); await p.until('home');

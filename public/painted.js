@@ -1,0 +1,2 @@
+// Moves with painted pictures in art/. Written by scripts/make-art.mjs
+export const PAINTED = ['seated_march', 'ankle_stretch', 'mini_squats', 'calf_raises', 'wall_press_ups', 'side_bend', 'neck_turn', 'body_twist', 'seated_arm_raise', 'chest_stretch', 'shoulder_roll', 'shoulder_blade_squeeze', 'elbow_bend', 'wrist_turn', 'hand_open_close', 'seated_knee_extension', 'seated_heel_raise', 'seated_toe_raise', 'seated_side_bend', 'neck_tilt', 'supported_march', 'standing_hip_abduction', 'standing_hip_extension', 'standing_knee_bend', 'standing_neck_turn'];

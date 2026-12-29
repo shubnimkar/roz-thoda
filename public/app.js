@@ -1,6 +1,8 @@
 import { playbackEcho, countingEcho, withoutPlayback } from './voice-echo.js';
 import { actionsFor, checkedReply, localReply, safetyMeaning } from './replies.js';
-import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment } from './coach.js';
+import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveAt, fitsEquipment, poseAt } from './coach.js';
+import { PAINTED } from './painted.js';
+import { movingParts } from './movement-highlight.js';
 import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
@@ -89,7 +91,14 @@ let byHand = new Set(); // those they only ticked, so a tap may take them back
 const nowSore = (found) => { addSore(found); for (const place of found) reported.add(place); };
 // Remembered places count as limits here, so the plan can say that it rests them
 const easing = () => store.eased === dayOf(new Date()); // a sore place got better today: a light session first, also after a reload
-const makeToday = (instead) => makePlan({ ...limits, tired: limits.tired || easing(), ...Object.fromEntries(sore.map((place) => [SORE_LIMIT[place], true])), ...instead }, { seatedOnly: health.seatedOnly, last: last.moves, pace: store.pace ?? 'regular' });
+// shortcut: ?sample gives only shoulder rolls, the one painted move, for showing people. Remove once all moves are painted
+const sample = new URLSearchParams(location.search).has('sample');
+document.querySelector('main').classList.toggle('sample', sample);
+const planToday = (instead) => makePlan({ ...limits, tired: limits.tired || easing(), ...Object.fromEntries(sore.map((place) => [SORE_LIMIT[place], true])), ...instead }, { seatedOnly: health.seatedOnly, last: last.moves, pace: store.pace ?? 'regular' });
+const makeToday = (instead) => {
+  const plan = planToday(instead);
+  return sample && plan.moves.length && availableMoves(['shoulder_roll']).length ? { ...plan, moves: ['shoulder_roll'], minutes: 1 } : plan; // never past a rest or a sore place
+};
 const saveHealth = (status, ticked, seated) => { store.health = healthRecord(new Date(), status, ticked, seated); health = healthNow(store.health, new Date()); };
 const doctorSaid = (seated) => { saveHealth('ok', health.ticked, seated); show(after); };
 // Back to how it was before Help opened. If today was already a rest day, it still is
@@ -105,6 +114,31 @@ const STANDING = { sit: 0, chair: 'front' };
 const AT_WALL = { sit: 0, wallX: 0, atWall: 1 };
 const NEUTRAL = { exercise: 'shoulder_roll', sit: 0, progress: 0, phase: 0, ready: 0 };
 const idleFigure = () => health.seatedOnly || limits.seated ? SITTING : NEUTRAL;
+// The painted coach in one of four poses of a move.
+const art = (id) => `art/${coach}-${id}.webp`;
+function paint(pose, id = 'shoulder_roll', active = false) {
+  main.classList.add('painted');
+  const image = $('art').querySelector('image');
+  if (image.getAttribute('href') !== art(id)) image.setAttribute('href', art(id));
+  image.setAttribute('x', -542 * pose);
+  $('art').querySelector('.move').style.display = '';
+  $('art').querySelector('.move').style.visibility = active ? 'visible' : 'hidden';
+  $('art').querySelector('.shoulder-arrows').style.display = id === 'shoulder_roll' ? '' : 'none';
+  const parts = movingParts(id, pose);
+  for (const [index, glow] of [...$('art').querySelectorAll('.moving-part')].entries()) {
+    const part = parts[index];
+    glow.style.display = part ? '' : 'none';
+    if (!part) continue;
+    const [cx, cy, rx, ry] = part;
+    for (const [key, value] of Object.entries({ cx, cy, rx, ry })) glow.setAttribute(key, value);
+    glow.style.opacity = [0.28, 0.72, 0.88, 0.58][pose];
+  }
+}
+function drawCoach(body) {
+  if (sample) return paint(0); // no drawn figure in the sample
+  const id = body?.atWall ? 'wall_press_ups' : body?.sit > 0.5 || body?.chair === 'behind' ? 'seated_march' : body?.chair === 'front' ? 'mini_squats' : 'shoulder_roll';
+  paint(0, id);
+}
 const availableMoves = (ids) => allowedMoves(ids, { seatedOnly: health.seatedOnly || limits.seated, sore }).filter((id) => fitsEquipment(id, limits));
 const SCREENS = {
   home: (t) => {
@@ -125,9 +159,9 @@ const SCREENS = {
     return {
       title: t.profile,
       list: [
-        group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, draw({ front: true }, id)))),
+        group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, `<svg viewBox="0 0 542 724" aria-hidden="true"><defs><clipPath id="coach-${id}"><rect width="542" height="724"/></clipPath></defs><image href="art/${id}-shoulder_roll.webp" width="2168" height="724" clip-path="url(#coach-${id})"/></svg>`))),
         group('either', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
-        group('either', t.language, [...document.querySelectorAll('[data-lang]')].map((b) => Object.assign(option('radio', 'lang', b.dataset.lang, b.textContent, b.dataset.lang === lang), { lang: b.dataset.lang }))),
+        group('either', t.language, Object.entries(LANGUAGES).map(([id, language]) => Object.assign(option('radio', 'lang', id, language.label, id === lang), { lang: id }))),
         health.status === 'ok' && panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]),
         sorePlaces && panel(`${t.resting} ${sorePlaces}`, [], !resting() && [t.howNow, askAgain]),
         panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(returnPattern(t)), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
@@ -254,13 +288,15 @@ function show(name) {
   surprise = voiceAction || (shown > 1 && shownAt - tappedAt > 100);
   document.documentElement.lang = lang;
   loadFont(LANGUAGES[lang].font); // Load only the selected script's font.
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  $('lang-select').value = lang;
   $('figure').dataset.coach = coach;
+  put($('who'), COACHES[coach][lang]);
   main.classList.toggle('sunny', sunny);
   main.classList.toggle('no-figure', ['profile', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
   if (figure || (main.classList.contains('no-figure') && name !== 'where')) { // a laptop shows the coach there too, and keeps the move beside "Where does it hurt?"
     $('figure').setAttribute('viewBox', box);
-    $('figure').innerHTML = draw(figure ?? idleFigure(), coach);
+    if (sunny) paint(0); // home and the finish
+    else drawCoach(figure ?? idleFigure());
   }
   put($('title'), title);
   put($('note'), note);
@@ -309,7 +345,7 @@ async function tell(key) {
 // One choice in a list, with a picture if it has one
 function option(type, name, value, text, checked = false, picture = '') {
   const label = document.createElement('label');
-  if (picture) label.innerHTML = `<svg viewBox="70 6 120 224" data-coach="${value}" aria-hidden="true">${picture}</svg>`;
+  if (picture) label.innerHTML = picture;
   label.append(Object.assign(document.createElement('input'), { type, name, value, checked }), text);
   return label;
 }
@@ -462,7 +498,8 @@ function card(id) {
   const item = document.createElement('li');
   const move = buildTimeline([id], () => 0, { at: MOVES[id].at }).segments.find((s) => s.type === 'move');
   const body = bodyAt(move, move.repsAt + (MOVES[id].turns ? move.pace.out : move.pace.rep * 0.3));
-  item.innerHTML = `<svg viewBox="20 -16 220 246" data-coach="${coach}" aria-hidden="true">${draw(body, coach)}</svg>`;
+  item.innerHTML = PAINTED.includes(id) ? `<svg viewBox="0 0 542 724" aria-hidden="true"><defs><clipPath id="pose-${id}"><rect width="542" height="724"/></clipPath></defs><image href="${art(id)}" x="${-542 * poseAt(body)}" width="2168" height="724" clip-path="url(#pose-${id})"/></svg>`
+    : `<svg viewBox="20 -16 220 246" data-coach="${coach}" aria-hidden="true">${draw(body, coach)}</svg>`;
   item.append(heading(id).replace(/-/g, '\u2011')); // no line break inside press-ups
   return item;
 }
@@ -590,7 +627,7 @@ $('list').onchange = ({ target: { name, value } }) => {
   if (name === 'coach') {
     coach = store.coach = value;
     $('figure').dataset.coach = coach; // on a laptop the coach stands beside this choice
-    $('figure').innerHTML = draw(idleFigure(), coach);
+    drawCoach(idleFigure());
     if (!limits.quiet) speakLines(['begin']); // hear the voice
   }
 };
@@ -1835,7 +1872,11 @@ function tick() {
     showEar();
   }
   for (const part of timeline.segments) if (part.id) bars[moves.indexOf(part.id)].style.transform = `scaleX(${partDone(part, t)})`;
-  $('figure').innerHTML = draw({ ...bodyAt(segment, t), breath: Math.sin(t * 1.6) }, coach);
+  const body = bodyAt(segment, t);
+  // The same clock as the voice and the count, so a pause or a stop freezes the pose too. Getting there shows its first pose
+  const painting = moveAt(timeline, segment);
+  if (PAINTED.includes(painting)) paint(segment.type === 'move' ? poseAt(body) : 0, painting, segment.type === 'move');
+  else drawCoach({ ...body, breath: Math.sin(t * 1.6) });
 
   const spoken = timeline.events.findLast((e) => e.t >= segment.start && e.t <= Math.max(0, t) && !/^n\d$/.test(e.key) && e.key !== segment.id)?.key;
   put($('title'), segment.type === 'move' ? heading(segment.id) : say(spoken));
@@ -1852,7 +1893,7 @@ function tick() {
 
 if (navigator.audioSession) navigator.audioSession.type = 'playback'; // plays even with the iPhone's silent switch on
 const setLang = (to) => { if (session && main.dataset.screen === 'moving') pause(); lang = store.lang = to; setMicLanguage(to); show(main.dataset.screen); };
-for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => setLang(b.dataset.lang);
+$('lang-select').onchange = (event) => setLang(event.target.value);
 $('me').onclick = () => { if (session && main.dataset.screen === 'moving') pause(); show('profile'); };
 $('mic-toggle').onclick = toggleMic;
 window.onpopstate = () => {
