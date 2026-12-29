@@ -6,6 +6,7 @@ const SHELL = [
   'movement-highlight.js', 'painted.js', 'planner.js', 'profiles.js', 'replies.js', 'safety.js', 'speech-detector.js', 'speech-gate.js',
   'text.js', 'text-bn-te.js', 'text-gu.js', 'voice-echo.js', 'voice-lengths.js', 'words.js', 'echo.json', 'lines.json',
   'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'privacy.html', 'terms.html', 'legal.css',
+  'welcome.html', 'welcome.css', 'welcome.js',
 ];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));

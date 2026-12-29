@@ -28,3 +28,19 @@ flow('install: iPhone is told how, until it is installed', { ua }, async (p) => 
   await p.until('home');
   eq('not in the installed app', await hint(p), []);
 });
+
+const front = new URL('/', process.env.SITE).href;
+const path = (p) => new URL(p.url()).pathname;
+
+flow('landing: a computer sees it first and can go on to the coach', { size: { width: 1366, height: 768 } }, async (p) => {
+  await p.goto(front); await p.waitForURL('**/welcome.html');
+  await p.locator('#chips button', { hasText: 'Sore knee' }).click();
+  eq('its plan', await p.locator('#moves li').count(), 4);
+  await p.locator('text=Start talking').click(); await p.until('home');
+  eq('stays in the coach', path(p), '/');
+});
+
+flow('landing: a phone goes straight to the coach', {}, async (p) => {
+  await p.goto(front); await p.until('home');
+  eq('not moved', path(p), '/');
+});

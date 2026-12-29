@@ -1,4 +1,7 @@
 // Plain old JavaScript, because it must run where the app itself cannot: a very old browser, or a program file that did not arrive
+// A computer's browser sees the landing page first. Phones, the installed app and any link with a query open the coach
+if (location.pathname === '/' && !location.search && matchMedia('(min-width: 900px) and (pointer: fine)').matches && !matchMedia('(display-mode: standalone)').matches) location.replace('/welcome.html');
+
 (function () {
   function failed() {
     var main = document.querySelector('main');

@@ -7,7 +7,7 @@ import { runAll } from './lib.mjs';
 
 process.env.TZ = 'Asia/Kolkata'; // as in the browser, or the days differ on GitHub
 const PORT = Number(process.env.CHECK_PORT ?? 3347); // another copy of the checks may be running
-process.env.SITE ??= `http://localhost:${PORT}/`;
+process.env.SITE ??= `http://localhost:${PORT}/?app`; // the coach itself: a computer is shown the landing page at /
 const server = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, SARVAM_API_KEY: '', PORT }, stdio: 'ignore' });
 for (let i = 0; i < 300 && !(await fetch(process.env.SITE).catch(() => null)); i++) await new Promise((r) => { setTimeout(r, 100); });
 for (const file of ['before', 'midway', 'safety', 'answers', 'grill', 'catalogue', 'conversation', 'duplex', 'languages', 'install', 'offline']) await import(`./${file}.mjs`);

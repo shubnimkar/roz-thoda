@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A hands-free voice fitness coach in English, Hindi, Marathi, Bengali, Telugu and Gujarati.">
+<title>Roz Thoda: a few minutes of movement that fit your day</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..100,400..800&family=Anek+Devanagari:wdth,wght@75..100,400..800&family=Anek+Bangla:wdth,wght@75..100,400..800&family=Anek+Telugu:wdth,wght@75..100,400..800&family=Anek+Gujarati:wdth,wght@75..100,400..800&display=swap">
+<link rel="stylesheet" href="welcome.css">
+<script src="welcome.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/welcome.html"><img src="icon.svg" alt="">Roz Thoda</a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a><a href="#languages">Languages</a><a href="#safety">Safety</a>
+      <a class="go" href="/?app">Open the app</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1>What's in the way today?</h1>
+        <p class="lead">Roz Thoda is a voice fitness coach. Tell it what is stopping you, and it finds the few minutes of movement that still fit.</p>
+        <fieldset>
+          <legend>Try it. Pick one:</legend>
+          <div class="chips" id="chips"></div>
+        </fieldset>
+        <div class="actions">
+          <a class="go" href="/?app">Start talking</a>
+          <span>Free to use, no account. You can also tap instead of talking.</span>
+        </div>
+      </div>
+      <div class="session" aria-live="polite">
+        <h2 id="title"></h2>
+        <p id="why"></p>
+        <ol id="moves"></ol>
+      </div>
+    </div>
+
+    <section class="band" id="how">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><div class="shot"><img src="shots/home.webp" alt="The start screen of the app"></div><h3>Say what is in the way</h3><p>Speak or tap: no time, office clothes, a sore knee.</p></li>
+        <li><div class="shot"><img src="shots/plan.webp" alt="A four minute plan with a picture of each move"></div><h3>Get a plan that fits</h3><p>See each move and how long it takes before you start.</p></li>
+        <li><div class="shot"><img src="shots/moving.webp" alt="The exercise screen with Stop and Something hurts buttons"></div><h3>Move, and keep talking</h3><p>Say "stop" or "my knee hurts" and the coach reacts.</p></li>
+      </ol>
+    </section>
+
+    <section class="band" id="languages">
+      <h2>Speak your own language</h2>
+      <ul class="tongues">
+        <li lang="en">What's in the way today? <span lang="en">English</span></li>
+        <li lang="hi">आज क्या मुश्किल है? <span lang="en">Hindi</span></li>
+        <li lang="mr">आज काय अडचण आहे? <span lang="en">Marathi</span></li>
+        <li lang="bn">আজ ব্যায়াম করতে কী অসুবিধা হচ্ছে? <span lang="en">Bengali</span></li>
+        <li lang="te">ఈ రోజు వ్యాయామం చేయడానికి ఏ ఇబ్బంది ఉంది? <span lang="en">Telugu</span></li>
+        <li lang="gu">આજે શું અડચણ છે? <span lang="en">Gujarati</span></li>
+      </ul>
+    </section>
+
+    <section class="band two" id="safety">
+      <div>
+        <h2>Know before you start</h2>
+        <p>Roz Thoda is general fitness guidance for adults, not medical advice. It cannot see you, check your form or notice a fall.</p>
+        <p>No doctor or physiotherapist has checked the moves or safety rules yet. It asks about your health before the first session.</p>
+      </div>
+      <div>
+        <h2>Your privacy</h2>
+        <p>No account. Your health answers and recent sessions stay in your browser.</p>
+        <p>If you talk to it, your audio goes through our server to Sarvam AI. Our server does not save or log it. <a href="privacy.html">Read the privacy policy</a>.</p>
+      </div>
+    </section>
+
+    <div class="end">
+      <h2>A little, every day.</h2>
+      <a class="go" href="/?app">Open the app</a>
+    </div>
+  </main>
+
+  <footer><span>Roz Thoda</span><nav aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav></footer>
+</div>
+</body>
+</html>
