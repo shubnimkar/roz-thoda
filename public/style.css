@@ -1,10 +1,10 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f8f6ef, #0b211c);
+  --bg: light-dark(#ffffff, #0b211c);
   --ink: light-dark(#103d32, #eaf4ee);
-  --soft: light-dark(#e5ece2, #1a4038);
-  --line: light-dark(#9cb6a6, #4d7568);
-  --card: light-dark(#fffefa, #183c32);
+  --soft: light-dark(#f3f5f3, #1a4038);
+  --line: light-dark(#d5ddd9, #4d7568);
+  --card: light-dark(#ffffff, #183c32);
   --far: light-dark(#4b7467, #9dbfb1);
   --skin: #b97a52;
   --skin-far: #9c6240;
@@ -71,6 +71,12 @@ main:not([data-screen=moving], [data-screen=paused]) #prog { display: none; }
 /* The start and the finish: calm, with a dark green bar on top */
 main.sunny { --field: var(--bg); }
 .sunny > header { color-scheme: dark; background: var(--strip); color: var(--ink); padding-bottom: 8px; }
+/* In light mode the bar is white, with green writing */
+@media (prefers-color-scheme: light) {
+  .sunny > header { color-scheme: light; background: var(--bg); color: var(--ink); border-bottom: 1px solid var(--line); }
+  .sunny #me { background: var(--soft); }
+  .sunny .lang-control select { border-color: var(--line); }
+}
 .sunny > .words { order: -1; padding-block: 14px 0; }
 .sunny > header { order: -2; }
 .sunny h1 { font-size: clamp(36px, 12.5vw, 52px); line-height: .98; font-stretch: 80%; }
