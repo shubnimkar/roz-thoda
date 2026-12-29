@@ -36,8 +36,27 @@ export function switchProfile(storage, id) {
   forget(storage, id); // only now: the active profile lives in the live keys alone, so "Forget everything" clears all of it
   return true;
 }
+// The name to greet them by: none while the first profile still has its stand-in name
+export function userName(storage) {
+  try {
+    const { id, name } = activeProfile(storage);
+    return id === DEFAULT.id && name === DEFAULT.name ? '' : name;
+  } catch { return ''; } // storage is blocked: the app still works, without a name
+}
+const clean = (name) => String(name ?? '').trim().slice(0, 40);
+export function renameProfile(storage, id, name) {
+  const label = clean(name);
+  const all = profiles(storage);
+  if (!label || !all.some((p) => p.id === id)) return false;
+  storage.setItem('profiles', JSON.stringify(all.map((p) => (p.id === id ? { id, name: label } : p))));
+  return true;
+}
+// For "Forget everything": the first profile cannot be removed, so its name has to be forgotten. Never someone else's
+export function forgetName(storage) {
+  try { if (activeProfile(storage).id === DEFAULT.id) renameProfile(storage, DEFAULT.id, DEFAULT.name); } catch { /* blocked storage holds no name */ }
+}
 export function createProfile(storage, name) {
-  const label = String(name ?? '').trim().slice(0, 40);
+  const label = clean(name);
   if (!label) return null;
   const all = profiles(storage);
   const id = crypto.randomUUID();

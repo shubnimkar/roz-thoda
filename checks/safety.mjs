@@ -46,7 +46,7 @@ flow('13 health answers survive a new language', {}, async (p) => {
   await p.locator('#actions button').last().click(); await p.until('home'); await p.waitForTimeout(600); tell('   ', await p.evaluate(() => document.querySelector('#actions').textContent));
 });
 flow('14 leaving the health question starts it fresh', {}, async (p) => {
-  await p.health(); await p.waitForTimeout(600); await p.locator('#list label').first().click(); await p.locator('#actions button').nth(1).click(); await p.until('profile'); await p.waitForTimeout(600); await p.locator('.panel button').first().click(); await p.until('health'); eq('empty', [await p.locator('#list :checked').count(), await p.locator('#actions button').first().textContent()], [0, 'None of these']);
+  await p.health(); await p.waitForTimeout(600); await p.locator('#list label').first().click(); await p.locator('#actions button').nth(1).click(); await p.until('profile'); await p.waitForTimeout(600); await p.locator('.panel.health button').click(); await p.until('health'); eq('empty', [await p.locator('#list :checked').count(), await p.locator('#actions button').first().textContent()], [0, 'None of these']);
 });
 flow('16 a reload in the middle keeps what was done', {}, async (p) => {
   await go(p); await p.waitForFunction(() => /^[2-9]/.test(document.querySelector('#count').textContent), null, { timeout: 60000 }); const first = await p.title(); await p.reload(); await p.waitForTimeout(600);
@@ -72,7 +72,7 @@ flow('23 profile keeps coach and pace, and shows no false day', { last: { day: d
 });
 flow('24 forget everything keeps what rests today', { last: { day: day(0), moves: ['neck_turn'], sore: [{ place: 'arm', part: 'arm' }] } }, async (p) => {
   await p.profile(); await p.locator('.panel button', { hasText: 'Forget everything' }).click(); await p.until('forget'); await p.press(0); await p.until('home'); eq('gone', await p.evaluate(() => [localStorage.health, localStorage.coach, localStorage.pace].map((x) => x ?? null)), [null, null, null]);
-  const l = await last(p); eq('arm rests until tomorrow', [l.moves, l.sore], [[], [{ place: 'arm', part: 'arm', once: true }]]); await p.reload(); await p.waitForTimeout(600); eq('after a reload', await note(p), 'Resting: Arm'); await p.press(1); await p.until('health');
+  const l = await last(p); eq('arm rests until tomorrow', [l.moves, l.sore], [[], [{ place: 'arm', part: 'arm', once: true }]]); await p.reload(); await p.waitForTimeout(600); eq('after a reload', await note(p), 'Resting: Arm'); await p.press(1); await p.until('name'); await p.locator('#list .name').fill('Asha'); await p.locator('#list .name').press('Enter'); await p.until('health');
 });
 flow('25 sore is only cleared by the question', { last: { day: day(0), moves: [], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => {
   await p.profile(); await p.locator('.panel button', { hasText: 'How is it now?' }).click(); await p.until('check'); await p.press(1); await p.until('followup'); eq('kept until answered', (await last(p)).sore.length, 1); await p.press(1); await p.until('ask'); eq('still sore', (await last(p)).sore.length, 1);

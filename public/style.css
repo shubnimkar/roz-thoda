@@ -56,7 +56,7 @@ main:not(.no-figure, .sunny) > .words, main:not(.no-figure) > #list, .foot { bac
 #figure, #art { display: block; flex: 1 1 0; min-height: 0; width: 100%; }
 #art, .painted #figure { display: none; }
 .painted #art { display: block; }
-#who { display: none; }
+#who { display: none; flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #art .halo { fill: var(--soft); }
 :is([data-screen=moving], [data-screen=paused]) #art .halo { fill: color-mix(in srgb, var(--soft), var(--line) 18%); }
 #art .move { display: none; mix-blend-mode: normal; }
@@ -161,6 +161,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 #list :is(.either, .coaches) label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .panel { display: grid; gap: 6px; padding: 14px; border-radius: 16px; background: var(--soft); } .panel button { justify-self: start; min-height: 48px; padding: 6px 16px; border-radius: 14px; background: var(--bg); margin-top: 4px; }
 #why-locked { flex-basis: 100%; }
+#list input.name { width: 100%; height: auto; min-height: 56px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 22px; }
 #list .coaches { grid-template-columns: 1fr 1fr; } #list .coaches legend { position: absolute; clip-path: inset(50%); }
 #list .coaches label { flex-direction: column; padding: 8px; font-weight: 700; } #list .coaches svg { flex: none; height: 160px; width: 100%; }
 #list .coaches label:has(:checked) { outline: 3px solid var(--ink); }
@@ -356,6 +357,18 @@ header > span:first-child { font-size: 19px; font-weight: 800; letter-spacing: -
 #list .coaches label:has(:checked) { background: var(--soft); }
 #list .coaches svg { height: 180px; }
 #list .coaches image { image-rendering: auto; }
+/* The profile: a card for each thing, with room between them */
+[data-screen=profile] #list { gap: 16px; }
+[data-screen=profile] #list .panel { gap: 10px; }
+[data-screen=profile] #list .panel h2 { overflow-wrap: anywhere; }
+[data-screen=profile] #list fieldset { margin: 6px 0 0; }
+[data-screen=profile] #list :is(.coaches, .either) label { border: 1px solid var(--line); }
+[data-screen=profile] #list .either:has([name=person]) { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); }
+[data-screen=profile] #list .either:has([name=lang]) legend { position: absolute; clip-path: inset(50%); }
+.panel .todo { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 599px) { [data-screen=profile] #list .todo button { flex: 1 1 100%; } }
+@media (min-width: 900px) and (min-height: 460px) { [data-screen=profile] #list .coaches svg { height: 110px; } }
+@media (orientation: landscape) and (width < 900px) and (max-height: 520px) { [data-screen=profile] #list .coaches svg { height: 96px; } }
 [data-screen=plan] #list ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 [data-screen=plan] #list ol li { background: var(--card); border: 1px solid color-mix(in srgb, var(--line), transparent 45%); border-radius: 18px; padding: 10px; font-size: 18px; font-weight: 750; }
 [data-screen=plan] #list ol svg { height: clamp(104px, 29vw, 136px); }
