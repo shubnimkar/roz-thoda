@@ -4,7 +4,8 @@ import { MOVES, PACES, buildTimeline, segmentAt, bodyAt, carryOn, countAt, moveA
 import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
-import { better, dayOf, parse, recall, record, store } from './memory.js';
+import { better, dayOf, noteSession, noteVisit, parse, recall, record, returnPattern as visitPattern, store } from './memory.js';
+import { activeProfile, createProfile, profiles, removeProfile, switchProfile } from './profiles.js';
 import { startMic, stopMic, wakeMic, setMicReference, setMicLanguage, hasMicCapture } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
@@ -110,7 +111,7 @@ const SCREENS = {
     remember();
     const help = [t.getHelp, () => show('help'), 'soft'];
     const rested = resting();
-    if (rested) return { figure: SITTING, title: heading('rest_day'), note: t.restNote, buttons: [help, !rested.serious && [t.mistake, () => { delete store.rest; show('check'); }, 'quiet']] };
+    if (rested) return { figure: SITTING, title: heading('rest_day'), note: `${t.restNote}${rested.serious ? `\n${t.restUntil} ${new Date(parse(store.rest).until).toLocaleString(lang)}` : ''}`, buttons: [help, !rested.serious && [t.mistake, () => { delete store.rest; show('check'); }, 'quiet']] };
     if (!allowedMoves(Object.keys(MOVES), { seatedOnly: health.seatedOnly, sore }).length) return { figure: SITTING, title: heading('rest_day'), note: t.soreNote, buttons: [help, [t.howNow, askAgain, 'quiet']] };
     return {
       figure: idleFigure(), sunny: true, title: say('ask'), note: greeting(t), list: [last.moves.length && lastTime(t), items('ul', [sameBubble(t), ...(t.says.match(/“[^”]+”/g) ?? []).map(bubble)].filter(Boolean).slice(0, 3))].filter(Boolean),
@@ -129,7 +130,12 @@ const SCREENS = {
         group('either', t.language, [...document.querySelectorAll('[data-lang]')].map((b) => Object.assign(option('radio', 'lang', b.dataset.lang, b.textContent, b.dataset.lang === lang), { lang: b.dataset.lang }))),
         health.status === 'ok' && panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]),
         sorePlaces && panel(`${t.resting} ${sorePlaces}`, [], !resting() && [t.howNow, askAgain]),
-        panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
+        panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(returnPattern(t)), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
+        panel(t.recentSessions, recentSessions(t).map(para)),
+        panel(`${t.currentProfile}: ${activeProfile(localStorage).name}`, [para(t.profileDevice)]),
+        group('either', t.switchProfile, profiles(localStorage).map((person) => option('radio', 'person', person.id, person.name, person.id === activeProfile(localStorage).id))),
+        panel(t.manageProfiles, [], [t.addProfile, addPerson]),
+        activeProfile(localStorage).id !== 'default' && panel(t.removeProfile, [], [t.removeProfile, removePerson]),
       ].filter(Boolean),
       buttons: [[t.back, () => show('home')]],
     };
@@ -191,7 +197,7 @@ const SCREENS = {
   dizzy: (t) => ({ figure: SITTING, title: say('sit_or_lie'), note: t.dizzyNote, speak: ['sit_or_lie'], buttons: [[t.getHelp, () => show('help'), 'stop'], [t.okay, () => show('home'), 'soft'], [t.mistake, byMistake, 'quiet']] }),
   // Something hurts that no move can rest, such as the head
   rest: (t) => ({ figure: SITTING, title: heading('rest_day'), note: `${say('sit_or_lie')}\n${t.restNote}\n${t.helpNow}`, speak: ['sit_or_lie', 'rest_day'], buttons: [[t.okay, () => show('home')], [t.getHelp, () => show('help'), 'soft']] }),
-  done: (t) => ({ figure: { front: true }, box: '60 0 140 222', sunny: true, title: moved.size ? say('done') : heading('rest_day'), note: moved.size ? t.tomorrow : '', list: summary(t), buttons: [[t.okay, () => show('home')]] }),
+  done: (t) => ({ figure: { front: true }, box: '60 0 140 222', sunny: true, title: moved.size ? say('done') : heading('rest_day'), note: moved.size ? t.seeNext : '', list: summary(t), buttons: [[t.okay, () => show('home')]] }),
   broken: (t) => ({ title: t.broken, note: t.brokenNote, buttons: [[t.tryAgain, () => location.reload()]] }),
 };
 
@@ -331,7 +337,13 @@ function greeting(t) {
   const [first] = last.sore;
   if (first && last.when === 'today') return `${t.resting} ${last.sore.map(({ part }) => t.parts[part]).join(', ')}`;
   if (first) return say(`${last.when === 'yesterday' ? 'yesterday' : 'last'}_${first.part}`).match(/^[^.।]+[.।]/)[0]; // "Yesterday we rested your knee." without the question
-  return last.moved === 'today' ? t.doneToday : '';
+  if (last.moved === 'today') return t.doneToday;
+  return recentSessions(t).length ? t.welcomeBack : '';
+}
+function recentSessions(t) {
+  const saved = parse(store.sessions);
+  if (!Array.isArray(saved)) return [];
+  return saved.filter((s) => Number.isFinite(s?.at) && Array.isArray(s?.moves) && s.at <= Date.now()).slice(-3).reverse().map((s) => `${new Date(s.at).toLocaleDateString(lang)}: ${s.moves.filter((id) => Object.hasOwn(MOVES, id)).map(heading).join(', ')}`).filter((s) => !s.endsWith(': '));
 }
 
 function lastTime(t) {
@@ -556,6 +568,11 @@ const call112 = () => {
 const ticked = () => [...$('list').querySelectorAll(':checked')].map((box) => box.value);
 $('list').onchange = ({ target: { name, value } }) => {
   clearTimeout(nudge);
+  if (name === 'person') {
+    if (session) endSession('profile');
+    if (switchProfile(localStorage, value)) location.reload();
+    return;
+  }
   if (name === 'health') $('actions').firstChild.textContent = ticked().length ? TEXT[lang].next : TEXT[lang].none;
   if (name === 'pace') pace = store.pace = value;
   if (name === 'lang') setLang(value);
@@ -776,6 +793,13 @@ function remember() {
   last.moves = last.moves.filter((id) => Object.hasOwn(MOVES, id));
   if (last.when === 'today') remind();
 }
+function returnPattern(t) {
+  const days = visitPattern(store.visits);
+  if (days === null) return t.returnLearning;
+  if (days <= 1.5) return t.returnDaily;
+  if (days <= 3.5) return t.returnFewDays;
+  return t.returnWeekly;
+}
 function remind() {
   addSore(last.sore.map(({ place }) => place));
   knee ||= last.sore.some(({ part }) => part === 'knee');
@@ -791,7 +815,7 @@ function askAgain() {
 function forgetAll() {
   const places = [...new Set([...sore, ...last.sore.map(({ place }) => place)])];
   const kept = places.length && record(new Date(), { moves: [], places, knee: knee || last.sore.some(({ part }) => part === 'knee'), once: places });
-  for (const key of ['last', 'way', 'health', 'coach', 'pace', 'lang', 'eased']) delete store[key];
+  for (const key of ['last', 'way', 'health', 'coach', 'pace', 'lang', 'eased', 'visits', 'sessions']) delete store[key];
   if (!resting()) delete store.rest;
   if (kept) store.last = kept;
   health = healthNow(null, new Date());
@@ -799,6 +823,18 @@ function forgetAll() {
   pace = 'regular';
   show('home');
 }
+
+function addPerson() {
+  const name = prompt(TEXT[lang].profileName);
+  if (name && createProfile(localStorage, name)) location.reload();
+}
+function removePerson() {
+  if (!confirm(TEXT[lang].removeProfileConfirm)) return;
+  if (removeProfile(localStorage, activeProfile(localStorage).id)) location.reload();
+}
+
+// Count one visit when this page is opened, not every navigation back home.
+store.visits = noteVisit(store.visits, new Date());
 
 // The safety question is good for two hours (ours), also past midnight. After that, or on a new day, it is asked again
 const GOOD_FOR = 2 * 36e5;
@@ -1722,6 +1758,7 @@ function endSession(screen) {
   wakeLock?.release();
   wakeLock = null;
   saveLast();
+  if (moved.size) store.sessions = noteSession(store.sessions, new Date(), [...moved]);
   show(screen);
 }
 

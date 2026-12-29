@@ -71,7 +71,7 @@ flow('23 profile keeps coach and pace, and shows no false day', { last: { day: d
   await p.locator('input[value=hi]').check({ force: true }); await p.waitForTimeout(600); eq('Hindi, still here', [await p.title(), await p.screen()], ['प्रोफ़ाइल', 'profile']); await p.press(0); await p.until('home');
 });
 flow('24 forget everything keeps what rests today', { last: { day: day(0), moves: ['neck_turn'], sore: [{ place: 'arm', part: 'arm' }] } }, async (p) => {
-  await p.profile(); await p.locator('.panel button').last().click(); await p.until('forget'); await p.press(0); await p.until('home'); eq('gone', await p.evaluate(() => [localStorage.health, localStorage.coach, localStorage.pace].map((x) => x ?? null)), [null, null, null]);
+  await p.profile(); await p.locator('.panel button', { hasText: 'Forget everything' }).click(); await p.until('forget'); await p.press(0); await p.until('home'); eq('gone', await p.evaluate(() => [localStorage.health, localStorage.coach, localStorage.pace].map((x) => x ?? null)), [null, null, null]);
   const l = await last(p); eq('arm rests until tomorrow', [l.moves, l.sore], [[], [{ place: 'arm', part: 'arm', once: true }]]); await p.reload(); await p.waitForTimeout(600); eq('after a reload', await note(p), 'Resting: Arm'); await p.press(1); await p.until('health');
 });
 flow('25 sore is only cleared by the question', { last: { day: day(0), moves: [], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => {
@@ -106,7 +106,7 @@ flow('32 chest pain in the profile cannot be stepped around', {}, async (p) => {
   await tapText(p, 'without the mic'); await p.until('ask'); await p.press(0); await p.until('plan');
   eq('seated only', await safePlan(p, { seatedOnly: true }), true);
 });
-flow('33 forget keeps a sore part from yesterday too', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.profile(); await p.locator('.panel button').last().click(); await p.until('forget'); await p.press(0); await p.until('home'); const l = await last(p); eq('knee', [l.day, l.sore], [day(0), [{ place: 'leg', part: 'knee', once: true }]]); });
+flow('33 forget keeps a sore part from yesterday too', { last: { day: day(1), moves: ['neck_turn'], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => { await p.profile(); await p.locator('.panel button', { hasText: 'Forget everything' }).click(); await p.until('forget'); await p.press(0); await p.until('home'); const l = await last(p); eq('knee', [l.day, l.sore], [day(0), [{ place: 'leg', part: 'knee', once: true }]]); });
 flow('34 pain and danger said while a tap waits', { plan: () => ({ ...L({ tired: true }, { tired: 'tired' }), delay: 900 }) }, async (p) => { await toAsk(p); await p.hear('I am tired'); await p.press(0); await p.waitForTimeout(300); await p.hear('very tired'); await p.waitForTimeout(1000); await p.hear('my head hurts'); await p.waitForTimeout(1300); eq('rest', await resting(p), true); });
 flow('35 half of "help me", a tap and no server', { noisy: true, plan: () => ({ status: 503, limits: {} }) }, async (p) => { await toAsk(p); await p.hear('help me', false); await p.press(0); await p.until('help', 1500); });
 flow('36 a sore part said is kept when they go back at once', {}, async (p) => { await toAsk(p); await p.hear('my knee hurts'); await p.press(1); await p.until('home'); eq('saved', (await last(p)).sore, [{ place: 'leg', part: 'knee' }]); });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { better, dayOf, parse, recall, record, store } from '../public/memory.js';
+import { better, dayOf, noteVisit, parse, recall, record, returnPattern, store } from '../public/memory.js';
 
 const at = (...parts) => new Date(...parts); // local time, months from 0
 const knee = (when) => record(when, { moves: ['neck_turn'], places: ['leg', 'neck'], knee: true });
@@ -8,6 +8,16 @@ const knee = (when) => record(when, { moves: ['neck_turn'], places: ['leg', 'nec
 test('the day is the local day, also just before and after midnight', () => {
   assert.equal(dayOf(at(2026, 0, 5, 0, 0)), '2026-01-05');
   assert.equal(dayOf(at(2026, 11, 31, 23, 59)), '2026-12-31');
+});
+
+test('return history counts visits, ignores same-day reopening, and needs multiple gaps', () => {
+  const start = at(2026, 0, 1).getTime();
+  let saved = noteVisit(undefined, new Date(start));
+  saved = noteVisit(saved, new Date(start + 1000));
+  assert.equal(returnPattern(saved, new Date(start + 864e5)), null);
+  saved = noteVisit(saved, new Date(start + 864e5));
+  saved = noteVisit(saved, new Date(start + 3 * 864e5));
+  assert.equal(returnPattern(saved, new Date(start + 3 * 864e5)), 1.5);
 });
 
 test('two minutes later can be yesterday', () => {
