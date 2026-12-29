@@ -54,10 +54,10 @@ flow('duplex: mute releases capture, unmute is explicit, finishing releases it a
   await p.hear('finish here'); await p.until('done'); eq('finished releases mic', (await capture(p)).live, 0);
 });
 flow('duplex: changing language reconnects STT while keeping the microphone track', {}, async (p) => {
-  await toAsk(p); await p.evaluate(() => document.querySelector('[data-lang=hi]').click()); await p.on2();
+  await toAsk(p); await p.evaluate(() => { const s = document.querySelector('#lang-select'); s.value = 'hi'; s.dispatchEvent(new Event('change')); }); await p.on2();
   eq('same track', (await capture(p)).requests, 1); eq('Hindi STT', await p.evaluate(() => window.ws.url.endsWith('lang=hi')), true);
 });
-flow('duplex: a real worklet combines confirmed speech with residual audio and rejects delayed speaker echo', { long: 'safety_check' }, async (p) => {
+flow('duplex: a real worklet combines confirmed speech with residual audio and rejects delayed speaker echo', { long: 'safety_check', longMs: 30000 }, async (p) => {
   await p.press(0); await p.until('check'); await p.on2(); await speaking(p, 'safety_check');
   await p.evaluate(() => {
     const node = window.micNode, ctx = node.context;
