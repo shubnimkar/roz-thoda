@@ -56,7 +56,7 @@ main:not(.no-figure, .sunny) > .words, main:not(.no-figure) > #list, .foot { bac
 #figure, #art { display: block; flex: 1 1 0; min-height: 0; width: 100%; }
 #art, .painted #figure { display: none; }
 .painted #art { display: block; }
-#who { display: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#who { display: none; flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #art .halo { fill: var(--soft); }
 :is([data-screen=moving], [data-screen=paused]) #art .halo { fill: color-mix(in srgb, var(--soft), var(--line) 18%); }
 #art .move { display: none; mix-blend-mode: normal; }
@@ -340,7 +340,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 .mic-toggle { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 10px; margin-left: auto; background: transparent; color: inherit; border-radius: 12px; }
 
 /* Shared finish for the painted coach screens. */
-header > span:first-child { flex: none; font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
+header > span:first-child { font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
 #me { border: 1px solid color-mix(in srgb, var(--line), transparent 45%); }
 .sunny[data-screen=home] #stage { background: radial-gradient(circle at 52% 70%, var(--soft) 0 31%, transparent 31.5%); }
 .sunny[data-screen=home] #art .halo { opacity: .7; }
