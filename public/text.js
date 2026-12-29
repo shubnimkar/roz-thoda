@@ -26,7 +26,7 @@ export const TEXT = {
     space: 'Choose a clear space where you feel steady. Equipment depends on your session.',
     chair: 'Sit on a sturdy chair with no wheels and no arms.',
     setup: 'Choose your coach', pace: 'Pace', paces: { regular: 'Regular', gentle: 'Gentle: slower, and fewer times' }, slower: 'Make it slower',
-    start: 'Start', startQuiet: 'Start without sound', changed: 'My health has changed',
+    start: 'Start', startQuiet: 'Start without sound', install: 'Install app', installIos: 'To install: tap <b>Share</b>, then <b>Add to Home Screen</b>.', changed: 'My health has changed',
     healthTitle: 'Before you start',
     healthNote: "For adults. This app can't see you or tell if you fall. Does any of this apply to you?",
     health: {
@@ -77,7 +77,7 @@ export const TEXT = {
     space: 'ऐसी ख़ाली जगह चुनिए जहाँ आप स्थिर रह सकें। सामान आपके सत्र पर निर्भर है।',
     chair: 'बिना पहियों और बिना हत्थों वाली मज़बूत कुर्सी पर बैठिए।',
     setup: 'अपना कोच चुनिए', pace: 'रफ़्तार', paces: { regular: 'सामान्य', gentle: 'आराम से: धीमी, और कम बार' }, slower: 'रफ़्तार धीमी करें',
-    start: 'शुरू करें', startQuiet: 'बिना आवाज़ के शुरू करें', changed: 'मेरी सेहत में बदलाव आया है',
+    start: 'शुरू करें', startQuiet: 'बिना आवाज़ के शुरू करें', install: 'ऐप इंस्टॉल करें', installIos: 'इंस्टॉल करने के लिए <b>Share</b> दबाएँ, फिर <b>Add to Home Screen</b> चुनें।', changed: 'मेरी सेहत में बदलाव आया है',
     healthTitle: 'शुरू करने से पहले',
     healthNote: 'यह ऐप वयस्कों के लिए है। यह आपको देख नहीं सकता, और आप गिर जाएँ तो इसे पता नहीं चलेगा। क्या इनमें से कुछ आप पर लागू होता है?',
     health: {
@@ -128,7 +128,7 @@ export const TEXT = {
     space: 'स्थिर राहता येईल अशी मोकळी जागा निवडा. साधनं तुमच्या सत्रावर अवलंबून आहेत.',
     chair: 'चाकं आणि हात नसलेल्या मजबूत खुर्चीवर बसा.',
     setup: 'तुमचा कोच निवडा', pace: 'वेग', paces: { regular: 'नेहमीचा', gentle: 'आरामात: सावकाश, आणि कमी वेळा' }, slower: 'वेग कमी करा',
-    start: 'सुरू करा', startQuiet: 'आवाजाशिवाय सुरू करा', changed: 'माझ्या तब्येतीत बदल झाला आहे',
+    start: 'सुरू करा', startQuiet: 'आवाजाशिवाय सुरू करा', install: 'ॲप इन्स्टॉल करा', installIos: 'इन्स्टॉल करण्यासाठी <b>Share</b> दाबा, मग <b>Add to Home Screen</b> निवडा.', changed: 'माझ्या तब्येतीत बदल झाला आहे',
     healthTitle: 'सुरू करण्याआधी',
     healthNote: 'हे ॲप प्रौढांसाठी आहे. ते तुम्हाला पाहू शकत नाही, आणि तुम्ही पडलात तर त्याला कळणार नाही. यातलं काही तुम्हाला लागू होतं का?',
     health: {

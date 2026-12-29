@@ -116,6 +116,9 @@ const NEUTRAL = { exercise: 'shoulder_roll', sit: 0, progress: 0, phase: 0, read
 const idleFigure = () => health.seatedOnly || limits.seated ? SITTING : NEUTRAL;
 // The painted coach in one of four poses of a move.
 const art = (id) => `art/${coach}-${id}.webp`;
+// An offline plan can have a move not seen yet, so all of this coach's pictures are kept for the service worker
+const keepArt = () => globalThis.caches?.open('roz-thoda').then((c) => PAINTED.forEach((id) => c.match(art(id)).then((had) => had || c.add(art(id))).catch(() => {}))).catch(() => {});
+keepArt();
 function paint(pose, id = 'shoulder_roll', active = false) {
   main.classList.add('painted');
   const image = $('art').querySelector('image');
@@ -325,6 +328,7 @@ function show(name) {
   showEar();
   $('list').replaceChildren(...list);
   setButtons(buttons);
+  offerInstall();
   if (['ask', 'plan'].includes(name)) showChoices();
   window.scrollTo(0, 0);
 
@@ -336,6 +340,27 @@ function show(name) {
   openMic();
   afterSpeaking(name, speakLines(limits.quiet ? speak.filter((key) => ALWAYS_SPOKEN.includes(key)) : speak));
 }
+
+// On the everyday home screen only: a button where the browser can install, words on an iPhone, which cannot be asked to
+function offerInstall() {
+  const actions = $('actions');
+  actions.querySelector('.install, .install-hint')?.remove();
+  if (main.dataset.screen !== 'home' || !actions.querySelector('.talk')) return;
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return;
+  if (window.installOffer) {
+    const install = button([TEXT[lang].install, () => {
+      window.installOffer.prompt();
+      window.installOffer = null; // an offer works only once
+      offerInstall();
+    }, 'quiet']);
+    install.classList.add('install');
+    actions.append(install);
+  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    actions.append(Object.assign(document.createElement('p'), { className: 'install-hint', innerHTML: TEXT[lang].installIos }));
+  }
+}
+addEventListener('installoffer', offerInstall);
+addEventListener('appinstalled', () => { window.installOffer = null; offerInstall(); });
 
 function setButtons(buttons) {
   $('actions').replaceChildren(...buttons.filter(Boolean).map(button));
@@ -649,6 +674,7 @@ $('list').onchange = ({ target: { name, value } }) => {
   }
   if (name === 'coach') {
     coach = store.coach = value;
+    keepArt();
     $('figure').dataset.coach = coach; // on a laptop the coach stands beside this choice
     drawCoach(idleFigure());
     if (!limits.quiet) speakLines(['begin']); // hear the voice
