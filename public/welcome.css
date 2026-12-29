@@ -1,0 +1,54 @@
+:root { --ink: #103d32; --night: #0b211c; --paper: #fff; --mist: #f3f5f3; --line: #d5ddd9; --soft: #4b6a5f; --marigold: #f4b137; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 19px/1.5 "Anek Latin", "Anek Devanagari", "Anek Bangla", "Anek Telugu", "Anek Gujarati", sans-serif; color: var(--ink); background: var(--paper); }
+a { color: inherit; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+.wrap { max-width: 1160px; margin: auto; padding-inline: 40px; }
+h1, h2 { font-stretch: 80%; font-weight: 800; line-height: 1.02; text-wrap: balance; }
+h1 { font-size: clamp(52px, 5.6vw, 76px); }
+h2 { font-size: 48px; margin-bottom: 28px; }
+h3 { font-size: 23px; line-height: 1.2; margin-bottom: 6px; }
+p { text-wrap: pretty; max-width: 62ch; }
+header { display: flex; align-items: center; justify-content: space-between; height: 80px; }
+.brand { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 23px; text-decoration: none; }
+.brand img { width: 32px; height: 32px; }
+nav { display: flex; gap: 32px; align-items: center; font-weight: 600; font-size: 17px; }
+nav a { text-decoration: none; }
+.go { display: inline-block; background: var(--ink); color: var(--paper); text-decoration: none; font-weight: 700; border-radius: 14px; padding: 12px 22px; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-top: 24px; align-items: center; }
+.lead { font-size: 22px; margin-top: 18px; max-width: 34em; }
+fieldset { border: 0; margin-top: 30px; }
+legend { font-weight: 700; margin-bottom: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { font: inherit; font-size: 18px; font-weight: 600; color: inherit; background: var(--paper); border: 1.5px solid var(--line); border-radius: 30px; padding: 9px 14px; cursor: pointer; }
+.chips button[aria-pressed=true] { background: var(--marigold); border-color: var(--marigold); }
+.actions { display: flex; gap: 24px; align-items: center; margin-top: 32px; }
+.actions .go { font-size: 21px; padding: 17px 30px; flex: none; white-space: nowrap; }
+.pose { aspect-ratio: 542 / 724; background: 0 0 / 400% 100% no-repeat; }
+
+.session { background: var(--mist); border-radius: 28px; padding: 26px; align-self: stretch; min-height: 540px; }
+.session h2 { font-size: 34px; margin: 0; }
+.session p { color: var(--soft); font-size: 17px; }
+.session ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.session li { background: var(--paper); border-radius: 16px; padding: 14px 8px; text-align: center; font-size: 16px; font-weight: 700; line-height: 1.2; }
+.session .pose { height: 160px; margin: 0 auto 8px; }
+
+section.band { padding-block: 96px 0; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; }
+.steps h3::before { content: counter(s) ". "; }
+.shot { background: var(--mist); border-radius: 24px; padding: 28px 28px 0; height: 420px; overflow: hidden; margin-bottom: 22px; }
+.shot img { display: block; width: 100%; border-radius: 16px 16px 0 0; }
+.tongues { list-style: none; border-top: 1.5px solid var(--line); }
+.tongues li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 18px 0; border-bottom: 1.5px solid var(--line); font-size: 40px; font-weight: 700; font-stretch: 80%; line-height: 1.3; }
+.tongues span { font-size: 17px; font-weight: 400; color: var(--soft); font-stretch: 100%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; }
+.two h2 { font-size: 36px; margin-bottom: 14px; }
+.two p + p { margin-top: 12px; }
+.end { background: var(--mist); border-radius: 28px; margin-top: 96px; padding: 56px; display: flex; justify-content: space-between; align-items: center; gap: 32px; }
+.end h2 { margin: 0; }
+footer { display: flex; justify-content: space-between; padding-block: 36px; font-size: 16px; color: var(--soft); }
+footer nav { font-size: 16px; font-weight: 400; }
+/* Desktop only: phones and the installed app never get this page */
+@media (max-width: 899px) { .wrap { min-width: 900px; } }

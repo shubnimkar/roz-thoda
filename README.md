@@ -29,6 +29,7 @@ Allow the microphone to talk to it, or tap instead.
 - **Takes pain seriously.** "My knee hurts" stops the move and rests that leg. "चक्कर आ रहा है" ends the session.
 - **Remembers a little.** It asks your name once and shows it on screen, shows what is resting and asks about a sore part before choosing again. Shared devices can keep separate local profiles.
 - **Installs like an app.** Where the browser supports it there is an Install button, and iPhone shows how to add it from Share. After a first visit it opens without internet; listening and planning from your words still need the server, and pictures and voice clips are kept only once fetched.
+- **Has a front page on computers.** A desktop browser opens [welcome.html](public/welcome.html) first; phones and the installed app go straight to the coach, and `/?app` always does.
 - **Works your way.** Six languages, two coaches, two paces, with or without sound. The main choices have buttons, so it also works without a microphone.
 
 ## Project status

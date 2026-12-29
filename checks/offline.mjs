@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { flow, eq } from './lib.mjs';
 
-const PORT = 3348;
+const PORT = Number(process.env.CHECK_PORT ?? 3347) + 1;
 const site = `http://localhost:${PORT}/`;
 
 flow('offline: opens, and plays a kept voice line, with the server gone', { site, noisy: true }, async (p) => {
