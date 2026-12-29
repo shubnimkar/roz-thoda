@@ -11,6 +11,13 @@ const safePlan = async (p, options) => {
 };
 
 const asksWhere = (p) => p.waitForFunction(() => document.querySelector('main').dataset.status === 'whereSore' && window.ws, null, { timeout: 7000 });
+flow('a name is asked once, before the first session', { noName: true }, async (p) => {
+  await p.press(1); await p.until('name');
+  await p.press(0); eq('empty is not accepted', await p.screen(), 'name');
+  await p.locator('#list .name').fill('  Asha '); await p.locator('#list .name').press('Enter'); await p.until('check');
+  eq('saved', await p.evaluate(() => JSON.parse(localStorage.profiles)[0].name), 'Asha');
+  eq('in the top bar', await p.locator('#who').textContent(), 'Asha');
+});
 flow('profiles keep separate health and rest memory', {}, async (p) => {
   await p.profile();
   const original = await p.evaluate(() => localStorage.health);
