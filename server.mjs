@@ -7,7 +7,7 @@ import { addListening } from './listen.mjs';
 import { planning } from './plan.mjs';
 
 const ROOT = fileURLToPath(new URL('./public/', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.webp': 'image/webp' };
 const PORT = process.env.PORT ?? 3000;
 const HOST = process.env.RENDER ? '0.0.0.0' : '127.0.0.1'; // this computer only, unless we are on Render
 const HEADERS = {

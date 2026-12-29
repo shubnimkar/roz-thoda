@@ -216,10 +216,10 @@ export function bodyAt(segment, t) {
   const at = Math.max(0, t - rep.t);
   const part = clamp(at / pace.rep);
   const working = true;
-  if (id === 'mini_squats') return { sit: 0, squat: wave(part), chair: 'front', working };
-  if (id === 'calf_raises') return { sit: 0, rise: wave(part), chair: 'front', working };
-  if (id === 'wall_press_ups') return { hands: ready, press: wave(part), wallX: 0, atWall: 1, working };
-  if (id === 'seated_march') return { sit: 1, near: wave(part * 2), far: wave(part * 2 - 1), chair: 'behind', working };
+  if (id === 'mini_squats') return { sit: 0, squat: wave(part), chair: 'front', working, phase: part };
+  if (id === 'calf_raises') return { sit: 0, rise: wave(part), chair: 'front', working, phase: part };
+  if (id === 'wall_press_ups') return { hands: ready, press: wave(part), wallX: 0, atWall: 1, working, phase: part };
+  if (id === 'seated_march') return { sit: 1, near: wave(part * 2), far: wave(part * 2 - 1), chair: 'behind', working, phase: part };
   if (id === 'ankle_stretch') {
     // Between sets one leg comes down before the other goes up
     const into = t - rep.from;
@@ -247,6 +247,16 @@ export function bodyAt(segment, t) {
   if (id === 'side_bend') return { bend: turn, working };
   if (id === 'body_twist') return { front: true, twist: turn, hands: ready, working };
   return { front: true, turn, working };
+}
+
+// Which of the four painted poses shows this body. Moves to one side and the other: middle, one side, middle, other side.
+// Point and flex: feet down, toes away, leg out, toes back. All else goes through its poses once in each repetition
+export function poseAt({ working, direction, progress, bend, twist, turn, kickNear, kickFar, toes, phase }) {
+  if (!working) return 0;
+  const side = direction ? direction * progress : bend ?? twist ?? turn;
+  if (side !== undefined) return Math.abs(side) < 0.5 ? 0 : side > 0 ? 1 : 3;
+  if (kickNear !== undefined) return Math.max(kickNear, kickFar) < 0.5 ? 0 : toes > 0.33 ? 1 : toes < -0.33 ? 3 : 2;
+  return Math.floor(4 * (phase ?? 0)) % 4;
 }
 
 // The count on screen: { n, of } for repetitions, plus { turn, turns } when sides alternate. n is null between counts

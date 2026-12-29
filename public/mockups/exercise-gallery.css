@@ -1,0 +1,22 @@
+    :root { font-family: system-ui, sans-serif; color: #12372b; background: #f7f3e9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(16px, 4vw, 40px); }
+    main { max-width: 1080px; margin: auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 5vw, 44px); }
+    p { line-height: 1.5; }
+    .layout { display: grid; grid-template-columns: minmax(240px, 400px) 1fr; gap: 24px; align-items: start; }
+    .controls { display: grid; gap: 14px; }
+    label { display: grid; gap: 7px; font-weight: 700; }
+    select, button { font: inherit; border-radius: 12px; padding: 12px 14px; }
+    select { width: 100%; border: 1px solid #9bad9e; background: white; color: #12372b; }
+    .coaches { display: flex; gap: 8px; }
+    button { border: 1px solid #9bad9e; background: white; color: #12372b; cursor: pointer; }
+    button[aria-pressed="true"] { background: #124631; color: white; }
+    .card { background: #fffdf8; border: 1px solid #dce2d4; border-radius: 24px; padding: 20px; }
+    .position { margin: 0; font-weight: 700; color: #567265; }
+    .cue { font-size: 18px; margin-bottom: 0; }
+    .stage { border-radius: 32px; background: #e4eddf; min-height: 400px; display: grid; place-items: center; overflow: hidden; }
+    .sprite { width: min(100%, 542px); aspect-ratio: 542 / 724; max-height: 72vh; background-repeat: no-repeat; background-size: 400% 100%; background-position: 0% center; }
+    .status { text-align: center; font-weight: 700; }
+    @media (max-width: 740px) { .layout { grid-template-columns: 1fr; } .stage { min-height: 0; } }
+    @media (prefers-reduced-motion: reduce) { .status::after { content: " · use Pause to review a pose"; } }

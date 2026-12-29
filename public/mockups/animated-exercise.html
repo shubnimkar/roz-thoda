@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Roz Thoda · Animated exercise concept</title>
+  <link rel="stylesheet" href="animated-exercise.css">
+</head>
+<body>
+  <div class="layout">
+    <section class="phone" aria-label="Animated session preview">
+      <div class="brand"><strong>Roz Thoda</strong><span>Exercise preview</span></div>
+      <div class="content">
+        <div class="eyebrow"><span id="coach-name">Aparna</span><span>Movement preview</span></div>
+        <h1 id="move-name">Shoulder rolls</h1>
+        <div class="progress" aria-label="Movement progress"><span id="progress-fill"></span></div>
+        <div class="stage"><div class="halo" id="halo"><div id="coach-art" class="coach-art" data-coach="aparna" role="img" aria-label="Aparna demonstrates a standing shoulder roll"></div><span class="shoulder-highlight shoulder-left" aria-hidden="true"></span><span class="shoulder-highlight shoulder-right" aria-hidden="true"></span><span class="motion motion-left" aria-hidden="true">↗</span><span class="motion motion-right" aria-hidden="true">↖</span></div></div>
+        <div class="count-line"><strong class="count" id="count">01</strong><p id="count-label">of 5 repetitions<br>at your pace</p></div>
+        <p class="cue" id="cue">Roll your shoulders gently. Stop if it hurts.</p>
+        <div class="actions"><button type="button" id="pause">Pause</button><button type="button" id="hurt">Something hurts</button></div>
+      </div>
+    </section>
+    <aside class="controls">
+      <h2>Animated exercise concept</h2>
+      <p>Watch the illustrated coach demonstrate a standing shoulder roll. Switch coaches or pace to see how this looks in the app.</p>
+      <div class="field">Coach<div class="switch"><button type="button" data-coach-choice="aparna" aria-pressed="true">Aparna</button><button type="button" data-coach-choice="shubh" aria-pressed="false">Shubh</button></div></div>
+      <label class="field" for="pace">Pace<select id="pace"><option value="regular">Regular</option><option value="gentle">Gentle</option></select></label>
+      <p class="caption">Animated design mock. It has no microphone or voice. “Something hurts” pauses this preview without changing health records.</p>
+    </aside>
+  </div>
+  <script type="module" src="animated-exercise.js"></script>
+</body>
+</html>

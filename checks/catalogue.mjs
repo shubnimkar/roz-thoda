@@ -23,7 +23,12 @@ for (const [i, id] of Object.keys(MOVES).entries()) {
     await p.waitForFunction(() => document.querySelector('main').classList.contains('counting'), null, { timeout: 15000 });
     const name = lines[id][lang].replace(/[.।]$/, '');
     eq('exercise named', (await p.locator('#step').textContent()).includes(name), true);
-    eq('finite drawing', await p.locator('#figure').evaluate((el) => !/NaN|Infinity|undefined/.test(el.innerHTML) && el.getBBox().width > 0), true);
+    // Each move uses a painted sprite when its pair of coach images is available.
+    eq('finite drawing', await p.evaluate(async () => {
+      if (!document.querySelector('main.painted')) { const el = document.querySelector('#figure'); return !/NaN|Infinity|undefined/.test(el.innerHTML) && el.getBBox().width > 0; }
+      const image = document.querySelector('#art image');
+      return (await fetch(image.getAttribute('href'))).ok && image.getAttribute('x') !== null && document.querySelector('#art').getBoundingClientRect().height > 0;
+    }), true);
     eq('stop visible', await p.locator('#actions button').first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }), true);
     await p.press(0); await p.until('paused'); await p.press(0); await p.until('moving');
     eq('resumed', await p.screen(), 'moving');

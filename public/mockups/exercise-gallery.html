@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exercise art review · Roz Thoda</title>
+  <link rel="stylesheet" href="./exercise-gallery.css">
+  <script type="module" src="./exercise-gallery.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Exercise art review</h1>
+    <p>Review the positions and movement for both coaches alongside the exact English instruction.</p>
+    <div class="layout">
+      <div class="controls">
+        <label>Exercise <select id="exercise"></select></label>
+        <div class="coaches" role="group" aria-label="Coach">
+          <button type="button" data-coach="aparna" aria-pressed="true">Aparna</button>
+          <button type="button" data-coach="shubh" aria-pressed="false">Shubh</button>
+        </div>
+        <div class="card"><p class="position" id="position"></p><p class="cue" id="cue"></p></div>
+        <button type="button" id="play">Pause animation</button>
+      </div>
+      <div><div class="stage"><div class="sprite" id="sprite" role="img"></div></div><p class="status" id="status" aria-live="polite"></p></div>
+    </div>
+  </main>
+</body>
+</html>
