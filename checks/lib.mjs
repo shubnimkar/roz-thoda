@@ -51,7 +51,7 @@ export async function open(browser, o = {}) {
   const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata' });
   const p = await ctx.newPage();
   p.problems = []; p.asked = []; p.interpreted = [];
-  p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) p.problems.push(m.text()); });
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(m.location().url)) p.problems.push(m.text()); }); // the internet's fonts are not the app
   p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
   if (o.noVoice) await p.route('**/voice/**/*.mp3*', (r) => r.fulfill({ status: 404, body: '' }));
   await p.addInitScript((o) => {
@@ -71,7 +71,7 @@ export async function open(browser, o = {}) {
       const key = new URL(this.src).pathname.split('/').pop().replace('.mp3', '');
       window.played.push(key); window.coachAudio = this; window.activeClip = key; clearTimeout(this._t);
       if ((o.missing ?? []).includes(key)) return Promise.reject(new Error('missing'));
-      this._t = setTimeout(() => { window.activeClip = null; this.onended?.(); }, key === o.long ? 1500 : o.clip ?? 400); return Promise.resolve();
+      this._t = setTimeout(() => { window.activeClip = null; this.onended?.(); }, key === o.long ? o.longMs ?? 1500 : o.clip ?? 400); return Promise.resolve();
     };
     HTMLMediaElement.prototype.pause = function () { if (window.activeClip) window.pausedClips.push(window.activeClip); window.activeClip = null; clearTimeout(this._t); };
     if (!sessionStorage.seeded) {

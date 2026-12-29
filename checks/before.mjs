@@ -62,7 +62,7 @@ flow('nothing / everything hurts / knee', { plan: () => L({}) }, async (p) => {
   await p.hear('घुटना'); await p.until('plan'); eq('why', await p.locator('#list ul li').allTextContents(), ["We'll rest that leg."]);
   await p.hear('गर्दन, हाथ और पीठ में दर्द है'); await p.waitForFunction(() => document.querySelector('#title').textContent.startsWith('Rest is fine')); await p.snap('x-rest'); // standing moves need support a sore leg cannot use, and no seated move spares the neck too
   eq('no session, still listening', await p.evaluate(() => window.micLive), 1);
-  await p.press(1); await p.until('ask'); eq('kept', await p.locator(':checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreArm', 'soreBack', 'soreNeck']);
+  await p.press(1); await p.until('ask'); eq('kept', await p.locator('input:checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreArm', 'soreBack', 'soreNeck']);
   for (const place of ['Leg', 'Arm', 'Back', 'Neck']) { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('.chips label', { hasText: place }).click(); await p.until('followup'); await p.press(0); await p.until('ask'); } // said aloud, so "better" is asked for
   eq('label', await p.locator('#actions button').first().textContent(), 'Nothing today, just start');
   await p.on2(); await p.hear('कुछ नहीं'); await p.until('plan'); await p.snap('x-plan-full'); eq('only light because it just got better', await p.locator('#list ul li').allTextContents(), ['Gentle and short today.']);
@@ -166,7 +166,7 @@ flow('slow: quiet with leg pain at the wall', { moves: ['wall_press_ups', 'neck_
 });
 
 flow('new: other pain on followup', { last: { day: day(1), moves: [], sore: [{ place: 'leg', part: 'knee' }] } }, async (p) => {
-  await p.enter(); await p.until('followup'); await p.on2(); await p.hear('घुटना ठीक है, पीठ में दर्द है'); await p.until('ask'); eq('both', await p.locator(':checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreBack']);
+  await p.enter(); await p.until('followup'); await p.on2(); await p.hear('घुटना ठीक है, पीठ में दर्द है'); await p.until('ask'); eq('both', await p.locator('input:checked').evaluateAll((x) => x.map((y) => y.value)), ['soreLeg', 'soreBack']);
 });
 flow('new: tap right after saying it', {}, async (p) => { await toAsk(p); await p.hear('गर्दन दुख रही है'); await p.press(0); await p.until('plan'); eq('neck', await p.locator('#list ul li').allTextContents(), ["We'll rest your neck."]); eq('the whole sentence is read', p.asked, ['गर्दन दुख रही है']); });
 flow('new: chest pain after knee pain', {}, async (p) => {
