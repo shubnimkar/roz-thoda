@@ -25,5 +25,5 @@ flow('offline: opens, and plays a kept voice line, with the server gone', { site
 });
 
 const spawned = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, SARVAM_API_KEY: '', PORT }, stdio: 'ignore' });
-for (let i = 0; i < 50 && !(await fetch(site).catch(() => null)); i++) await new Promise((r) => { setTimeout(r, 100); });
+for (let i = 0; i < 300 && !(await fetch(site).catch(() => null)); i++) await new Promise((r) => { setTimeout(r, 100); });
 export const stop = () => spawned.kill();

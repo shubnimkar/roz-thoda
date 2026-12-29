@@ -9,6 +9,7 @@ const offer = (p) => p.evaluate(() => {
 const hint = (p) => p.locator('#actions .install-hint').allTextContents();
 
 flow('install: Android gets a button that opens the browser prompt once', {}, async (p) => {
+  await p.until('home');
   eq('nothing until the browser offers', (await labels(p)).includes('Install app'), false);
   eq('no iPhone words elsewhere', await hint(p), []);
   await offer(p);
@@ -20,6 +21,7 @@ flow('install: Android gets a button that opens the browser prompt once', {}, as
 
 const ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1';
 flow('install: iPhone is told how, until it is installed', { ua }, async (p) => {
+  await p.until('home');
   eq('the words', await hint(p), ['To install: tap Share, then Add to Home Screen.']);
   await p.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });
   await p.reload();
