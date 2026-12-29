@@ -390,3 +390,4 @@ main:is([data-screen=home], [data-screen=profile], [data-screen=done]) #legal-li
   main:is([data-screen=moving], [data-screen=paused]) > #list { display: none; }
   main:is([data-screen=moving], [data-screen=paused]) > .foot { grid-area: foot; }
 }
+header > span:first-child::before { content: ''; display: inline-block; width: 28px; height: 28px; margin-right: 8px; vertical-align: -6px; background: url(icon.svg) center / contain; }
