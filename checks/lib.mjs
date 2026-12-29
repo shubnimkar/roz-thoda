@@ -77,6 +77,7 @@ export async function open(browser, o = {}) {
     if (!sessionStorage.seeded) {
       sessionStorage.seeded = 1;
       Object.assign(localStorage, { coach: o.coach ?? 'aparna', pace: 'regular', lang: o.lang ?? 'en', health: JSON.stringify(o.health ?? { ticked: [], status: 'ok', on: new Date().toLocaleDateString('en-CA') }) });
+      if (!o.noName) localStorage.profiles = JSON.stringify([{ id: 'default', name: 'Tester' }]);
       if (o.last) localStorage.last = typeof o.last === 'string' ? o.last : JSON.stringify(o.last);
     }
     navigator.mediaDevices.getUserMedia = async () => {
@@ -139,6 +140,6 @@ export async function open(browser, o = {}) {
   // to the ask screen (or followup), mic or not
   p.enter = async (mic = true) => { await p.press(mic ? 0 : 1); await p.until('check'); await p.press(0); };
   p.profile = async () => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#me').click(); await p.until('profile'); await p.waitForFunction(() => !document.querySelector('main').inert); };
-  p.health = async () => { await p.profile(); await p.locator('.panel button').first().click(); await p.until('health'); };
+  p.health = async () => { await p.profile(); await p.locator('.panel.health button').click(); await p.until('health'); };
   return p;
 }

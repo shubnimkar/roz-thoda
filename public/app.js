@@ -7,7 +7,7 @@ import { voiceLength, VOICE_VERSION } from './voice-lengths.js?v=3';
 import { countLine, leftFrom, lighten, nearTo, putBack, startAt, whereNow } from './change.js';
 import { draw } from './figure.js';
 import { better, dayOf, noteSession, noteVisit, parse, recall, record, returnPattern as visitPattern, store } from './memory.js';
-import { activeProfile, createProfile, profiles, removeProfile, switchProfile } from './profiles.js';
+import { activeProfile, createProfile, forgetName, profiles, removeProfile, renameProfile, switchProfile, userName } from './profiles.js';
 import { startMic, stopMic, wakeMic, setMicReference, setMicLanguage, hasMicCapture } from './mic.js';
 import { NO_LIMITS, makePlan } from './planner.js';
 import { SORE, allowedMoves, healthNow, healthRecord, healthResult, movesAfterPain, restRecord, restingNow } from './safety.js';
@@ -159,23 +159,44 @@ const SCREENS = {
     remember();
     pace = store.pace ?? 'regular';
     const sorePlaces = last.sore.map(({ part }) => t.parts[part]).join(', ');
+    const person = activeProfile(localStorage);
+    const people = profiles(localStorage);
+    const sessions = recentSessions(t);
     return {
       title: t.profile,
+      // one card for each thing: who this is, their body, how the coach is, and what is remembered
       list: [
-        group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, `<svg viewBox="0 0 542 724" aria-hidden="true"><defs><clipPath id="coach-${id}"><rect width="542" height="724"/></clipPath></defs><image href="art/${id}-shoulder_roll.webp" width="2168" height="724" clip-path="url(#coach-${id})"/></svg>`))),
-        group('either', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
-        group('either', t.language, Object.entries(LANGUAGES).map(([id, language]) => Object.assign(option('radio', 'lang', id, language.label, id === lang), { lang: id }))),
-        health.status === 'ok' && panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]),
+        panel(userName(localStorage) || t.currentProfile, [
+          para(t.profileDevice),
+          people.length > 1 && group('either', t.switchProfile, people.map(({ id, name }) => option('radio', 'person', id, name, id === person.id))),
+        ], [t.profileName, renamePerson], [t.addProfile, addPerson], person.id !== 'default' && [t.removeProfile, removePerson]),
+        health.status === 'ok' && Object.assign(panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]), { className: 'panel health' }),
         sorePlaces && panel(`${t.resting} ${sorePlaces}`, [], !resting() && [t.howNow, askAgain]),
-        panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(returnPattern(t)), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
-        panel(t.recentSessions, recentSessions(t).map(para)),
-        panel(`${t.currentProfile}: ${activeProfile(localStorage).name}`, [para(t.profileDevice)]),
-        group('either', t.switchProfile, profiles(localStorage).map((person) => option('radio', 'person', person.id, person.name, person.id === activeProfile(localStorage).id))),
-        panel(t.manageProfiles, [], [t.addProfile, addPerson]),
-        activeProfile(localStorage).id !== 'default' && panel(t.removeProfile, [], [t.removeProfile, removePerson]),
+        panel(t.setup, [
+          group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, `<svg viewBox="0 0 542 724" aria-hidden="true"><defs><clipPath id="coach-${id}"><rect width="542" height="724"/></clipPath></defs><image href="art/${id}-shoulder_roll.webp" width="2168" height="724" clip-path="url(#coach-${id})"/></svg>`))),
+          group('either', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
+        ]),
+        panel(t.language, [group('either', t.language, Object.entries(LANGUAGES).map(([id, language]) => Object.assign(option('radio', 'lang', id, language.label, id === lang), { lang: id })))]),
+        panel(t.memory, [
+          ...(sessions.length ? sessions : [last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves]).map((line) => para(line)),
+          para(returnPattern(t)), para(`${t.remembered} ${t.privacy}`),
+        ], [t.forget, () => show('forget')]),
       ].filter(Boolean),
       buttons: [[t.back, () => show('home')]],
     };
+  },
+  name: (t) => {
+    const input = Object.assign(document.createElement('input'), { className: 'name', value: document.querySelector('#list .name')?.value ?? '', maxLength: 40, required: true, autocomplete: 'given-name', enterKeyHint: 'next' });
+    input.setAttribute('aria-labelledby', 'title');
+    const how = nameFor;
+    const next = () => {
+      input.value = input.value.trim();
+      if (!input.reportValidity()) return;
+      try { renameProfile(localStorage, activeProfile(localStorage).id, input.value); } catch { noName = true; }
+      enter(how);
+    };
+    input.onkeydown = (e) => { if (e.key === 'Enter') next(); };
+    return { title: t.askName, note: t.profileDevice, list: [input], buttons: [[t.next, next], [t.back, () => show('home'), 'quiet']] };
   },
   forget: (t) => ({ title: t.forgetTitle, note: t.forgetNote, buttons: [[t.forget, forgetAll, 'stop'], [t.back, () => show('profile'), 'soft']] }),
   health: (t) => {
@@ -293,9 +314,9 @@ function show(name) {
   loadFont(LANGUAGES[lang].font); // Load only the selected script's font.
   $('lang-select').value = lang;
   $('figure').dataset.coach = coach;
-  put($('who'), COACHES[coach][lang]);
+  put($('who'), userName(localStorage));
   main.classList.toggle('sunny', sunny);
-  main.classList.toggle('no-figure', ['profile', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
+  main.classList.toggle('no-figure', ['profile', 'name', 'forget', 'health', 'blocked', 'doctor', 'help', 'where', 'ask', 'broken'].includes(name) || (name === 'plan' && !figure));
   if (figure || (main.classList.contains('no-figure') && name !== 'where')) { // a laptop shows the coach there too, and keeps the move beside "Where does it hurt?"
     $('figure').setAttribute('viewBox', box);
     if (sunny) paint(0); // home and the finish
@@ -385,11 +406,13 @@ function group(className, title, options, note) {
   return set;
 }
 
-// A box on the profile, with one thing to do in it
-function panel(title, inside, action) {
+// A card on the profile, with what can be done in it
+function panel(title, inside, ...actions) {
   const box = Object.assign(document.createElement('section'), { className: 'panel' });
-  box.append(Object.assign(document.createElement('h2'), { textContent: title }), ...inside);
-  if (action) box.append(button(action));
+  box.append(Object.assign(document.createElement('h2'), { textContent: title }), ...inside.filter(Boolean));
+  const todo = actions.filter(Boolean);
+  if (todo.length) box.append(Object.assign(document.createElement('div'), { className: 'todo' }));
+  if (todo.length) box.lastChild.append(...todo.map(button));
   return box;
 }
 
@@ -881,6 +904,7 @@ function forgetAll() {
   for (const key of ['last', 'way', 'health', 'coach', 'pace', 'lang', 'eased', 'visits', 'sessions']) delete store[key];
   if (!resting()) delete store.rest;
   if (kept) store.last = kept;
+  forgetName(localStorage);
   health = healthNow(null, new Date());
   coach = 'aparna';
   pace = 'regular';
@@ -890,6 +914,12 @@ function forgetAll() {
 function addPerson() {
   const name = prompt(TEXT[lang].profileName);
   if (name && createProfile(localStorage, name)) location.reload();
+}
+let noName = false; // storage is blocked, so a name cannot be kept: never ask twice
+let nameFor = null; // how they were about to start when we asked
+function renamePerson() {
+  const name = prompt(TEXT[lang].profileName, userName(localStorage));
+  if (renameProfile(localStorage, activeProfile(localStorage).id, name)) show('profile');
 }
 function removePerson() {
   if (!confirm(TEXT[lang].removeProfileConfirm)) return;
@@ -912,6 +942,7 @@ function newDay() {
 }
 
 function enter(how = null) {
+  if (!noName && !userName(localStorage)) return void (nameFor = how, show('name')); // who this is, once, before the first session
   speechContext();
   if (!limits.quiet) {
     player.src = `voice/${coach}/${lang}/safety_check.mp3?v=${VOICE_VERSION}`;
