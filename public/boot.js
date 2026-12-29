@@ -14,3 +14,13 @@
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') failed(); }, true);
   setTimeout(failed, 25000);
 })();
+
+// Opens without internet the next time, and can be installed
+if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+
+// Chrome offers to install before the app has loaded, so the offer is kept here
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.installOffer = e;
+  window.dispatchEvent(new Event('installoffer'));
+});

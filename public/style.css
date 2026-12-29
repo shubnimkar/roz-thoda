@@ -118,6 +118,8 @@ main:not(.counting) #count, main:not([data-screen=moving]) :is(#count, #of) { di
 .actions button:first-child { background: var(--ink); color: var(--bg); }
 .actions button.soft { background: var(--soft); color: inherit; }
 .actions button.stop { background: var(--stop); color: #fff; }
+.actions .install, .actions .install-hint { grid-column: 1 / -1; }
+.install-hint { margin: 0; text-align: center; font-size: 16px; line-height: 1.4; }
 .actions button.quiet { background: none; color: inherit; font-size: 17px; min-height: 48px; text-decoration: underline; text-underline-offset: 4px; }
 main:is(.sunny[data-screen=home], [data-screen=paused], [data-screen=followup]) .actions { grid-template-columns: 1fr 1fr; }
 main:is([data-screen=moving], [data-screen=plan], [data-screen=eased], [data-screen=ask]) .actions { grid-template-columns: 3fr 2fr; }

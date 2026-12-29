@@ -48,10 +48,10 @@ export async function runAll(browsers, width, only) {
 
 // opts: lang, last, size, dark, plan: (text)=>{status,json,delay}, mic: 'ok'|'deny'|'slow'|'muted', readyMs: until the server listens, health
 export async function open(browser, o = {}) {
-  const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata' });
+  const ctx = await browser.newContext({ locale: 'en-IN', viewport: o.size ?? { width: 390, height: 844 }, colorScheme: o.dark ? 'dark' : 'light', timezoneId: 'Asia/Kolkata', ...(o.ua && { userAgent: o.ua }), serviceWorkers: o.site ? 'allow' : 'block' }); // a worker would hide requests from the pretend server answers
   const p = await ctx.newPage();
   p.problems = []; p.asked = []; p.interpreted = [];
-  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(m.location().url)) p.problems.push(m.text()); }); // the internet's fonts are not the app
+  p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && m.text() !== 'Service Worker registration blocked by Playwright' && !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(m.location().url)) p.problems.push(m.text()); }); // the internet's fonts are not the app
   p.on('pageerror', (e) => p.problems.push('pageerror ' + (e.stack || e.name + ' ' + e.message)));
   if (o.noVoice) await p.route('**/voice/**/*.mp3*', (r) => r.fulfill({ status: 404, body: '' }));
   await p.addInitScript((o) => {
@@ -135,7 +135,7 @@ export async function open(browser, o = {}) {
   p.title = () => p.locator('#title').textContent();
   p.ear = () => p.locator('#ear').textContent();
   p.snap = async (n) => { await p.waitForTimeout(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
-  await p.goto(process.env.SITE, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.querySelector('#title').textContent);
+  await p.goto(o.site ?? process.env.SITE, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.querySelector('#title').textContent);
   // to the ask screen (or followup), mic or not
   p.enter = async (mic = true) => { await p.press(mic ? 0 : 1); await p.until('check'); await p.press(0); };
   p.profile = async () => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#me').click(); await p.until('profile'); await p.waitForFunction(() => !document.querySelector('main').inert); };
