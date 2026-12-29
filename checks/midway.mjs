@@ -67,3 +67,10 @@ for (const [lang, size] of [['en', [360, 640]], ['hi', [360, 640]], ['mr', [390,
   await toAsk(p); const seen = () => p.evaluate(() => { const e = document.querySelector('#ear').getBoundingClientRect(), a = document.querySelector('#actions').getBoundingClientRect(); return e.height > 0 && e.top >= 0 && e.bottom <= a.top; });
   eq('listening', await seen(), true); await p.hear('ब्ला ब्ला'); await status(p, 'retry'); eq('retry', await seen(), true); await p.snap(`z-ask-${lang}-${size[0]}`);
 });
+flow('standing up counts down, and "Next exercise" skips one move a time', { moves: ['mini_squats', 'seated_march', 'neck_turn'] }, async (p) => {
+  await p.enter(false); await p.until('ask'); await p.press(0); await p.until('plan'); await p.press(0); await p.until('moving'); await p.waitForTimeout(1200);
+  eq('counts down, not repetitions', await p.evaluate(() => [/^\d+$/.test(document.querySelector('#count').dataset.wait), document.querySelector('main').classList.contains('counting')]), [true, false]);
+  await p.locator('#actions button').nth(2).dblclick(); await p.waitForTimeout(500);
+  eq('a double tap skips one', await p.locator('#step').textContent(), 'Seated march, 1 of 2');
+  await p.waitForTimeout(700); await p.press(2); await p.waitForTimeout(1200); await p.press(2); await p.until('eased');
+});

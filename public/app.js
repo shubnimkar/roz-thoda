@@ -233,7 +233,7 @@ const SCREENS = {
     };
   },
   help: (t) => ({ title: say('help'), note: t.helpNote, speak: ['help'], buttons: [[t.call, call112], [t.mistake, byMistake, 'quiet']] }),
-  moving: (t) => ({ buttons: [[t.stop, () => performance.now() - shownAt > 400 && pause(), 'stop'], /* the second tap of a double tap on Start is not a stop */ [t.hurts, () => { show('where'); session.ctx.suspend(); }, 'soft']] }),
+  moving: (t) => ({ buttons: [[t.stop, () => performance.now() - shownAt > 400 && pause(), 'stop'], /* the second tap of a double tap on Start is not a stop */ [t.hurts, () => { show('where'); session.ctx.suspend(); }, 'soft'], [t.skipMove, skipMove, 'soft']] }),
   paused: (t) => ({ title: t.paused, buttons: [[t.resume, resume], [t.hurts, () => show('where'), 'soft'], pace !== 'gentle' && [t.slower, () => { slowDown(); resume(); }, 'soft'], [t.finish, () => endSession('done'), 'quiet']] }),
   where: (t) => ({
     title: t.where, speak: ['which_part'],
@@ -688,7 +688,7 @@ function healthDone() {
 
 // The coach's lines, a few at a time, so that slow internet does not lose them all. What every session needs comes first.
 // clips fills up while they arrive, and a line that comes late still joins a running session. need(keys) waits for those
-const FIRST = ['help', 'cant_hear', 'begin', 'other_side', 'n1', 'n2', 'n3', 'n4', 'n5', 'knee_unload', 'knee_sit', 'wall_unload', 'wall_sit', 'stand_up', 'to_wall', 'to_chair', 'done'];
+const FIRST = ['help', 'cant_hear', 'begin', 'other_side', 'n1', 'n2', 'n3', 'n4', 'n5', 'knee_unload', 'knee_sit', 'wall_unload', 'wall_sit', 'stand_up', 'to_wall', 'to_chair', 'stand_free', 'leave_chair', 'leave_wall', 'done'];
 function loadVoice(ctx) {
   const clips = {};
   const arriving = {};
@@ -1801,6 +1801,15 @@ function alter({ moves, pace: newPace = pace, quiet = limits.quiet, opening }, w
   if (main.dataset.screen === 'paused') put($('note'), [theirs, text].filter(Boolean).join('\n'));
 }
 
+// The button for "next". A second tap must not skip two
+let skippedAt = 0;
+function skipMove() {
+  const at = performance.now();
+  if (at - Math.max(shownAt, skippedAt) < 1000) return;
+  skippedAt = at;
+  alter({ moves: now().rest.slice(1), opening: 'skip_move' }, '', true);
+}
+
 function slowDown() {
   cancelReply();
   if (pace !== 'gentle') alter({ moves: now().rest, pace: 'gentle', opening: 'slower' }, '', true);
@@ -1942,9 +1951,13 @@ function tick() {
   const { of, turn } = TEXT[lang];
   const nth = moves.indexOf(moveAt(timeline, segment));
   if (nth >= 0) put($('step'), `${heading(moves[nth])}, ${over.size + nth + 1} ${TEXT[lang].of} ${over.size + moves.length}`);
+  // Seconds left to stand up or walk over, so that a still picture does not look broken
+  const wait = segment.type === 'move' || segment.type === 'done' ? 0 : Math.ceil(segment.end - t);
+  main.classList.toggle('waiting', !!wait);
+  $('count').dataset.wait = wait || ''; // drawn by the style sheet: "counting" and the text stay for repetitions only
   main.classList.toggle('counting', !!count);
   put($('count'), String(count?.n ?? ''));
-  put($('of'), !count ? '' : count.turns ? `${turn} ${count.turn} ${of} ${count.turns}` : TEXT[lang].outOf.replace('#', count.of));
+  put($('of'), wait ? `${TEXT[lang].upNext} ${heading(painting)}` : !count ? '' : count.turns ? `${turn} ${count.turn} ${of} ${count.turns}` : TEXT[lang].outOf.replace('#', count.of));
   requestAnimationFrame(tick);
 }
 
