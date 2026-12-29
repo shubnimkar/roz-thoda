@@ -27,13 +27,16 @@
   <header>
     <span>Roz Thoda</span>
     <span id="who"></span>
-    <div class="lang" role="group" aria-label="Language">
-      <button data-lang="en" aria-pressed="true">English</button>
-      <button data-lang="hi" aria-pressed="false" lang="hi">हिन्दी</button>
-      <button data-lang="mr" aria-pressed="false" lang="mr">मराठी</button>
-      <button data-lang="bn" aria-pressed="false" lang="bn">বাংলা</button>
-      <button data-lang="te" aria-pressed="false" lang="te">తెలుగు</button>
-      <button data-lang="gu" aria-pressed="false" lang="gu">ગુજરાતી</button>
+    <div class="lang-control">
+      <label class="sr-only" for="lang-select">Language</label>
+      <select id="lang-select" aria-label="Language">
+        <option value="en" lang="en">English</option>
+        <option value="hi" lang="hi">हिन्दी</option>
+        <option value="mr" lang="mr">मराठी</option>
+        <option value="bn" lang="bn">বাংলা</option>
+        <option value="te" lang="te">తెలుగు</option>
+        <option value="gu" lang="gu">ગુજરાતી</option>
+      </select>
     </div>
     <button id="me" aria-label="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0Z"/></svg></button>
   </header>

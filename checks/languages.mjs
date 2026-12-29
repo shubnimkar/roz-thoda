@@ -10,7 +10,8 @@ for (const [lang, words] of Object.entries(cases)) {
     const t=TEXT[lang];
     await p.until('home');
     eq('document language',await p.evaluate(()=>document.documentElement.lang),lang);
-    eq('all language buttons',await p.locator('[data-lang]').count(),6);
+    eq('all language options',await p.locator('#lang-select option').count(),6);
+    eq('selected language',await p.locator('#lang-select').inputValue(),lang);
     eq('no horizontal overflow',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await p.snap(`${lang}-home-320`);
     await p.profile(); await p.waitForTimeout(600);

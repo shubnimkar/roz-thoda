@@ -161,7 +161,7 @@ const SCREENS = {
       list: [
         group('coaches', t.setup, Object.entries(COACHES).map(([id, name]) => option('radio', 'coach', id, name[lang], id === coach, `<svg viewBox="0 0 542 724" aria-hidden="true"><defs><clipPath id="coach-${id}"><rect width="542" height="724"/></clipPath></defs><image href="art/${id}-shoulder_roll.webp" width="2168" height="724" clip-path="url(#coach-${id})"/></svg>`))),
         group('either', t.pace, Object.keys(PACES).map((id) => option('radio', 'pace', id, t.paces[id], id === pace))),
-        group('either', t.language, [...document.querySelectorAll('[data-lang]')].map((b) => Object.assign(option('radio', 'lang', b.dataset.lang, b.textContent, b.dataset.lang === lang), { lang: b.dataset.lang }))),
+        group('either', t.language, Object.entries(LANGUAGES).map(([id, language]) => Object.assign(option('radio', 'lang', id, language.label, id === lang), { lang: id }))),
         health.status === 'ok' && panel(t.healthNow, [para(health.seatedOnly ? t.seatedOnly : t.allMoves)], [t.changed, () => { after = 'profile'; show('health'); }]),
         sorePlaces && panel(`${t.resting} ${sorePlaces}`, [], !resting() && [t.howNow, askAgain]),
         panel(t.memory, [para(last.moves.length ? `${t.when[last.moved]}: ${last.moves.map(heading).join(', ')}` : t.noMoves), para(returnPattern(t)), para(`${t.remembered} ${t.privacy}`)], [t.forget, () => show('forget')]),
@@ -288,7 +288,7 @@ function show(name) {
   surprise = voiceAction || (shown > 1 && shownAt - tappedAt > 100);
   document.documentElement.lang = lang;
   loadFont(LANGUAGES[lang].font); // Load only the selected script's font.
-  for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);
+  $('lang-select').value = lang;
   $('figure').dataset.coach = coach;
   put($('who'), COACHES[coach][lang]);
   main.classList.toggle('sunny', sunny);
@@ -1893,7 +1893,7 @@ function tick() {
 
 if (navigator.audioSession) navigator.audioSession.type = 'playback'; // plays even with the iPhone's silent switch on
 const setLang = (to) => { if (session && main.dataset.screen === 'moving') pause(); lang = store.lang = to; setMicLanguage(to); show(main.dataset.screen); };
-for (const b of document.querySelectorAll('[data-lang]')) b.onclick = () => setLang(b.dataset.lang);
+$('lang-select').onchange = (event) => setLang(event.target.value);
 $('me').onclick = () => { if (session && main.dataset.screen === 'moving') pause(); show('profile'); };
 $('mic-toggle').onclick = toggleMic;
 window.onpopstate = () => {
