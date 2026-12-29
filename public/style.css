@@ -93,7 +93,8 @@ main.sunny { --field: var(--bg); }
 [data-screen=moving] #note { font-size: 20px; line-height: 1.2; margin-top: 4px; }
 #of { font-size: 20px; font-weight: 700; line-height: 1.2; margin-top: 4px; }
 #count { flex: none; min-width: .52em; font-size: 124px; line-height: .86; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; padding-top: .06em; }
-main:not(.counting) #count, main:not([data-screen=moving]) :is(#count, #of) { display: none; }
+#count::before { content: attr(data-wait); }
+main:not(.counting, .waiting) #count, main:not([data-screen=moving]) :is(#count, #of) { display: none; }
 [data-screen=paused] .words, [data-screen=eased] .words { min-height: 120px; }
 [data-screen=eased] h1 { font-size: 28px; }
 
@@ -344,7 +345,7 @@ main:not(.sunny) #list { padding-bottom: 12px; }
 .mic-toggle { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 10px; margin-left: auto; background: transparent; color: inherit; border-radius: 12px; }
 
 /* Shared finish for the painted coach screens. */
-header > span:first-child { font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
+header > span:first-child { flex: none; font-size: 19px; font-weight: 800; letter-spacing: -.025em; }
 #me { border: 1px solid color-mix(in srgb, var(--line), transparent 45%); }
 .sunny[data-screen=home] #stage { background: radial-gradient(circle at 52% 70%, var(--soft) 0 31%, transparent 31.5%); }
 .sunny[data-screen=home] #art .halo { opacity: .7; }
@@ -398,7 +399,7 @@ main:is([data-screen=home], [data-screen=profile], [data-screen=done]) #legal-li
   main:is([data-screen=moving], [data-screen=paused]) > header { display: flex; grid-area: head; color-scheme: dark; background: var(--strip); color: var(--ink); padding-block: 10px; }
   main:is([data-screen=moving], [data-screen=paused]) > header :is(.lang-control, #me) { display: none; }
   main:is([data-screen=moving], [data-screen=paused]) #who { display: inline; font-size: 14px; font-weight: 600; }
-  main:is([data-screen=moving], [data-screen=paused]) :is(.words, .words > div) { display: contents; }
+  main:is([data-screen=moving], [data-screen=paused]) :is(.words, .words > div:not([id])) { display: contents; }
   main:is([data-screen=moving], [data-screen=paused]) h1 { grid-area: title; margin: 14px var(--gut) 0; }
   main:is([data-screen=moving], [data-screen=paused]) > #stage { grid-area: stage; min-height: 0; margin: 0 var(--gut) 8px; }
   main:is([data-screen=moving], [data-screen=paused]) #prog { padding: 0; margin: 10px 0; }

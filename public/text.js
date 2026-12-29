@@ -176,3 +176,11 @@ Object.assign(TEXT.te, { seeNext: 'మళ్లీ కలుద్దాం.', a
 Object.assign(TEXT.te, { recentSessions: 'ఇటీవలి వ్యాయామాలు', welcomeBack: 'మళ్లీ స్వాగతం. మునుపటి వ్యాయామాలు క్రింద ఉన్నాయి.' });
 Object.assign(TEXT.gu, { seeNext: 'ફરી મળીશું.', askName: 'તમારું નામ શું છે?', currentProfile: 'હાલની પ્રોફાઇલ', profileDevice: 'પ્રોફાઇલ આ બ્રાઉઝરમાં જ રહે છે.', switchProfile: 'પ્રોફાઇલ બદલો', manageProfiles: 'પ્રોફાઇલ', addProfile: 'પ્રોફાઇલ ઉમેરો', profileName: 'આ પ્રોફાઇલનું નામ', removeProfile: 'આ પ્રોફાઇલ દૂર કરો', removeProfileConfirm: 'આ પ્રોફાઇલ અને તેનો ઇતિહાસ દૂર કરવો છે?' });
 Object.assign(TEXT.gu, { recentSessions: 'તાજેતરની કસરતો', welcomeBack: 'ફરી સ્વાગત છે. તમારી અગાઉની કસરતો નીચે છે.' });
+
+// The button on the moving screen that does what saying "next" does
+TEXT.en.skipMove = 'Next exercise';
+TEXT.hi.skipMove = 'अगला व्यायाम';
+TEXT.mr.skipMove = 'पुढचा व्यायाम';
+TEXT.bn.skipMove = 'পরের ব্যায়াম';
+TEXT.te.skipMove = 'తదుపరి వ్యాయామం';
+TEXT.gu.skipMove = 'આગળની કસરત';
