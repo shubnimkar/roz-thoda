@@ -27,6 +27,7 @@ export async function runAll(browsers, width, only) {
   const work = async (browser) => {
     for (let one = todo.shift(); one; one = todo.shift()) {
       const { name, options, steps } = one;
+      if (process.env.PROGRESS) console.log(`running: ${name}`);
       const begun = Date.now();
       const result = { name, log: [], ok: 0, bad: 0 };
       results.push(result);
@@ -37,6 +38,7 @@ export async function runAll(browsers, width, only) {
         if (problems.length) note_(`  BAD  problems ${problems.join(' | ')}`, true);
         await p.context().close();
         result.seconds = (Date.now() - begun) / 1000;
+        if (process.env.PROGRESS) console.log(`finished: ${name} (${result.bad} bad)`);
       });
     }
   };
@@ -133,7 +135,7 @@ export async function open(browser, o = {}) {
   p.title = () => p.locator('#title').textContent();
   p.ear = () => p.locator('#ear').textContent();
   p.snap = async (n) => { await p.waitForTimeout(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); };
-  await p.goto(process.env.SITE); await p.waitForFunction(() => document.querySelector('#title').textContent);
+  await p.goto(process.env.SITE, { waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => document.querySelector('#title').textContent);
   // to the ask screen (or followup), mic or not
   p.enter = async (mic = true) => { await p.press(mic ? 0 : 1); await p.until('check'); await p.press(0); };
   p.profile = async () => { await p.waitForFunction(() => !document.querySelector('main').inert); await p.locator('#me').click(); await p.until('profile'); await p.waitForFunction(() => !document.querySelector('main').inert); };

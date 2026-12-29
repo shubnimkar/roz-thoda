@@ -42,7 +42,7 @@ To put it online, [render.yaml](render.yaml) holds the settings for a paid [Rend
 
 `node --env-file=.env scripts/try-plans.mjs` tries about 80 phrases against the live model.
 
-What it remembers stays in your browser: the date, your last moves and the day you did them (for 14 days), what was sore (until you say it is better), what was in the way last time (such as office clothes), your health answers and their date, whether you are resting and until when, and your coach, pace and language. "Forget everything" on the profile page clears it, except that a part or a day resting today stays resting until that is over.
+What it remembers stays in your browser: the date, your last moves and the day you did them (for 14 days), up to 14 recent sessions, return visits, what was sore (until you say it is better), what was in the way last time (such as office clothes), your health answers and their date, whether you are resting and until when, and your coach, pace and language. The profile page lets people sharing a browser keep separate memories. These profiles do not sync across devices. "Forget everything" clears the current profile's memory, except that a part or a day resting today stays resting until that is over.
 
 ## How listening works
 

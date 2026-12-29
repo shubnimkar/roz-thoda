@@ -11,6 +11,22 @@ const safePlan = async (p, options) => {
 };
 
 const asksWhere = (p) => p.waitForFunction(() => document.querySelector('main').dataset.status === 'whereSore' && window.ws, null, { timeout: 7000 });
+flow('profiles keep separate health and rest memory', {}, async (p) => {
+  await p.profile();
+  const original = await p.evaluate(() => localStorage.health);
+  p.once('dialog', (dialog) => dialog.accept('Second person'));
+  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.getByRole('button', { name: 'Add profile' }).click()]);
+  await p.profile();
+  eq('new profile starts without old health answers', await p.evaluate(() => localStorage.health ?? null), null);
+  eq('profile screen opened', await p.screen(), 'profile');
+  await p.evaluate(() => { localStorage.health = 'second answer'; localStorage.rest = 'second rest'; });
+  await p.waitForFunction(() => !document.querySelector('main').inert);
+  eq('profile still shown', await p.screen(), 'profile');
+  eq('switch control found', await p.locator('input[name=person][value=default]').count(), 1);
+  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }), p.evaluate(() => { const input = document.querySelector('input[name=person][value=default]'); input.checked = true; input.dispatchEvent(new Event('change', { bubbles: true })); })]);
+  eq('original health returns', await p.evaluate(() => localStorage.health), original);
+  eq('other rest does not carry over', await p.evaluate(() => localStorage.rest ?? null), null);
+});
 flow('mic stays open during the question; answer sent once after a pause; start by voice', { lang: 'hi', long: 'ask', plan: () => L({ tired: true }, { tired: '<img src=x onerror=alert(1)>थक गया' }) }, async (p) => {
   await p.enter(); await p.until('ask'); eq('mic open during question', await p.evaluate(() => !!window.ws && window.micLive === 1), true); // not "never asked": on a slow computer it was open on the screen before
   await p.on2(); eq('listening during question', (await p.ear()).includes('माइक'), true);

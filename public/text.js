@@ -55,7 +55,7 @@ export const TEXT = {
     seated: "I'm seated", upNext: 'Next:',
     dizzyNote: 'No more exercise today. Get up slowly when you feel better. If you faint, or it does not pass, get help.',
     failed: "I can't work that out right now. Tap what fits.", cannot: "I heard you, but I can't do that.", deaf: "I can't hear you now. Tap Resume to go on without the mic.", getHelp: 'Get help', helpNow: 'If your chest feels tight, or you are sweating, sick or breathless, get help now.', okay: 'Okay',
-    restNote: 'No more exercise today. If you feel worse, speak to a doctor.',
+    restNote: 'No more exercise today. If you feel worse, speak to a doctor.', restUntil: 'Please rest until:', returnLearning: 'See you next time.', returnDaily: 'See you next time.', returnFewDays: 'See you next time.', returnWeekly: 'See you next time.', currentProfile: 'Current profile', profileDevice: 'Profiles stay in this browser.', switchProfile: 'Switch profile', manageProfiles: 'Profiles', addProfile: 'Add profile', profileName: 'Name for this profile', removeProfile: 'Remove this profile', removeProfileConfirm: 'Remove this profile and its saved history?',
     turn: 'Turn', of: 'of', noSound: 'The voice did not load. Follow the figure.',
   },
   hi: {
@@ -106,7 +106,7 @@ export const TEXT = {
     seated: 'मैं कुर्सी पर हूँ', upNext: 'आगे:',
     dizzyNote: 'आज और कसरत नहीं। ठीक लगने पर धीरे से उठिए। बेहोशी हो या आराम न मिले, तो मदद लीजिए।',
     failed: "अभी यह समझ नहीं पा रहे। जो लागू हो, उसे चुनिए।", cannot: "बात सुनी, पर यह नहीं हो पाएगा।", deaf: "अभी आपकी आवाज़ नहीं आ रही। बिना माइक आगे बढ़ने के लिए बटन दबाइए।", getHelp: 'मदद लें', helpNow: 'अगर सीने में जकड़न हो, पसीना आ रहा हो, जी मिचला रहा हो या साँस फूल रही हो, तो अभी मदद लीजिए।', okay: 'ठीक है',
-    restNote: 'आज और कसरत नहीं। तबीयत और बिगड़े, तो डॉक्टर से बात कीजिए।',
+    restNote: 'आज और कसरत नहीं। तबीयत और बिगड़े, तो डॉक्टर से बात कीजिए।', restUntil: 'कृपया तब तक आराम करें:', returnLearning: 'फिर मिलेंगे।', returnDaily: 'फिर मिलेंगे।', returnFewDays: 'फिर मिलेंगे।', returnWeekly: 'फिर मिलेंगे।', currentProfile: 'मौजूदा प्रोफ़ाइल', profileDevice: 'प्रोफ़ाइल इसी ब्राउज़र में रहती हैं।', switchProfile: 'प्रोफ़ाइल बदलें', manageProfiles: 'प्रोफ़ाइल', addProfile: 'प्रोफ़ाइल जोड़ें', profileName: 'इस प्रोफ़ाइल का नाम', removeProfile: 'यह प्रोफ़ाइल हटाएँ', removeProfileConfirm: 'यह प्रोफ़ाइल और इसका इतिहास हटाएँ?',
     turn: 'बारी', of: '/', noSound: 'आवाज़ नहीं आई। आकृति देखकर कीजिए।',
   },
   mr: {
@@ -157,9 +157,22 @@ export const TEXT = {
     seated: 'मी खुर्चीवर आहे', upNext: 'पुढे:',
     dizzyNote: 'आज आणखी व्यायाम नको. बरं वाटल्यावर सावकाश उठा. बेशुद्ध पडलात किंवा बरं वाटलं नाही, तर मदत घ्या.',
     failed: "आत्ता हे समजून घेता येत नाही. जे लागू असेल ते निवडा.", cannot: "ऐकलं, पण हे जमणार नाही.", deaf: "आत्ता तुमचा आवाज येत नाही. माइकशिवाय पुढे जायला बटण दाबा.", getHelp: 'मदत घ्या', helpNow: 'छातीत आवळल्यासारखं वाटत असेल, घाम येत असेल, मळमळत असेल किंवा धाप लागत असेल, तर आत्ताच मदत घ्या.', okay: 'ठीक आहे',
-    restNote: 'आज आणखी व्यायाम नको. जास्त त्रास झाला, तर डॉक्टरांशी बोला.',
+    restNote: 'आज आणखी व्यायाम नको. जास्त त्रास झाला, तर डॉक्टरांशी बोला.', restUntil: 'कृपया तोपर्यंत आराम करा:', returnLearning: 'पुन्हा भेटू.', returnDaily: 'पुन्हा भेटू.', returnFewDays: 'पुन्हा भेटू.', returnWeekly: 'पुन्हा भेटू.', currentProfile: 'सध्याचे प्रोफाइल', profileDevice: 'प्रोफाइल याच ब्राउझरमध्ये राहतात.', switchProfile: 'प्रोफाइल बदला', manageProfiles: 'प्रोफाइल', addProfile: 'प्रोफाइल जोडा', profileName: 'या प्रोफाइलचे नाव', removeProfile: 'हे प्रोफाइल काढा', removeProfileConfirm: 'हे प्रोफाइल आणि त्याचा इतिहास काढायचा?',
     turn: 'वेळ', of: '/', noSound: 'आवाज आला नाही. आकृती पाहून करा.',
   },
   ...EXTRA_TEXT,
   ...GU_TEXT,
 };
+
+Object.assign(TEXT.en, { seeNext: 'See you next time.', returnLearning: 'I am still learning when you usually visit.', returnDaily: 'You usually come back about every day.', returnFewDays: 'You usually come back every few days.', returnWeekly: 'You usually come back about once a week.' });
+Object.assign(TEXT.en, { recentSessions: 'Recent sessions', welcomeBack: 'Welcome back. Your recent moves are below.' });
+Object.assign(TEXT.hi, { seeNext: 'फिर मिलेंगे।', returnLearning: 'मैं अभी समझ रहा हूँ कि आप आम तौर पर कब आते हैं।', returnDaily: 'आप आम तौर पर हर दिन लौटते हैं।', returnFewDays: 'आप आम तौर पर कुछ दिनों में लौटते हैं।', returnWeekly: 'आप आम तौर पर हफ़्ते में एक बार लौटते हैं।' });
+Object.assign(TEXT.hi, { recentSessions: 'हाल की कसरतें', welcomeBack: 'वापसी पर स्वागत है। पिछली कसरतें नीचे हैं।' });
+Object.assign(TEXT.mr, { seeNext: 'पुन्हा भेटू.', returnLearning: 'तुम्ही सहसा कधी येता, हे मी अजून समजून घेत आहे.', returnDaily: 'तुम्ही सहसा दररोज परत येता.', returnFewDays: 'तुम्ही सहसा काही दिवसांनी परत येता.', returnWeekly: 'तुम्ही सहसा आठवड्यातून एकदा परत येता.' });
+Object.assign(TEXT.mr, { recentSessions: 'अलीकडील व्यायाम', welcomeBack: 'पुन्हा स्वागत आहे. मागील व्यायाम खाली आहेत.' });
+Object.assign(TEXT.bn, { seeNext: 'আবার দেখা হবে।', currentProfile: 'বর্তমান প্রোফাইল', profileDevice: 'প্রোফাইল এই ব্রাউজারেই থাকে।', switchProfile: 'প্রোফাইল বদলান', manageProfiles: 'প্রোফাইল', addProfile: 'প্রোফাইল যোগ করুন', profileName: 'এই প্রোফাইলের নাম', removeProfile: 'এই প্রোফাইল মুছুন', removeProfileConfirm: 'এই প্রোফাইল ও তার ইতিহাস মুছবেন?' });
+Object.assign(TEXT.bn, { recentSessions: 'সাম্প্রতিক ব্যায়াম', welcomeBack: 'আবার স্বাগতম। আপনার আগের ব্যায়াম নিচে আছে।' });
+Object.assign(TEXT.te, { seeNext: 'మళ్లీ కలుద్దాం.', currentProfile: 'ప్రస్తుత ప్రొఫైల్', profileDevice: 'ప్రొఫైల్‌లు ఈ బ్రౌజర్‌లోనే ఉంటాయి.', switchProfile: 'ప్రొఫైల్ మార్చండి', manageProfiles: 'ప్రొఫైల్‌లు', addProfile: 'ప్రొఫైల్ జోడించండి', profileName: 'ఈ ప్రొఫైల్ పేరు', removeProfile: 'ఈ ప్రొఫైల్ తొలగించండి', removeProfileConfirm: 'ఈ ప్రొఫైల్ మరియు దాని చరిత్రను తొలగించాలా?' });
+Object.assign(TEXT.te, { recentSessions: 'ఇటీవలి వ్యాయామాలు', welcomeBack: 'మళ్లీ స్వాగతం. మునుపటి వ్యాయామాలు క్రింద ఉన్నాయి.' });
+Object.assign(TEXT.gu, { seeNext: 'ફરી મળીશું.', currentProfile: 'હાલની પ્રોફાઇલ', profileDevice: 'પ્રોફાઇલ આ બ્રાઉઝરમાં જ રહે છે.', switchProfile: 'પ્રોફાઇલ બદલો', manageProfiles: 'પ્રોફાઇલ', addProfile: 'પ્રોફાઇલ ઉમેરો', profileName: 'આ પ્રોફાઇલનું નામ', removeProfile: 'આ પ્રોફાઇલ દૂર કરો', removeProfileConfirm: 'આ પ્રોફાઇલ અને તેનો ઇતિહાસ દૂર કરવો છે?' });
+Object.assign(TEXT.gu, { recentSessions: 'તાજેતરની કસરતો', welcomeBack: 'ફરી સ્વાગત છે. તમારી અગાઉની કસરતો નીચે છે.' });
